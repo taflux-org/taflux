@@ -51,8 +51,9 @@ taflux never records what someone searched for: a query can say something about 
 is not recorded either.
 
 There is one short exception. To count the [left-out sections](../glossary/disclosure-level.md), the index
-service needs the query. `taflux-cloud` therefore writes it into the file `count-requests.jsonl`, waits at
-most 2 seconds for the number and then removes it.
+service needs the query and the IDs of the [bundles](../glossary/bundle.md) the person may read, because only there
+is counted. `taflux-cloud` therefore writes both into the file `count-requests.jsonl`, without the person, waits at
+most 2 seconds for the number and then removes them.
 
 ## Encrypted log: what agents received
 

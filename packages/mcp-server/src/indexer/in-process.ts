@@ -101,9 +101,14 @@ export class InProcessIndexService implements IndexService {
     });
   }
 
-  async withheld(space: string, query: string, limit: number | undefined): Promise<WithheldCount> {
+  async withheld(
+    space: string,
+    query: string,
+    limit: number | undefined,
+    bundles: readonly string[],
+  ): Promise<WithheldCount> {
     await this.settled();
-    return this.indexer.withheld(space, query, limit);
+    return this.indexer.withheld(space, query, limit, bundles);
   }
 
   async classify(input: ClassifyInput): Promise<ClassifyResult | undefined> {

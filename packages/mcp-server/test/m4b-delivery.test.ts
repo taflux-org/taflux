@@ -2,7 +2,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import type { TrustSpace } from "@taflux/knowledge-store";
+import type { Person, TrustSpace } from "@taflux/knowledge-store";
 import { modelDisclosureFor, parseDisclosure, parseTrustSpaces, resolveTrustSpace } from "@taflux/knowledge-store";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type DeliveryRecord, modelFinding } from "../src/delivery.js";
@@ -83,8 +83,10 @@ let bundle: Bundle;
 async function connect(over: {
   actor?: "agent" | "human";
   trustSpace?: string;
+  /** Who asks; without it, the actor (`actorAsPerson`). */
+  person?: Person;
 }): Promise<{ client: Client; close: () => Promise<void> }> {
-  const asker = await actorAsPerson(bundle.root, over.actor ?? "agent");
+  const asker = over.person ?? (await actorAsPerson(bundle.root, over.actor ?? "agent"));
   const server = buildServer({
     currentPerson: () => asker,
     bundleRoot: bundle.root,
@@ -551,5 +553,79 @@ describe("trust omissions are reported separately, and never summed", () => {
     } finally {
       await c.close();
     }
+  });
+});
+
+/**
+ * The counts are about what the asking person may read (concept, «Gegen
+ * welchen Bestand gerechnet wird»; ADR 0009, point 8). A number that
+ * included other bundles would tell her, question by question, which
+ * topics exist there.
+ */
+describe("the counts say nothing about bundles the person may not read", () => {
+  const LAURA: Person = { id: "laura", name: "Laura", groups: [] };
+  const BOSS: Person = { id: "boss", name: "Boss", groups: ["geschaeftsleitung"] };
+  const SHARE = "Der Bonus der Direktion beträgt zwanzig Prozent.";
+  const PAYMENT = "Der Bonus der Direktion wird im März bezahlt.";
+  const QUERY = "Bonus Direktion";
+
+  /** One bundle for everybody, one for the management: a secret and an unconfirmed section. */
+  async function twoBundles(): Promise<void> {
+    bundle = await makeBundle();
+    await bundle.write("internal/.taflux.yaml", "bundle_id: bnd_a1b2c3\nreaders:\n  - everyone\n");
+    await bundle.write("leitung/.taflux.yaml", "bundle_id: bnd_d4e5f6\nreaders:\n  - geschaeftsleitung\n");
+    await bundle.write(
+      "leitung/bonus.md",
+      noteText({
+        type: "guideline",
+        title: "Bonus",
+        body: `## Bonus der Direktion {#sec-d10001}\n\n${SHARE}\n\n## Bonus Auszahlung {#sec-d10002}\n\n${PAYMENT}`,
+        sections: [
+          {
+            id: "sec-d10001",
+            tier: "binding",
+            classification: "secret",
+            classification_confirmed_at: LEVEL_AT,
+            verified: [confirmedBy(SHARE, LEVEL_AT)],
+          },
+          { id: "sec-d10002", tier: "binding", classification: "internal", classification_confirmed_at: LEVEL_AT },
+        ],
+      }),
+    );
+    await bundle.write("schema/trust-spaces.md", policy("L2"));
+    await bundle.git(["add", "-A"]);
+    await bundle.git(["commit", "-q", "-m", "two bundles"]);
+  }
+
+  async function ask(person: Person, trustSpace: string, mode: string) {
+    const c = await connect({ person, trustSpace });
+    try {
+      const res = (await c.client.callTool({
+        name: "search_knowledge",
+        arguments: { query: QUERY, limit: 50, mode },
+      })) as { structuredContent: Record<string, unknown>; content: { text: string }[] };
+      return { ...res.structuredContent, text: res.content.map((x) => x.text).join("\n") } as Record<string, unknown>;
+    } finally {
+      await c.close();
+    }
+  }
+
+  it("left out for confidentiality, at the cloud endpoint", async () => {
+    await twoBundles();
+    const laura = await ask(LAURA, "cloud", "permissive");
+    expect(laura.omissions_checked).toBe(true);
+    expect(laura.possible_omissions).toBeUndefined();
+    expect(laura.potential_omissions).toBeUndefined();
+    expect(laura.text).not.toMatch(/omission|incomplete/);
+    // The other half: who may read the bundle still learns that both are missing.
+    expect((await ask(BOSS, "cloud", "permissive")).potential_omissions).toBe(2);
+  });
+
+  it("left out for lack of a confirmation (strict), at the local endpoint", async () => {
+    await twoBundles();
+    const laura = await ask(LAURA, "local", "strict");
+    expect(laura.trust_omissions).toBeUndefined();
+    expect(laura.text).not.toMatch(/omission/);
+    expect((await ask(BOSS, "local", "strict")).trust_omissions).toBe(1);
   });
 });

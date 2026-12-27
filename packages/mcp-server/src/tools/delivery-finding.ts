@@ -1,4 +1,9 @@
-import { isFilteringSpace, type ModelDisclosure, modelDisclosureFor } from "@taflux/knowledge-store";
+import {
+  isFilteringSpace,
+  type ModelDisclosure,
+  modelDisclosureFor,
+  type ReadableBundles,
+} from "@taflux/knowledge-store";
 import { type DeliveryRecord, type ModelFinding, modelFinding } from "../delivery.js";
 import type { ToolContext } from "./context.js";
 
@@ -12,12 +17,14 @@ export async function deliveryFinding(
   query: string,
   limit: number | undefined,
   mode: "permissive" | "strict",
+  /** What the asking person may read: the counts say nothing about the rest. */
+  readable: ReadableBundles,
 ): Promise<ModelFinding> {
   const record: DeliveryRecord = {
-    count: ctx.spaces ? await ctx.spaces.withheldFor(query, limit) : { withheld: 0, checked: false },
+    count: ctx.spaces ? await ctx.spaces.withheldFor(query, limit, readable) : { withheld: 0, checked: false },
     // Only in strict mode. Permissive drops nothing but `blocked`, which is
     // invisible in every mode and therefore never reported.
-    ...(mode === "strict" && ctx.spaces ? { trust: await ctx.spaces.trustWithheldFor(query, limit) } : {}),
+    ...(mode === "strict" && ctx.spaces ? { trust: await ctx.spaces.trustWithheldFor(query, limit, readable) } : {}),
   };
   return modelFinding(record, await resolveDisclosure(ctx));
 }

@@ -57,7 +57,11 @@ export interface IndexService {
   checkBundle(bundleId: string): Promise<unknown>;
   /** When each bundle was last checked, with numbers (ADR 0064). */
   bundleChecks(): Promise<unknown>;
-  /** How many sections the space does not admit; nothing is recorded (ADR 0112). */
-  withheld(space: string, query: string, limit: number | undefined): Promise<WithheldCount>;
+  /**
+   * How many sections the space does not admit, counted only in `bundles`:
+   * the ids the asking person may read (`readableBundlesFor`), resolved by
+   * the endpoint. Nothing is recorded (ADR 0112).
+   */
+  withheld(space: string, query: string, limit: number | undefined, bundles: readonly string[]): Promise<WithheldCount>;
   classify(input: ClassifyInput): Promise<ClassifyResult | undefined>;
 }

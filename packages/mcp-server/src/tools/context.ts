@@ -7,6 +7,7 @@ import {
   type IndexPort,
   isFilteringSpace,
   type Person,
+  type ReadableBundles,
   resolveTrustSpace,
   type TrustSpace,
   type TrustSpacePolicy,
@@ -145,23 +146,24 @@ export interface SpaceIndexes {
   policy: () => Promise<TrustSpacePolicy>;
   /**
    * How many sections matching this request the endpoint's space does not
-   * admit.
+   * admit, in the bundles the asking person may read. What lies in other
+   * bundles is not mentioned, not even as a number (ADR 0009, point 8).
    *
    * The tools layer receives only this count, never a handle on the closed
    * index. The index service counts in the closed database
    * (indexer/indexer.ts, `withheld`).
    */
-  withheldFor: (query: string, limit: number | undefined) => Promise<WithheldCount>;
+  withheldFor: (query: string, limit: number | undefined, readable: ReadableBundles) => Promise<WithheldCount>;
   /**
    * How many sections matching this request `mode: "strict"` dropped for
-   * lacking a human confirmation.
+   * lacking a human confirmation, in the bundles the person may read.
    *
    * Always reported in full, since the caller can see these sections in
    * permissive mode anyway. It must never be summed with the confidentiality
    * count: comparing a strict and a permissive run would reveal the hidden
    * part.
    */
-  trustWithheldFor: (query: string, limit: number | undefined) => Promise<WithheldCount>;
+  trustWithheldFor: (query: string, limit: number | undefined, readable: ReadableBundles) => Promise<WithheldCount>;
 }
 
 /**
@@ -237,19 +239,19 @@ export function makeSpaceIndexes(
     space: resolved,
     own,
     all: async () => undefined,
-    withheldFor: async (query, limit) => {
+    withheldFor: async (query, limit, readable) => {
       // Any path that cannot establish a count reports it as unchecked.
       const unknown: WithheldCount = { withheld: 0, checked: false };
       try {
         const mine = await resolved();
         // An unfiltered space omits nothing for confidentiality.
         if (!isFilteringSpace(mine)) return unknown;
-        return await service.withheld(mine.name, query, limit);
+        return await service.withheld(mine.name, query, limit, readable.ids);
       } catch {
         return unknown;
       }
     },
-    trustWithheldFor: async (query, limit) => {
+    trustWithheldFor: async (query, limit, readable) => {
       const unknown: WithheldCount = { withheld: 0, checked: false };
       try {
         // Uses the endpoint's own index; nothing crosses a space boundary.
@@ -260,6 +262,7 @@ export function makeSpaceIndexes(
           // Exactly what `mode: "strict"` keeps. `blocked` sections are
           // hidden in every mode, so counting them would leak their existence.
           (section) => section.trust === "confirmed",
+          readable,
         );
       } catch {
         return unknown;

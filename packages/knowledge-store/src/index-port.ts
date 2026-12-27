@@ -281,8 +281,16 @@ export interface IndexPort {
    * that `admits` refuses. Runs against the most closed index, like
    * `classify`, and returns only a count: no ids, titles, ranks or scores.
    * The predicate keeps this layer unaware of trust spaces.
+   *
+   * Only sections of `readable` are counted. A number that included other
+   * bundles would tell a person, question by question, which topics exist
+   * in bundles she may not read (ADR 0009, point 8).
    */
-  countWithheld?(input: ClassifyInput, admits: (section: OmissionSubject) => boolean): Promise<WithheldCount>;
+  countWithheld?(
+    input: ClassifyInput,
+    admits: (section: OmissionSubject) => boolean,
+    readable: ReadableBundles,
+  ): Promise<WithheldCount>;
 }
 
 /**

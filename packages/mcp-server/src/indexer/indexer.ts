@@ -15,6 +15,7 @@ import {
   parseDocument,
   parseTrustSpaces,
   type Ref,
+  readableBundlesFromIds,
   spaceAdmits,
   TRUST_SPACES_PATH,
   type TrustSpace,
@@ -1742,20 +1743,30 @@ export class Indexer {
 
   /**
    * How many sections matching `query` the space `spaceName` does not admit
-   * — the same rule its database was filled with. Only the count leaves,
+   * — the same rule its database was filled with — in the bundles `bundles`
+   * names, those the asking person may read. Only the count leaves,
    * and nothing is recorded (ADR 0112). Moved from the endpoint
    * (`tools/context.ts`, `withheldFor`), where a filtering endpoint built a
    * complete closed index in its own memory for this.
    */
-  async withheld(spaceName: string, query: string, limit: number | undefined): Promise<WithheldCount> {
+  async withheld(
+    spaceName: string,
+    query: string,
+    limit: number | undefined,
+    bundles: readonly string[],
+  ): Promise<WithheldCount> {
     const unknown: WithheldCount = { withheld: 0, checked: false };
     try {
       const { policy, t } = await this.closedTarget();
       const mine = policy.spaces.find((s) => s.name === spaceName);
       if (!mine || !isFilteringSpace(mine)) return unknown;
+      const head = await this.opts.git.head();
+      if (!head) return unknown;
+      const map = await this.bundlesAt(new GitTreeFileSystem(this.opts.git, head));
       return await t.index.countWithheld(
         { text: query, ...(limit === undefined ? {} : { limit }) },
         (section) => spaceAdmits(mine, section) && section.trust_admits_cloud === true,
+        readableBundlesFromIds(map, bundles),
       );
     } catch {
       return unknown;

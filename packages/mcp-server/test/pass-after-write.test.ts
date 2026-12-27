@@ -84,7 +84,7 @@ describe("InProcessIndexService", () => {
     } as unknown as Indexer;
     const service = new InProcessIndexService(fake);
     expect(service.changed("abc")).toBeUndefined();
-    const counted = service.withheld("cloud", "q", undefined);
+    const counted = service.withheld("cloud", "q", undefined, []);
     const classified = service.classify({ text: "q" });
     await tick();
     expect(calls).toEqual(["sync start"]);

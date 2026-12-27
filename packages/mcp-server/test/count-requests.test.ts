@@ -30,8 +30,10 @@ const text = () => readFile(file, "utf8").catch(() => "");
 describe("the endpoint's side", () => {
   it("writes the search while it waits, and takes it back when nobody answered", async () => {
     const e = endpoint(400);
-    const asked = e.withheld("cloud", "Kündigungsfrist", 20);
+    const asked = e.withheld("cloud", "Kündigungsfrist", 20, ["bnd_a1b2c3"]);
     await vi.waitFor(async () => expect(await text()).toContain("Kündigungsfrist"));
+    // What the person may read goes along, so that only there is counted.
+    expect(JSON.parse(await text()).bundles).toEqual(["bnd_a1b2c3"]);
     expect(await asked).toEqual({ withheld: 0, checked: false });
     await vi.waitFor(() => expect(existsSync(file)).toBe(false));
     await e.close();
@@ -41,8 +43,8 @@ describe("the endpoint's side", () => {
     // Two services on one file, as two servers of one process.
     const short = endpoint(150);
     const long = endpoint(1_500);
-    const a = short.withheld("cloud", "erste Frage", 20);
-    const b = long.withheld("cloud", "zweite Frage", 20);
+    const a = short.withheld("cloud", "erste Frage", 20, ["bnd_a1b2c3"]);
+    const b = long.withheld("cloud", "zweite Frage", 20, ["bnd_a1b2c3"]);
     await vi.waitFor(async () => {
       const t = await text();
       expect(t).toContain("erste Frage");
@@ -67,14 +69,16 @@ describe("the endpoint's side", () => {
 
 describe("the index service's side", () => {
   const line = (id: string, over: Record<string, unknown> = {}) =>
-    `${JSON.stringify({ delivery_id: id, kind: "confidentiality", space: "cloud", at: "", query: "Frage", ...over })}\n`;
+    `${JSON.stringify({ delivery_id: id, kind: "confidentiality", space: "cloud", at: "", query: "Frage", bundles: ["bnd_a1b2c3"], ...over })}\n`;
 
   function answerer(answeredBefore: string[] = []) {
     const asked: string[] = [];
+    const within: (readonly string[])[] = [];
     const written: string[] = [];
     const indexer = {
-      withheld: async (_space: string, query: string) => {
+      withheld: async (_space: string, query: string, _limit: number | undefined, bundles: readonly string[]) => {
         asked.push(query);
+        within.push(bundles);
         return { withheld: 1, checked: true };
       },
     } as unknown as Indexer;
@@ -84,7 +88,7 @@ describe("the index service's side", () => {
         written.push(row.delivery_id);
       },
     };
-    return { a: new CountAnswerer(indexer, [{ space: "cloud", requestFile: file, index }]), asked, written };
+    return { a: new CountAnswerer(indexer, [{ space: "cloud", requestFile: file, index }]), asked, within, written };
   }
 
   it("answers a request once, however often it reads the file", async () => {
@@ -119,5 +123,19 @@ describe("the index service's side", () => {
     expect(await a.once()).toBe(1);
     expect(written).toEqual(["d-4"]);
     expect(asked).toEqual(["Frage"]);
+  });
+  it("counts in the bundles the request names; a request that names none is no request", async () => {
+    // Fail closed: without them the number would be about every bundle.
+    const { a, within, written } = answerer();
+    await writeFile(
+      file,
+      line("d-1") +
+        line("d-2", { bundles: undefined }) +
+        line("d-3", { bundles: "bnd_a1b2c3" }) +
+        line("d-4", { bundles: [7] }),
+    );
+    expect(await a.once()).toBe(1);
+    expect(written).toEqual(["d-1"]);
+    expect(within).toEqual([["bnd_a1b2c3"]]);
   });
 });

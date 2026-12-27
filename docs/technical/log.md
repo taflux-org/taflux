@@ -1,6 +1,7 @@
 # Change log
 
 ## 2026-12-27
+* **Update**: The number of left-out sections no longer includes bundles the person may not read.
 * **Update**: taflux can record encrypted which sections an agent received. A new guide describes how to [switch it on and open it](guides/record-what-agents-receive.md), and a new page how to [try it out](quality/try-out-an-agent.md) with an agent that signs in.
 
 ## 2026-12-26

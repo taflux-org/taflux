@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import express, { type NextFunction, type Request, type Response } from "express";
 
 import { msUntil } from "../clock-time.js";
+import { bundleIdList } from "./deferred-counts.js";
 import { type Indexer, TafluxBundleUnknown } from "./indexer.js";
 import { DEFAULT_CHECK_CYCLE_DAYS, startRollingCheck } from "./rolling-check.js";
 
@@ -45,7 +46,8 @@ function bundleIdOf(body: unknown): string | undefined {
  *                     now and answers at once (ADR 0064)
  *   POST /check-bundle { bundle_id } the check of one bundle; numbers only
  *   GET  /checks      when each bundle was last checked, with numbers
- *   POST /withheld    { space, query, limit? } → a count
+ *   POST /withheld    { space, query, bundles, limit? } → a count, only in the
+ *                     bundles named (the ids the asking person may read)
  *   POST /classify    { text?, section_ids? } → level and space
  *   GET  /status      marker per space
  *
@@ -264,12 +266,15 @@ export function createIndexerService(opts: ServiceOptions): RunningService {
 
   app.post("/withheld", async (req, res) => {
     const b = req.body as Record<string, unknown>;
-    if (typeof b?.space !== "string" || typeof b.query !== "string") {
+    const bundles = bundleIdList(b?.bundles);
+    // Without the bundles nothing is counted: a number over all of them
+    // would tell a person about bundles she may not read.
+    if (typeof b?.space !== "string" || typeof b.query !== "string" || !bundles) {
       res.json({ withheld: 0, checked: false });
       return;
     }
     const limit = typeof b.limit === "number" ? b.limit : undefined;
-    res.json(await indexer.withheld(b.space, b.query, limit));
+    res.json(await indexer.withheld(b.space, b.query, limit, bundles));
   });
 
   app.post("/classify", async (req, res) => {

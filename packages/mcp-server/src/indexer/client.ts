@@ -92,11 +92,17 @@ export class IndexerClient implements IndexService {
     return this.get("/checks", 10_000);
   }
 
-  async withheld(space: string, query: string, limit: number | undefined): Promise<WithheldCount> {
+  async withheld(
+    space: string,
+    query: string,
+    limit: number | undefined,
+    bundles: readonly string[],
+  ): Promise<WithheldCount> {
     try {
       const r = (await this.post("/withheld", {
         space,
         query,
+        bundles,
         ...(limit === undefined ? {} : { limit }),
       })) as Partial<WithheldCount>;
       if (typeof r.withheld !== "number" || typeof r.checked !== "boolean") {

@@ -14,6 +14,7 @@ import type {
   QueryHit,
   QueryOptions,
   QueryResult,
+  ReadableBundles,
   SectionLocation,
   Tier,
   TocEntry,
@@ -1976,9 +1977,9 @@ export class PostgresVecIndex implements IndexPort {
     condition: string,
     limit: number,
     /**
-     * The readable bundle ids and their reader groups; absent only for the counts
-     * that run against the most closed index (`classify`, `countWithheld`),
-     * which count per trust space, not per person.
+     * The readable bundle ids and their reader groups; absent only for
+     * `classify`, which rates a request for a trust space, not for a person,
+     * and answers with a level only.
      */
     scope?: Scope,
     /**
@@ -1988,6 +1989,8 @@ export class PostgresVecIndex implements IndexPort {
     ids?: readonly string[],
     /** Filled with each key's bundle and reader groups, for `rowsByKeys`. */
     bundleOf?: Map<string, Place>,
+    /** Whole words only, no word beginnings (see below): for the counts. */
+    wholeWords = false,
   ): Promise<string[]> {
     text = await this.searchWords(withoutExtraStopwords(text, this.fts?.extraStopwords));
     if (!hasWord(text)) return [];
@@ -2008,14 +2011,14 @@ export class PostgresVecIndex implements IndexPort {
     // Word beginnings (ADR 0076): a word of 5 letters or more also finds
     // the words that begin with it («absturz» → «Absturzsicherung»),
     // weighted below an exact hit in the same field. Only in a search for a
-    // person (`scope`); the counts per trust space stay exact.
+    // person (`scope`); the counts stay exact.
     //
     // As a regular expression per word (`word.*`) on the words of the index:
     // `fuzzy(0, t)` treats distance 0 as an exact word and found no longer
     // one. The words hold only letters and digits (`wordBeginnings`), so no
     // pattern syntax can come in; each is a parameter.
     let prefixSql = "";
-    if (scope) {
+    if (scope && !wholeWords) {
       for (const word of wordBeginnings(text).split(" ").filter(Boolean).slice(0, MAX_BEGINNINGS)) {
         params.push(`${word}.*`);
         const p = `pdb.regex($${params.length}::text)`;
@@ -2243,7 +2246,7 @@ export class PostgresVecIndex implements IndexPort {
     qvec: number[],
     condition: string,
     limit: number,
-    /** The readable bundles and their reader groups; absent only for the counts (see bm25Keys). */
+    /** The readable bundles and their reader groups; absent only for `classify` (see bm25Keys). */
     scope?: Scope,
     /** Filled with each key's cosine distance (the measuring aid only). */
     dist?: Map<string, number>,
@@ -2457,13 +2460,16 @@ export class PostgresVecIndex implements IndexPort {
    * `countWithheld` so both use the same cut (see the SQLite twin for why
    * the cut reuses `weakMatchThreshold`). `undefined` if the request could
    * not be evaluated (no embedding); callers must fall closed.
+   *
+   * `scope`: only sections of these bundles (`countWithheld`); `classify`
+   * looks at all of them.
    */
-  private async touchedRows(text: string, limit: number): Promise<DocRow[] | undefined> {
+  private async touchedRows(text: string, limit: number, scope?: Scope): Promise<DocRow[] | undefined> {
     const bundleOf = new Map<string, Place>();
-    const ftsKeys = await this.classifyFtsKeys(text, limit, bundleOf);
+    const ftsKeys = await this.classifyFtsKeys(text, limit, scope, bundleOf);
     const [qvec] = await this.embedder.embed([text], "query");
     if (!qvec) return undefined;
-    const vecKeys = await this.classifyVecKeys(qvec, limit, bundleOf);
+    const vecKeys = await this.classifyVecKeys(qvec, limit, scope, bundleOf);
     const fused = fuseAndRank([{ keys: ftsKeys }, { keys: vecKeys }]).filter(
       ({ score }) => score >= this.weakMatchThreshold,
     );
@@ -2481,17 +2487,26 @@ export class PostgresVecIndex implements IndexPort {
 
   /**
    * The omission checker: how many sections the request touches that the
-   * space does not admit. Only a count,
-   * never which ones.
+   * space does not admit, within the bundles the person may read. Only a
+   * count, never which ones.
    */
-  async countWithheld(input: ClassifyInput, admits: (section: OmissionSubject) => boolean): Promise<WithheldCount> {
+  async countWithheld(
+    input: ClassifyInput,
+    admits: (section: OmissionSubject) => boolean,
+    readable: ReadableBundles,
+  ): Promise<WithheldCount> {
     // "Could not tell" is not zero: zero would claim completeness.
     const unknown: WithheldCount = { withheld: 0, checked: false };
     const text = (input.text ?? "").trim();
     if (text === "") return unknown;
     try {
       await this.ready;
-      const rows = await this.touchedRows(text, input.limit ?? 20);
+      const bundles = [...readable.ids];
+      // A condition of the search itself, not a filter on its result: 20
+      // better matches in unreadable bundles would otherwise push out the
+      // one section the person may know about.
+      const scope: Scope = { bundles, readersKeys: await this.readersKeysOf(bundles) };
+      const rows = await this.touchedRows(text, input.limit ?? 20, scope);
       if (rows === undefined) return unknown;
       let withheld = 0;
       for (const row of rows) {
@@ -2510,17 +2525,27 @@ export class PostgresVecIndex implements IndexPort {
     }
   }
 
-  /** Text arm for `classify`, without validity or trust filter. */
-  private async classifyFtsKeys(text: string, limit: number, bundleOf?: Map<string, Place>): Promise<string[]> {
-    return this.bm25Keys(text, "true", limit, undefined, undefined, bundleOf);
+  /** Text arm for `touchedRows`, without validity or trust filter. */
+  private async classifyFtsKeys(
+    text: string,
+    limit: number,
+    scope: Scope | undefined,
+    bundleOf: Map<string, Place>,
+  ): Promise<string[]> {
+    return this.bm25Keys(text, "true", limit, scope, undefined, bundleOf, true);
   }
 
   /**
-   * Vector arm for `classify`, without validity or trust filter; re-scored
+   * Vector arm for `touchedRows`, without validity or trust filter; re-scored
    * like the search arm, so "touched" rests on the full vector.
    */
-  private async classifyVecKeys(qvec: number[], limit: number, bundleOf?: Map<string, Place>): Promise<string[]> {
-    return this.vectorKeys(qvec, "true", limit, undefined, undefined, bundleOf);
+  private async classifyVecKeys(
+    qvec: number[],
+    limit: number,
+    scope: Scope | undefined,
+    bundleOf: Map<string, Place>,
+  ): Promise<string[]> {
+    return this.vectorKeys(qvec, "true", limit, scope, undefined, bundleOf);
   }
 
   /**
