@@ -664,6 +664,11 @@ export class PostgresVecIndex implements IndexPort {
           at timestamptz NOT NULL DEFAULT now(),
           PRIMARY KEY (delivery_id, kind)
         )`);
+      // How many of `withheld` only lack a confirmation. Added later; a
+      // database from before gets the column when the index service starts.
+      await client.query(
+        "ALTER TABLE delivery_omissions ADD COLUMN IF NOT EXISTS unconfirmed integer NOT NULL DEFAULT 0",
+      );
       const parts = await client.query(
         `SELECT c.relname FROM pg_inherits i
            JOIN pg_class c ON c.oid = i.inhrelid
@@ -2494,6 +2499,7 @@ export class PostgresVecIndex implements IndexPort {
     input: ClassifyInput,
     admits: (section: OmissionSubject) => boolean,
     readable: ReadableBundles,
+    onlyUnconfirmed?: (section: OmissionSubject) => boolean,
   ): Promise<WithheldCount> {
     // "Could not tell" is not zero: zero would claim completeness.
     const unknown: WithheldCount = { withheld: 0, checked: false };
@@ -2509,17 +2515,20 @@ export class PostgresVecIndex implements IndexPort {
       const rows = await this.touchedRows(text, input.limit ?? 20, scope);
       if (rows === undefined) return unknown;
       let withheld = 0;
+      let unconfirmed = 0;
       for (const row of rows) {
-        const admitted = admits({
+        const section: OmissionSubject = {
           classification: row.classification,
           classification_confirmed: row.classification_confirmed === true,
           trust: row.trust,
           trust_admits_cloud: row.trust_admits_cloud === true,
           validity: row.validity,
-        });
-        if (!admitted) withheld += 1;
+        };
+        if (admits(section)) continue;
+        withheld += 1;
+        if (onlyUnconfirmed?.(section)) unconfirmed += 1;
       }
-      return { withheld, checked: true };
+      return { withheld, ...(onlyUnconfirmed ? { unconfirmed } : {}), checked: true };
     } catch {
       return unknown;
     }
@@ -2595,14 +2604,15 @@ export class PostgresVecIndex implements IndexPort {
     delivery_id: string;
     kind: "confidentiality" | "contradiction";
     withheld: number;
+    unconfirmed?: number;
     checked: boolean;
   }): Promise<void> {
     await this.ready;
     if (this.readOnly) throw new Error("this index was opened read-only");
     await this.pool.query(
-      `INSERT INTO delivery_omissions (delivery_id, kind, withheld, checked)
-       VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,
-      [row.delivery_id, row.kind, row.withheld, row.checked],
+      `INSERT INTO delivery_omissions (delivery_id, kind, withheld, unconfirmed, checked)
+       VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING`,
+      [row.delivery_id, row.kind, row.withheld, row.unconfirmed ?? 0, row.checked],
     );
   }
 
@@ -2610,14 +2620,14 @@ export class PostgresVecIndex implements IndexPort {
   async omissionCount(
     deliveryId: string,
     kind: "confidentiality" | "contradiction",
-  ): Promise<{ withheld: number; checked: boolean } | undefined> {
+  ): Promise<{ withheld: number; unconfirmed: number; checked: boolean } | undefined> {
     await this.ready;
     const res = await this.pool.query(
-      `SELECT withheld, checked FROM delivery_omissions
+      `SELECT withheld, unconfirmed, checked FROM delivery_omissions
         WHERE delivery_id = $1 AND kind = $2`,
       [deliveryId, kind],
     );
-    return res.rows[0] as { withheld: number; checked: boolean } | undefined;
+    return res.rows[0] as { withheld: number; unconfirmed: number; checked: boolean } | undefined;
   }
 
   /** Idempotent: a second call does nothing (pg throws on a second end). */

@@ -40,6 +40,7 @@ The numbers are not used again.
 
 | # | What was wrong | How it is now | Why so |
 | --- | --- | --- | --- |
+| B1 | If the cloud endpoint left out a section, the answer always said «confidentiality». Often the section was not secret; nobody had confirmed it yet. | The answer gives two numbers: too confidential, and only not confirmed yet. For the second one it says that somebody has to confirm the section. `L1` and `L0` say as little as before ([Disclosure level](docs/technical/glossary/disclosure-level.md)). | whoever reads «confidentiality» gives up, although a confirmation would be enough |
 | B2 | «Confirm» did not say which text was on the screen. If an agent changed a number while somebody was reading, she vouched for a number she had never seen. | The server sends a checksum of title and text with every section, and the editor returns it. If the section is different by then, nothing is confirmed, and the editor shows the new version ([Confirm a section](docs/technical/ux/user-flows/confirm-a-section.md)). | [note](docs/further_dev/bestaetigen-was-man-gesehen-hat.md) |
 | B3 | The editor said about «AI curated» that machines maintain the section by themselves, and about «human on doubt» that a person decides in doubt. Nothing does either. | Both hints say what is true today: agents may change the text, then a person confirms it again ([Maintenance](docs/technical/glossary/maintenance.md)). | [note](docs/further_dev/hinweistexte-zur-pflege.md) |
 | B4 | Light grey text had a contrast of 3.3 to 3.8; the guideline WCAG asks for 4.5. | The grey is darker and reaches 4.6 to 5.3 on the main backgrounds. A test checks it ([Design system](docs/technical/ux/design-system.md#accessibility)). | [note](docs/further_dev/kontrast-der-hellgrauen-schrift.md) |
@@ -90,8 +91,8 @@ The letters and numbers in brackets, for example (B3), refer to the tables in
 
 ### 2. Make the cloud endpoint ready
 
-1. **Honest answers**, before the cloud endpoint may search (`cloud_access: read_write`): name the right reason for
-   a left-out section (B1), and say that a rule has a hidden exception (S1).
+1. **Honest answers**, before the cloud endpoint may search (`cloud_access: read_write`): say that a rule has a
+   hidden exception (S1). The right reason for a left-out section (B1) is [built](#bugs-fixed).
 2. **HTTPS** as a ready configuration (S4). If other computers get access earlier, this comes earlier too.
 3. **Hosts of its own**, see below. Try it out on two servers.
 
@@ -152,7 +153,6 @@ What these gaps mean for someone who runs taflux today is in
 
 | # | What is wrong | What happens | How to fix it | Step |
 | --- | --- | --- | --- | --- |
-| B1 | **Wrong reason for a left-out section.** If the cloud endpoint leaves out a section, the answer always says «confidentiality». Often the section is not secret; nobody has confirmed it yet. | Laura thinks the section is secret and gives up. In fact, somebody would only have to confirm it. | Count two numbers instead of one: «level too high» and «only unconfirmed». For the second one, the answer says that somebody has to confirm the section. | [2](#2-make-the-cloud-endpoint-ready) |
 | B5 | **Imported sections have no list of their own.** «To review» only says how many there are. | Laura imports 40 documents and has to open every note to confirm it. What she misses stays unconfirmed, and agents with a cloud model do not find it. | Give imported sections a list of their own under «To review» ([note](docs/further_dev/importierte-abschnitte-pruefen.md)). | [4](#4-only-when-needed) |
 
 ### Gaps in security and privacy

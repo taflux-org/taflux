@@ -200,6 +200,19 @@ export function spaceAdmits(space: TrustSpace, section: AdmissionInput): boolean
 }
 
 /**
+ * Whether the section's level alone would let it into `space`. For the
+ * reason of a left-out section, never for admission (`spaceAdmits`): a
+ * section left out although its level fits only lacks a confirmation. An
+ * unknown level or a broken ceiling does not fit, so the reason given is
+ * then confidentiality.
+ */
+export function levelFitsSpace(space: TrustSpace, section: Pick<AdmissionInput, "classification">): boolean {
+  const ceiling = classificationRank(space.max_classification);
+  const level = classificationRank(section.classification);
+  return ceiling !== undefined && level !== undefined && level <= ceiling;
+}
+
+/**
  * Whether a human has settled the section's classification (M4b, question 1).
  *
  * Separate from `trust`, which is about the content: re-opening a section for

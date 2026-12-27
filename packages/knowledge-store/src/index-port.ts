@@ -285,11 +285,15 @@ export interface IndexPort {
    * Only sections of `readable` are counted. A number that included other
    * bundles would tell a person, question by question, which topics exist
    * in bundles she may not read (ADR 0009, point 8).
+   *
+   * `onlyUnconfirmed`: asked for each refused section, whether it only
+   * lacks a confirmation; the answer then has `unconfirmed`.
    */
   countWithheld?(
     input: ClassifyInput,
     admits: (section: OmissionSubject) => boolean,
     readable: ReadableBundles,
+    onlyUnconfirmed?: (section: OmissionSubject) => boolean,
   ): Promise<WithheldCount>;
 }
 
@@ -315,6 +319,12 @@ export interface OmissionSubject {
 export interface WithheldCount {
   /** Touched sections the space refuses; meaningless unless `checked`. */
   withheld: number;
+  /**
+   * How many of `withheld` only lack a confirmation by a person; the others
+   * are too confidential. Absent: not told apart, and then all of them
+   * count as confidential.
+   */
+  unconfirmed?: number;
   checked: boolean;
 }
 

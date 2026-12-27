@@ -8,6 +8,7 @@ import {
   type EmbedderPort,
   type IndexEntry,
   isFilteringSpace,
+  levelFitsSpace,
   manifestPathFor,
   mostClosedSpace,
   noteStateOf,
@@ -1767,6 +1768,9 @@ export class Indexer {
         { text: query, ...(limit === undefined ? {} : { limit }) },
         (section) => spaceAdmits(mine, section) && section.trust_admits_cloud === true,
         readableBundlesFromIds(map, bundles),
+        // The level would do: what is missing is a person who confirms the
+        // level or the text.
+        (section) => levelFitsSpace(mine, section),
       );
     } catch {
       return unknown;

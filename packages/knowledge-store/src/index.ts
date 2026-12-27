@@ -427,6 +427,7 @@ export {
   isClassificationConfirmed,
   isFilteringSpace,
   type LlmConsent,
+  levelFitsSpace,
   type ModelDisclosure,
   modelDisclosureFor,
   mostClosedSpace,

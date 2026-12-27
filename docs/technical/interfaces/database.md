@@ -36,7 +36,7 @@ Both databases contain these tables, in the schema `public`:
 | `bundle_reader_groups` | each bundle and its set of [reader groups](../glossary/reader-groups.md) | `bundle_id`, `readers_key` |
 | `doc_files` | each file with at least one section in `docs` | `file`, `bundle_id` |
 | `term_usage` | each word of the vocabulary in use | `kind`, `term`, `count` |
-| `delivery_omissions` | each search whose left-out sections were counted; no query and no person | `delivery_id`, `withheld` |
+| `delivery_omissions` | each search whose left-out sections were counted; no query and no person | `delivery_id`, `withheld`, `unconfirmed` |
 | `taflux_meta` | the database itself; only one row | `version`, `indexed_commit`, `layout` (among others the embedding model) |
 
 `docs` is divided by `readers_key`: all bundles with the same reader groups share one

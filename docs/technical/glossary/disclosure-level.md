@@ -19,7 +19,7 @@ query but that its [trust space](trust-space.md) does not admit.
 | --- | --- |
 | `L0` | nothing: it always gets the same sentence |
 | `L1` | that something may be missing |
-| `L2` (default) | also how many sections and why |
+| `L2` (default) | also how many sections and why: too confidential, or not confirmed yet |
 
 | | |
 | --- | --- |
@@ -29,7 +29,8 @@ query but that its [trust space](trust-space.md) does not admit.
 
 **Example:** An agent with a cloud model finds three sections. Two more are secret. With `L2`, it learns that
 two sections may be missing because of confidentiality. The person then knows that the agent with the trusted
-model has the complete answer.
+model has the complete answer. If a section is only not confirmed yet, the answer says that instead: someone has to
+[confirm](confirmation.md) it.
 
 ## Why the default is `L2`
 
@@ -50,8 +51,8 @@ Choose `L0` where even the existence of something is secret, for example the nam
   about what is *not* in it. For a part of the knowledge, use a trust space of its own.
 - Bundles the person may not read are never mentioned, whatever the level.
 - The hint is only in the answer to the agent. taflux [does not record it](../crosscutting/audit-log.md).
-- **The reason can be wrong.** taflux says «confidentiality» also for a section that only nobody has confirmed
-  yet. It is then not secret; someone has to [confirm](confirmation.md) it.
+- «Not confirmed» means that the level of the section would do, but no person has confirmed the level or the text. If
+  the level is too high as well, the reason is «confidentiality».
 
 ## See also
 
