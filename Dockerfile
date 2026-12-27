@@ -140,8 +140,9 @@ RUN useradd --uid 10001 --create-home --shell /usr/sbin/nologin taflux \
  && git config --system --add safe.directory /bundle \
  # Inbox repo of the cloud endpoint and the editor's copy (step 8): a named
  # volume takes over owner and permissions of these folders.
- && mkdir -p /inbox /inbox-copy /state \
- && chown taflux:taflux /inbox /inbox-copy /state
+ # The same for the encrypted log of what agents received (ADR 0113).
+ && mkdir -p /inbox /inbox-copy /state /delivery-log \
+ && chown taflux:taflux /inbox /inbox-copy /state /delivery-log
 USER taflux
 
 # The default is the most closed space, as everywhere else. An image that

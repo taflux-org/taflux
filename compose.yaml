@@ -206,7 +206,15 @@ services:
       TAFLUX_PG_URL: postgres://taflux_closed:${TAFLUX_PG_CLOSED_PASSWORD:?set it in .env}@postgres:5432/taflux_closed
       # As at taflux-editor.
       TAFLUX_GIT_MAINTENANCE_AT: ${TAFLUX_GIT_MAINTENANCE_AT:-}
-    volumes: ["${TAFLUX_BUNDLE_DIR:-./bundle}:/bundle"]
+      # The encrypted log of the sections agents received (ADR 0113): off
+      # without a public key in .env. The folder is always there, so that
+      # old files are still deleted after the log was switched off.
+      TAFLUX_DELIVERY_LOG_DIR: /delivery-log
+      TAFLUX_DELIVERY_LOG_KEYS: ${TAFLUX_DELIVERY_LOG_KEYS:-}
+      TAFLUX_DELIVERY_LOG_DAYS: ${TAFLUX_DELIVERY_LOG_DAYS:-90}
+    volumes:
+      - "${TAFLUX_BUNDLE_DIR:-./bundle}:/bundle"
+      - delivery-log:/delivery-log
     networks: [taflux]
     depends_on:
       postgres: { condition: service_healthy }
@@ -673,11 +681,15 @@ services:
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
       AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-}
       PG1_PATH: /var/lib/postgresql/18/docker
+      # The encrypted log goes into a repository of its own and is deleted
+      # there after the same period as at taflux-local.
+      TAFLUX_DELIVERY_LOG_DAYS: ${TAFLUX_DELIVERY_LOG_DAYS:-90}
     volumes:
       - pgdata:/var/lib/postgresql
       - pgsocket:/var/run/postgresql
       - ${TAFLUX_BACKUP_DIR:-./backups}:/backups
       - ${TAFLUX_BUNDLE_DIR:-./bundle}:/bundle:ro
+      - delivery-log:/delivery-log:ro
     networks: [taflux, backup-egress]
     depends_on: { postgres: { condition: service_healthy } }
     restart: unless-stopped
@@ -730,6 +742,10 @@ volumes:
   # The cloud endpoint's own folder (step 11): logs and count requests. The
   # index service only reads it.
   cloud-state:
+  # The encrypted log of the sections agents received (ADR 0113). Outside
+  # the knowledge base, whose backup would keep it too long; the service
+  # backup keeps it in a repository of its own.
+  delivery-log:
   # The Unix socket through which the backup service talks to the database:
   # pgBackRest works there like a local neighbour, without a TCP password.
   pgsocket:

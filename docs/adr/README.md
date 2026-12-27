@@ -203,6 +203,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0110](0110-the-text-an-agent-replaced-is-shown-to-people-only.md) | The text an agent replaced is shown to people only; no agent reads text from the Git history | Accepted |
 | [0111](0111-edge-suggestions-by-a-model-at-a-provider-only-for-the-whole-closed-trust-space.md) | The edge suggestions may ask a language model at a provider, but only one that may see the whole closed trust space | Accepted |
 | [0112](0112-the-audit-log-records-no-searches-and-nothing-git-already-holds.md) | The audit log records no searches, and nothing that Git already holds | Accepted |
+| [0113](0113-encrypted-log-of-the-sections-an-agent-received.md) | An encrypted log records which sections an agent received; taflux can write it but not read it | Accepted |
 
 ## Quellen zur Form
 

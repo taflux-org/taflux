@@ -17,6 +17,10 @@
 #     A snapshot made together with a database backup carries its label as
 #     the tag db:<label>, so the two that belong together can be found.
 #
+# Before both, the encrypted log of what agents received goes into a
+# repository of its own (delivery-log.sh, ADR 0113). If that fails, the rest
+# still runs, and the run ends with exit code 1.
+#
 # What is due (BACKUP_PROFILE; times UTC). A "day" starts at 02:37, so the
 # nightly backup is due once per day from 02:37 on, and a missed one is made
 # at the next hourly run:
@@ -51,6 +55,9 @@ if ! flock -n 9; then
   log "another run has not finished yet, skipping this one"
   exit 0
 fi
+
+DELIVERY_LOG_FAILED=0
+/usr/local/bin/taflux-delivery-log-backup.sh || DELIVERY_LOG_FAILED=1
 
 export TZ=UTC
 readonly DAY_STARTS_AT="02:37"
@@ -128,5 +135,9 @@ if [ "$PRUNE" = 1 ]; then
     log "restic forget/prune$KEEP"
     run_pg "restic forget --prune --group-by paths$KEEP"
   fi
+fi
+if [ "$DELIVERY_LOG_FAILED" = 1 ]; then
+  log "done (${TYPE:-bundle only}), but the delivery log was NOT backed up (see above)"
+  exit 1
 fi
 log "done (${TYPE:-bundle only})"
