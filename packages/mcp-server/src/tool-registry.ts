@@ -1,5 +1,16 @@
 import type { Actor, PolicyCapability, PolicyEndpoint, TrustSpace } from "@taflux/knowledge-store";
 import { authorize, isFilteringSpace, modelDisclosureFor, spaceAdmitsEgress } from "@taflux/knowledge-store";
+import {
+  type Delivers,
+  movedHeadings,
+  noSections,
+  oneSection,
+  relationEnds,
+  reviewItems,
+  searchHits,
+  similarSection,
+  wholeNote,
+} from "./delivered-sections.js";
 
 /**
  * The tool registry (§Endpunkt-Profile).
@@ -130,6 +141,13 @@ export interface ToolCapability {
    * reading every bundle in silence (variant A).
    */
   readerGroups: ReaderGroups;
+  /**
+   * Which sections an answer contains, for the encrypted log (ADR 0113).
+   * Required by `cap` for every tool an agent may call: a new one that does
+   * not say it does not compile, instead of handing out sections unrecorded.
+   * Absent for human-only tools; what people read is not recorded.
+   */
+  delivers?: Delivers;
 }
 
 /**
@@ -182,22 +200,34 @@ export interface ReaderGroups {
  */
 export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
   // Reads through the retrieval index, so the separated indexes protect it.
-  cap("search_knowledge", { args: [], output: "filtered" }, { reads: true, in_filtering: "read_write" }),
+  cap(
+    "search_knowledge",
+    { args: [], output: "filtered" },
+    { reads: true, in_filtering: "read_write", delivers: searchHits },
+  ),
   // The sections similar to one a person reads, for the editor's panel
   // «Zusammenhang» (ADR 0075): the same index and readable bundles as
   // search_knowledge, without reranker. People only.
   cap("similar_sections", { args: [], output: "filtered" }, { reads: true, human_only: true }),
 
   // Read section text, ids or titles from the working tree.
-  cap("list_notes", { args: [], output: "filtered" }, { reads: true, worktree: true }),
-  cap("read_note", { args: [{ name: "file", kind: "file" }], output: "addressed" }, { reads: true, worktree: true }),
-  cap("read_section", { args: [{ name: "file", kind: "file" }], output: "addressed" }, { reads: true, worktree: true }),
+  cap("list_notes", { args: [], output: "filtered" }, { reads: true, worktree: true, delivers: noSections }),
+  cap(
+    "read_note",
+    { args: [{ name: "file", kind: "file" }], output: "addressed" },
+    { reads: true, worktree: true, delivers: wholeNote },
+  ),
+  cap(
+    "read_section",
+    { args: [{ name: "file", kind: "file" }], output: "addressed" },
+    { reads: true, worktree: true, delivers: oneSection },
+  ),
   cap(
     "list_relations",
     { args: [{ name: "file", kind: "file" }], output: "filtered" },
-    { reads: true, worktree: true },
+    { reads: true, worktree: true, delivers: relationEnds },
   ),
-  cap("list_review_queue", { args: [], output: "filtered" }, { reads: true, worktree: true }),
+  cap("list_review_queue", { args: [], output: "filtered" }, { reads: true, worktree: true, delivers: reviewItems }),
   // The editor's lists, from the directory of the most closed space
   // (Schritt 10). People only: it returns text of every
   // readable section, also in quarantine, which no search serves an agent.
@@ -271,9 +301,21 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
   // spaces keep them.
   // In a filtering space only with cloud_access: read_write (§2.10): the
   // vocabulary and the bundle names come from its database.
-  cap("list_vocabulary", { args: [], output: "structure" }, { reads: true, in_filtering: "read_write" }),
-  cap("list_bundles", { args: [], output: "structure" }, { reads: true, in_filtering: "read_write" }),
-  cap("propose_vocabulary_term", { args: [], output: "structure" }, { in_filtering: "read_write" }),
+  cap(
+    "list_vocabulary",
+    { args: [], output: "structure" },
+    { reads: true, in_filtering: "read_write", delivers: noSections },
+  ),
+  cap(
+    "list_bundles",
+    { args: [], output: "structure" },
+    { reads: true, in_filtering: "read_write", delivers: noSections },
+  ),
+  cap(
+    "propose_vocabulary_term",
+    { args: [], output: "structure" },
+    { in_filtering: "read_write", delivers: noSections },
+  ),
 
   // The confirmation path (§E1): an attestation by a person, reading and
   // rewriting the file's header by path. Visible to both channels since it
@@ -294,7 +336,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
   cap(
     "write_section",
     { args: [{ name: "file", kind: "file" }], output: "addressed" },
-    { writes: true, no_write_only: true },
+    { writes: true, no_write_only: true, delivers: noSections },
   ),
   cap(
     "create_section",
@@ -306,7 +348,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
       output: "filtered",
     },
     // In a filtering space it writes into the inbox repository only.
-    { writes: true, in_filtering: "both" },
+    { writes: true, in_filtering: "both", delivers: similarSection },
   ),
   // A proposal to an existing section (Schritt 9): written into
   // the inbox repository, never into the section. Offered in a filtering
@@ -315,7 +357,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
   cap(
     "propose_change",
     { args: [{ name: "file", kind: "file" }], output: "filtered" },
-    { writes: true, in_filtering: "only" },
+    { writes: true, in_filtering: "only", delivers: noSections },
   ),
   // «Übernehmen» of a proposal in the editor: writes the proposal's text into
   // the section it names, then removes the proposal. A person only.
@@ -335,17 +377,17 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
   cap(
     "set_section_state",
     { args: [{ name: "file", kind: "file" }], output: "addressed" },
-    { reads: true, writes: true, worktree: true },
+    { reads: true, writes: true, worktree: true, delivers: noSections },
   ),
   cap(
     "delete_section",
     { args: [{ name: "file", kind: "file" }], output: "addressed" },
-    { reads: true, writes: true, worktree: true },
+    { reads: true, writes: true, worktree: true, delivers: noSections },
   ),
   cap(
     "promote_heading",
     { args: [{ name: "file", kind: "file" }], output: "addressed" },
-    { reads: true, writes: true, worktree: true },
+    { reads: true, writes: true, worktree: true, delivers: noSections },
   ),
   // Sources and footnotes (ADR 0100). set_source returns the sections it
   // changed or reopened, so it reads; both channels: an agent may take
@@ -355,7 +397,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
   cap(
     "set_source",
     { args: [{ name: "file", kind: "file" }], output: "addressed" },
-    { reads: true, writes: true, worktree: true, no_write_only: true },
+    { reads: true, writes: true, worktree: true, no_write_only: true, delivers: noSections },
   ),
   cap(
     "remove_source",
@@ -367,7 +409,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
   cap(
     "set_heading",
     { args: [{ name: "file", kind: "file" }], output: "addressed" },
-    { reads: true, writes: true, worktree: true },
+    { reads: true, writes: true, worktree: true, delivers: movedHeadings },
   ),
   // The title of a whole note. Both channels, like a heading;
   // it echoes only the caller's title, but changes existing knowledge, so
@@ -375,7 +417,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
   cap(
     "set_note_title",
     { args: [{ name: "file", kind: "file" }], output: "addressed" },
-    { writes: true, worktree: true, no_write_only: true },
+    { writes: true, worktree: true, no_write_only: true, delivers: noSections },
   ),
   cap(
     "set_relation",
@@ -386,7 +428,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
       ],
       output: "addressed",
     },
-    { reads: true, writes: true, worktree: true },
+    { reads: true, writes: true, worktree: true, delivers: noSections },
   ),
   // A person decides an open edge
   // (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0): both ends
@@ -411,7 +453,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
       ],
       output: "addressed",
     },
-    { reads: true, writes: true, worktree: true },
+    { reads: true, writes: true, worktree: true, delivers: noSections },
   ),
   cap(
     "set_relation_note",
@@ -422,7 +464,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
       ],
       output: "addressed",
     },
-    { reads: true, writes: true, worktree: true },
+    { reads: true, writes: true, worktree: true, delivers: noSections },
   ),
   // Deciding which of two rules is in force is a person's call.
   cap(
@@ -671,7 +713,8 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
 function cap(
   name: string,
   readerGroups: ReaderGroups,
-  over: Partial<Omit<ToolCapability, "name" | "readerGroups">>,
+  over: Partial<Omit<ToolCapability, "name" | "readerGroups" | "human_only" | "delivers">> &
+    ({ human_only: true; delivers?: never } | { human_only?: false; delivers: Delivers }),
 ): ToolCapability {
   return {
     name,

@@ -19,6 +19,7 @@ import {
 } from "./auth/dev-login.js";
 import type { OidcRuntime } from "./auth/oidc.js";
 import { challengeFor, type ProtectedResource, registerProtectedResource } from "./auth/protected-resource.js";
+import type { DeliveryLogPort } from "./delivery-log.js";
 import { BundleFileSystem } from "./fs-adapter.js";
 import { EmptyFileSystem } from "./inbox/cloud-endpoint.js";
 import { InboxRequestError, openInboxRepo, removeFromInbox } from "./inbox/inbox-repo.js";
@@ -78,6 +79,8 @@ export interface HttpServerConfig {
   agentTokens?: AgentTokenVerifier;
   /** RFC 9728 metadata for agent endpoints (auth/protected-resource.ts). */
   protectedResource?: ProtectedResource;
+  /** The encrypted log of the sections an agent received (server.ts, Config.deliveryLog). */
+  deliveryLog?: DeliveryLogPort;
 }
 
 export function createHttpApp(config: HttpServerConfig): express.Express {
@@ -207,6 +210,7 @@ export function createHttpApp(config: HttpServerConfig): express.Express {
         ...(config.editorBaseUrl ? { editorBaseUrl: config.editorBaseUrl } : {}),
         ...(signIn ? { currentPerson: () => holder.person } : {}),
         ...(config.oidcRuntime ? { signInActivity: config.oidcRuntime } : {}),
+        ...(config.deliveryLog ? { deliveryLog: config.deliveryLog } : {}),
       });
       await server.connect(transport);
     }

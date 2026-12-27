@@ -763,6 +763,8 @@ export type Key =
   | "ops.ops_tree_refused"
   | "ops.ops_check_differs"
   | "ops.ops_full_pass_stopped"
+  | "ops.ops_delivery_log_failed"
+  | "ops.ops_delivery_log_kept"
   | "ops.ops_commit_hook"
   | "ops.ops_commit_gpgsign"
   | "ops.ops_commit_cleanup"
@@ -1816,6 +1818,8 @@ export interface ParamMap {
   "quar.proposalFor": { target: string | number };
   "quar.proposalReason": { reason: string | number };
   "ops.ops_check_differs": { count: number; bundle: string | number };
+  "ops.ops_delivery_log_failed": { code: string | number };
+  "ops.ops_delivery_log_kept": { code: string | number };
   "ops.ops_commit_hook": { hook: string | number };
   "ops.ops_commit_cleanup": { value: string | number };
   "ops.ops_commit_encoding": { value: string | number };

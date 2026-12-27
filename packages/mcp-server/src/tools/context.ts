@@ -14,6 +14,7 @@ import {
 } from "@taflux/knowledge-store";
 import { PostgresVecIndex } from "@taflux/retrieval";
 import type { AuditPort, PersonAuditPort } from "../audit.js";
+import type { DeliveryLogPort } from "../delivery-log.js";
 import type { Directory } from "../directory.js";
 import type { InboxRepo } from "../inbox/inbox-repo.js";
 import type { IndexService } from "../indexer/port.js";
@@ -72,6 +73,8 @@ export interface ToolContext {
    * FilePersonAuditLog); absent means nothing is recorded.
    */
   personAudit?: PersonAuditPort;
+  /** The encrypted log of the sections an agent received (ADR 0113); absent means nothing is recorded. */
+  deliveryLog?: DeliveryLogPort;
   /**
    * When each person last signed in (the sign-in database, ADR 0078);
    * absent without sign-in at an IdP, where it is not known.

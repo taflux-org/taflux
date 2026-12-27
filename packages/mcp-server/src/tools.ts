@@ -1,6 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { authorize, type Decision, type ErrorDetail, POLICY_REASONS, TafluxError } from "@taflux/knowledge-store";
 import { withBundleMapOnce } from "./bundle-registry.js";
+import { titleInRefusal } from "./delivered-sections.js";
 import { withWriteScope } from "./fs-adapter.js";
 import { callInputFor } from "./policy-input.js";
 import { notReadableError } from "./reader-groups.js";
@@ -192,6 +193,33 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     };
   };
 
+  // Which sections went to the agent, into the encrypted log, before the
+  // answer goes out (ADR 0113). `ctx.deliveryLog` exists only at the agent
+  // endpoint of the most closed trust space, and only with a public key.
+  const recorded = (name: string, handler: unknown): unknown => {
+    const log = ctx.deliveryLog;
+    const delivers = capabilityOf(name)?.delivers;
+    if (!log || !delivers) return handler;
+    const h = handler as (...a: unknown[]) => Promise<unknown>;
+    return async (...a: unknown[]) => {
+      const result = await h(...a);
+      const r = result as { isError?: boolean; structuredContent?: Record<string, unknown> } | undefined;
+      const sent = (r?.isError ? titleInRefusal : delivers)(r?.structuredContent ?? {});
+      if (sent.text.length === 0 && sent.title.length === 0) return result;
+      const app = ctx.person?.app;
+      const client = app ?? server.server.getClientVersion()?.name;
+      await log.append({
+        at: new Date().toISOString(),
+        endpoint: shape.space?.name ?? "",
+        ...(client ? { client: client.slice(0, 80), client_by: app ? ("idp" as const) : ("self" as const) } : {}),
+        ...(ctx.person ? { person: ctx.person.id } : {}),
+        ...sent,
+      });
+      mark("delivery-log");
+      return result;
+    };
+  };
+
   // Typed as `registerTool` so call sites keep the SDK's schema inference.
   const reg = ((name: string, spec: unknown, handler: unknown) => {
     if (!offers(shape, name)) return undefined;
@@ -211,7 +239,9 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       : (...a: unknown[]) => withBundleMapOnce(() => (checked as (...x: unknown[]) => Promise<unknown>)(...a));
     // Where the time of a call goes, if TAFLUX_TIMING names the tool
     // (timing.ts).
-    const timed = (...a: unknown[]) => runTimed(name, () => (guarded as (...x: unknown[]) => Promise<unknown>)(...a));
+    // Recorded outside the write lock: writing the line keeps no writer waiting.
+    const sent = recorded(name, guarded) as (...x: unknown[]) => Promise<unknown>;
+    const timed = (...a: unknown[]) => runTimed(name, () => sent(...a));
     return (server.registerTool as unknown as (n: string, s: unknown, h: unknown) => unknown)(name, withMeta, timed);
   }) as unknown as typeof server.registerTool;
 

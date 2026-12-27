@@ -401,6 +401,11 @@ export const OPERATIONAL_NOTICES = {
   ops_tree_refused: { severity: "error", params: [] },
   ops_check_differs: { severity: "error", params: ["bundle", "count"] },
   ops_full_pass_stopped: { severity: "error", params: [] },
+  // ADR 0113: the encrypted log of what agents received could not be
+  // written, or its old files not deleted. `code` as the operating system
+  // names it (ENOSPC: disk full).
+  ops_delivery_log_failed: { severity: "error", params: ["code"] },
+  ops_delivery_log_kept: { severity: "error", params: ["code"] },
   ops_commit_hook: { severity: "hint", params: ["hook"] },
   ops_commit_gpgsign: { severity: "hint", params: [] },
   ops_commit_cleanup: { severity: "hint", params: ["value"] },

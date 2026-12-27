@@ -15,6 +15,13 @@ import type { DevLoginConfig } from "./auth/dev-login.js";
 import { authorFor } from "./auth/git-author.js";
 import type { OidcConfig } from "./auth/oidc.js";
 import { type ProtectedResource, readProtectedResource, withIdpIssuer } from "./auth/protected-resource.js";
+import {
+  assertDeliveryLogFolder,
+  type DeliveryLogPort,
+  type DeliveryLogSettings,
+  FileDeliveryLog,
+  readDeliveryLogSettings,
+} from "./delivery-log.js";
 import { CatalogDirectory, type Directory, registerDirectory } from "./directory.js";
 import { BundleFileSystem } from "./fs-adapter.js";
 import { SystemGit } from "./git-adapter.js";
@@ -29,6 +36,7 @@ import {
 import { type InboxRepo, openInboxRepo } from "./inbox/inbox-repo.js";
 import { InboxTakeover, inboxPollSeconds, inboxSourcesFromEnv } from "./inbox/takeover.js";
 import { resolveIndexWiring } from "./indexer/wiring.js";
+import { operationalNoticesFor } from "./operational-notices.js";
 import { buildEmbedder } from "./operations.js";
 import { reviewCycleSettings, startReviewCycle } from "./review-cycle.js";
 import { FileSuggestionLog } from "./suggester/log.js";
@@ -134,6 +142,10 @@ export interface Config {
    * `TAFLUX_AUTH_SERVERS`. Absent: the 401 names no sign-in server.
    */
   protectedResource?: ProtectedResource;
+  /** `TAFLUX_DELIVERY_LOG_*` (ADR 0113), as read; `main` opens it as `deliveryLog`. */
+  deliveryLogSettings?: DeliveryLogSettings;
+  /** The encrypted log of the sections an agent received, one per process. */
+  deliveryLog?: DeliveryLogPort;
 }
 
 /**
@@ -438,6 +450,8 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
     signIn?.kind === "oidc-agent" ? [issuerOf(signIn.discoveryUrl)] : [],
   );
   if (resource) config.protectedResource = resource;
+  const deliveryLogSettings = readDeliveryLogSettings(env);
+  if (deliveryLogSettings) config.deliveryLogSettings = deliveryLogSettings;
   // After the checks of the sign-in settings themselves, so a half
   // configuration is named by what is missing in it.
   assertKnownPerson(signIn, {
@@ -538,6 +552,7 @@ export function buildServer(config: Config): McpServer {
       );
     }
   }
+  if (config.deliveryLog) assertDeliveryLogEndpoint(config.actor ?? "agent", profile, trustSpace);
   const server = new McpServer({
     name: SERVER_NAME,
     version: SERVER_VERSION,
@@ -579,6 +594,7 @@ export function buildServer(config: Config): McpServer {
     trustSpace,
     audit: new FileAuditLog(root),
     personAudit: new FilePersonAuditLog(root),
+    ...(config.deliveryLog ? { deliveryLog: config.deliveryLog } : {}),
     suggestionLog: new FileSuggestionLog(root),
     ...(config.signInActivity ? { signInActivity: config.signInActivity } : {}),
     bundleRoot: folderless ? root : config.bundleRoot,
@@ -649,6 +665,38 @@ function resolveTrustSpaceSync(root: string, name: string | undefined): TrustSpa
 }
 
 /**
+ * Only the agent endpoint of the most closed trust space records what it
+ * delivers (ADR 0113, point 1). Fail-closed: switched on anywhere else, the
+ * endpoint does not start, or somebody would believe that it records.
+ */
+export function assertDeliveryLogEndpoint(actor: Actor, profile: EndpointProfile, space: TrustSpace | undefined): void {
+  if (actor === "agent" && profile.mode !== "write_only" && space && !isFilteringSpace(space)) return;
+  throw new Error(
+    "TAFLUX_DELIVERY_LOG_* is only for the agent endpoint of the most closed trust space that may read " +
+      "(ADR 0113). Refusing to start.",
+  );
+}
+
+/** Opens the encrypted log, or refuses to start; undefined when nothing is to be recorded. */
+export async function openDeliveryLog(config: Config): Promise<FileDeliveryLog | undefined> {
+  const settings = config.deliveryLogSettings;
+  if (!settings) return undefined;
+  assertDeliveryLogEndpoint(
+    config.actor ?? "agent",
+    resolveProfile(config.profile),
+    config.stateDir !== undefined
+      ? inboxEndpointSpace(config.trustSpace)
+      : resolveTrustSpaceSync(config.bundleRoot, config.trustSpace),
+  );
+  await assertDeliveryLogFolder(settings.dir, config.bundleRoot);
+  const log = new FileDeliveryLog(settings, operationalNoticesFor(new BundleFileSystem(config.bundleRoot).rootPath));
+  await log.start();
+  if (!log.records) return undefined;
+  console.error(`taflux: recording encrypted which sections agents receive, kept ${settings.days} days`);
+  return log;
+}
+
+/**
  * Refuses to start against a directory that is not a git repository.
  *
  * Every write ends in a commit. In a plain directory the files would be
@@ -676,6 +724,8 @@ async function main(): Promise<void> {
     const meta = folderlessMeta(process.env.TAFLUX_PG_URL?.trim());
     await assertCloudAccessMatches(meta, config.trustSpace);
   }
+  const deliveryLog = await openDeliveryLog(config);
+  if (deliveryLog) config.deliveryLog = deliveryLog;
   // TAFLUX_TRANSPORT=http selects Streamable HTTP; stdio is the default.
   if (process.env.TAFLUX_TRANSPORT === "http") {
     const { startHttpServer } = await import("./http.js");
