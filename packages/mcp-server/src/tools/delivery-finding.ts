@@ -34,7 +34,7 @@ export async function deliveryFinding(
  * (concept, «Die Offenlegungsmatrix»). Falls back to L0 without a resolved
  * space.
  */
-async function resolveDisclosure(ctx: ToolContext): Promise<ModelDisclosure> {
+export async function resolveDisclosure(ctx: ToolContext): Promise<ModelDisclosure> {
   const space = ctx.trustSpace;
   if (!space) return "L0";
   // An unfiltered space never runs the checker. `modelDisclosureFor` would

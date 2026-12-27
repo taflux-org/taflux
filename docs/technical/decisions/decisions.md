@@ -83,6 +83,7 @@ What a model must not see is not in its database.
 | [0031](../../adr/0031-cloud-endpunkt-ohne-geschlossenen-bestand.md) | The cloud endpoint has no closed knowledge. |
 | [0083](../../adr/0083-cloud-endpoint-on-a-host-of-its-own-inside-fetches-over-https.md) | The cloud endpoint can run on a server of its own. |
 | [0111](../../adr/0111-edge-suggestions-by-a-model-at-a-provider-only-for-the-whole-closed-trust-space.md) | A language model at a provider only if it may see everything. |
+| [0114](../../adr/0114-the-cloud-agent-learns-that-a-rule-has-an-exception-it-cannot-see.md) | The cloud agent learns that a rule has an exception it cannot see. |
 
 ## Search
 

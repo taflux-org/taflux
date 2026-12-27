@@ -99,7 +99,11 @@ returns these fields in `structuredContent`:
 | `unconfirmed_omissions` | how many sections that are not too confidential, but that no person has confirmed yet, as an estimate |
 | `trust_omissions` | how many unconfirmed sections were left out with `mode: strict` |
 
-Which of the first four fields appear depends on the
+Each hit can also have `precedence_not_here`: the rule has an exception (`has_exception`) or an open contradiction
+(`contradicts`) that this endpoint does not have, with the number of each. If the field is empty, there may be one. Show it
+next to the rule: **without it, a rule looks complete that is not.**
+
+Which of the first four fields and whether `precedence_not_here` appear depends on the
 [disclosure level](../glossary/disclosure-level.md).
 
 **Never add `trust_omissions` to the other numbers.** Someone could repeat the search without `strict` and work out the

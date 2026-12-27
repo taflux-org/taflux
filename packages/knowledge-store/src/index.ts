@@ -209,6 +209,7 @@ export type {
   MeaningArms,
   MeaningArmsOptions,
   OmissionSubject,
+  PrecedenceNotHere,
   QueryHit,
   QueryMode,
   QueryOptions,

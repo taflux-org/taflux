@@ -157,11 +157,11 @@ beteiligt ist, bekommt eine kurze Angabe dazu:
 - **Nur, was der Leser sehen darf.** Wer nur `foundation` liest, erfährt
   nichts von der internen Ausnahme, auch nicht ihre Existenz. Dasselbe gilt
   für den Vertrauensraum: Im Demo ist die interne Regel vertraulich. Das
-  Cloud-Modell darf nur bis «intern» sehen und bekommt daher bei der
-  Grundregel keinen Hinweis darauf. Das ist der heutige Stand; das Ziel
-  steht im Konzept: Je nach Offenlegungsstufe des Vertrauensraums soll das
-  Modell erfahren, dass es etwas gibt
-  ([Offenlegungsmatrix](../taflux-konzept_verbessert.md#die-offenlegungsmatrix)). Dafür ist in der Offenlegungstabelle der
+  Cloud-Modell darf nur bis «intern» sehen und bekommt ihren Inhalt nicht.
+  Je nach Offenlegungsstufe des Vertrauensraums erfährt es bei der
+  Grundregel, dass es etwas gibt
+  ([ADR 0114](../adr/0114-the-cloud-agent-learns-that-a-rule-has-an-exception-it-cannot-see.md),
+  [Offenlegungsmatrix](../taflux-konzept_verbessert.md#die-offenlegungsmatrix)). Dafür ist in der Offenlegungstabelle der
   Grund `contradiction` schon vorgesehen. Er wird hier verwendet, nicht neu
   erfunden.
 - **Die Werkzeugbeschreibung sagt dem Agenten, was zu tun ist:** Bei

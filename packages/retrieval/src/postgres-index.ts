@@ -11,6 +11,7 @@ import type {
   MeaningArms,
   MeaningArmsOptions,
   OmissionSubject,
+  PrecedenceNotHere,
   QueryHit,
   QueryOptions,
   QueryResult,
@@ -184,6 +185,15 @@ export interface PostgresVecIndexOptions {
    * asked about is held as well (see `backlinks`).
    */
   hideEdgesToMissing?: boolean;
+}
+
+/** A section as admission sees it (`admissionOf`). */
+export interface AdmissionRow {
+  file: string;
+  section_id: string;
+  classification: Classification;
+  classification_confirmed: boolean;
+  trust_admits_cloud: boolean;
 }
 
 /**
@@ -504,6 +514,9 @@ export class PostgresVecIndex implements IndexPort {
       // "Read up to commit X" (entwurf §5): written in the same transaction
       // as the rows it describes, so marker and content never disagree.
       await client.query("ALTER TABLE taflux_meta ADD COLUMN IF NOT EXISTS indexed_commit text");
+      // The commit `precedence_not_here` was worked out for (ADR 0114); every
+      // other write empties it, so an interrupted pass is caught up.
+      await client.query("ALTER TABLE taflux_meta ADD COLUMN IF NOT EXISTS not_here_commit text");
       const meta = await client.query("SELECT version, dimension, layout FROM taflux_meta");
       const row = meta.rows[0] as { version: number; dimension: number; layout: string | null } | undefined;
       if (row && (row.version !== INDEX_SCHEMA_VERSION || row.dimension !== dim || row.layout !== this.layoutKey())) {
@@ -516,6 +529,7 @@ export class PostgresVecIndex implements IndexPort {
         await client.query("DROP TABLE IF EXISTS doc_files");
         await client.query("DROP TABLE IF EXISTS meta_files");
         await client.query("DROP TABLE IF EXISTS term_usage");
+        await client.query("DROP TABLE IF EXISTS precedence_not_here");
         await client.query("DELETE FROM taflux_meta");
       }
       await client.query(
@@ -669,6 +683,18 @@ export class PostgresVecIndex implements IndexPort {
       await client.query(
         "ALTER TABLE delivery_omissions ADD COLUMN IF NOT EXISTS unconfirmed integer NOT NULL DEFAULT 0",
       );
+      // The rules here whose exception or contradiction this database does
+      // not hold (ADR 0114): how many of which kind, never which. `any`
+      // without a number is all the disclosure level L1 allows.
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS precedence_not_here (
+          file text NOT NULL,
+          section_id text NOT NULL,
+          kind text NOT NULL CHECK (kind IN ('any', 'has_exception', 'contradicts')),
+          count integer CHECK (count > 0),
+          PRIMARY KEY (file, section_id, kind),
+          CHECK ((kind = 'any') = (count IS NULL))
+        )`);
       const parts = await client.query(
         `SELECT c.relname FROM pg_inherits i
            JOIN pg_class c ON c.oid = i.inhrelid
@@ -1191,7 +1217,7 @@ export class PostgresVecIndex implements IndexPort {
       await client.query(`SET LOCAL maintenance_work_mem = '${BULK_INDEX_BUILD_MEMORY}'`);
       for (const def of rebuildIndexes) await client.query(def);
     }
-    await client.query("UPDATE taflux_meta SET indexed_commit = $1", [change.commit]);
+    await client.query("UPDATE taflux_meta SET indexed_commit = $1, not_here_commit = NULL", [change.commit]);
     await client.query("COMMIT");
     return { edgesPruned };
   }
@@ -1406,6 +1432,7 @@ export class PostgresVecIndex implements IndexPort {
       );
       await this.pruneReaderGroups(client, gone);
       const edges = await pruneEdgesToMissing(client);
+      await client.query("UPDATE taflux_meta SET not_here_commit = NULL");
       await client.query("COMMIT");
       return { sections, edges };
     } catch (err) {
@@ -2630,6 +2657,83 @@ export class PostgresVecIndex implements IndexPort {
     return res.rows[0] as { withheld: number; unconfirmed: number; checked: boolean } | undefined;
   }
 
+  /**
+   * What admission looks at, for these section ids (ADR 0114): the index
+   * service asks its closed database which ends of an edge a filtering
+   * space holds. Never asked of that space's own database: the question
+   * would carry the id of a secret section there.
+   */
+  async admissionOf(ids: readonly string[]): Promise<AdmissionRow[]> {
+    await this.ready;
+    if (ids.length === 0) return [];
+    const res = await this.pool.query<AdmissionRow>(
+      `SELECT file, section_id, classification, classification_confirmed, trust_admits_cloud
+         FROM docs WHERE section_id = ANY($1::text[])`,
+      [[...ids]],
+    );
+    return res.rows;
+  }
+
+  /** The commit `precedence_not_here` stands for; null: to be worked out. */
+  async notHereCommit(): Promise<string | null> {
+    await this.ready;
+    const res = await this.pool.query("SELECT not_here_commit FROM taflux_meta");
+    return (res.rows[0] as { not_here_commit: string | null } | undefined)?.not_here_commit ?? null;
+  }
+
+  /**
+   * Replaces the whole list (ADR 0114), only while the database is at
+   * `commit`: a write in between empties the marker, and the next pass
+   * works the list out again.
+   */
+  async writeNotHere(
+    commit: string,
+    rows: readonly { file: string; section_id: string; kind: string; count: number | null }[],
+  ): Promise<void> {
+    await this.ready;
+    if (this.readOnly) throw new Error("this index was opened read-only");
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      const at = await client.query("UPDATE taflux_meta SET not_here_commit = $1 WHERE indexed_commit = $1", [commit]);
+      if ((at.rowCount ?? 0) > 0) {
+        await client.query("DELETE FROM precedence_not_here");
+        await client.query(
+          `INSERT INTO precedence_not_here (file, section_id, kind, count)
+           SELECT * FROM unnest($1::text[], $2::text[], $3::text[], $4::integer[])`,
+          [rows.map((r) => r.file), rows.map((r) => r.section_id), rows.map((r) => r.kind), rows.map((r) => r.count)],
+        );
+      }
+      await client.query("COMMIT");
+    } catch (err) {
+      await this.rollback(client);
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  async precedenceNotHere(
+    sections: readonly { file: string; section_id: string }[],
+  ): Promise<Map<string, PrecedenceNotHere>> {
+    await this.ready;
+    const out = new Map<string, PrecedenceNotHere>();
+    if (sections.length === 0) return out;
+    const res = await this.pool.query<{ file: string; section_id: string; kind: string; count: number | null }>(
+      `SELECT p.file, p.section_id, p.kind, p.count
+         FROM precedence_not_here p
+         JOIN unnest($1::text[], $2::text[]) AS h(file, section_id) USING (file, section_id)`,
+      [sections.map((s) => s.file), sections.map((s) => s.section_id)],
+    );
+    for (const r of res.rows) {
+      const key = `${r.file}#${r.section_id}`;
+      const entry = out.get(key) ?? {};
+      if (r.count !== null && (r.kind === "has_exception" || r.kind === "contradicts")) entry[r.kind] = r.count;
+      out.set(key, entry);
+    }
+    return out;
+  }
+
   /** Idempotent: a second call does nothing (pg throws on a second end). */
   async close(): Promise<void> {
     if (this.closed) return;
@@ -2801,7 +2905,8 @@ export const EMBEDDING_PREP_VERSION = 1;
  * roles.sh). WHAT: SELECT on `docs`, `edges`, `taflux_meta`, `meta_files`
  * (the metadata an endpoint without the folder reads,
  * docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b), `term_usage` (counts only, §6 Frage 7), `bundle_reader_groups`
- * (the reader groups a search reads, ADR 0071) and `doc_files` (the bundle of a
+ * (the reader groups a search reads, ADR 0071), `precedence_not_here`
+ * (numbers only, ADR 0114) and `doc_files` (the bundle of a
  * file, for the far ends of edges, ADR 0074), nothing else — no
  * partition, not the embedding cache, which only the index service reads.
  *
@@ -2821,7 +2926,7 @@ BEGIN
   IF reader <> current_user
      AND EXISTS (SELECT FROM pg_roles WHERE rolname = reader) THEN
     EXECUTE format('REVOKE ALL ON ALL TABLES IN SCHEMA public FROM %I', reader);
-    EXECUTE format('GRANT SELECT ON docs, edges, taflux_meta, meta_files, term_usage, delivery_omissions, bundle_reader_groups, doc_files TO %I', reader);
+    EXECUTE format('GRANT SELECT ON docs, edges, taflux_meta, meta_files, term_usage, delivery_omissions, precedence_not_here, bundle_reader_groups, doc_files TO %I', reader);
   END IF;
 END
 $taflux$`;
@@ -3113,6 +3218,12 @@ async function pruneEdgesToMissing(
   client: pg.PoolClient,
   scope?: { files: readonly string[]; ids: readonly string[] },
 ): Promise<number> {
+  // A rule that is gone takes its note about a missing exception with it
+  // (ADR 0114): left there, it would name a section not held here.
+  await client.query(
+    `DELETE FROM precedence_not_here p
+      WHERE NOT EXISTS (SELECT 1 FROM docs d WHERE d.file = p.file AND d.section_id = p.section_id)`,
+  );
   if (scope) {
     if (scope.files.length === 0 && scope.ids.length === 0) return 0;
     // Few candidates, each found by an index; then each end checked.

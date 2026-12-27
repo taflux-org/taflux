@@ -53,6 +53,10 @@ const LEAK_FILES = [
   // Naming the successor of a superseded section: one she may not read is
   // refused like one that does not exist, and the open note never names it.
   "superseded-by",
+  // A rule whose exception the cloud endpoint does not hold (ADR 0114): it
+  // learns a number at most, at L0 nothing, and its database holds no id,
+  // title or file of the other side.
+  "precedence-not-here",
   // The language model of the edge suggestions at a provider (ADR 0111):
   // no text leaves without the consent of the closed trust space, and never
   // one in quarantine or from an excluded bundle.

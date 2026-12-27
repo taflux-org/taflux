@@ -1,9 +1,10 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { type IndexPort, TafluxError } from "@taflux/knowledge-store";
+import { type IndexPort, type PrecedenceNotHere, TafluxError } from "@taflux/knowledge-store";
 import { z } from "zod";
 import {
   type PrecedenceEntry,
   type PrecedenceHidden,
+  renderNotHere,
   renderPrecedence,
   renderPrecedenceHidden,
 } from "../operations/precedence.js";
@@ -158,6 +159,8 @@ export function renderSearch(result: {
     score: number;
     precedence?: PrecedenceEntry[];
     precedence_hidden?: PrecedenceHidden[];
+    /** ADR 0114. */
+    precedence_not_here?: PrecedenceNotHere;
   }[];
   toc: { file: string; sections: { section_id: string; title: string }[] }[];
   trust_signal?: string;
@@ -184,6 +187,7 @@ export function renderSearch(result: {
     if (h.precedence_hidden?.length) {
       lines.push(renderPrecedenceHidden(h.precedence_hidden));
     }
+    if (h.precedence_not_here) lines.push(renderNotHere(h.precedence_not_here));
   }
   return lines.join("\n");
 }

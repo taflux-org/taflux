@@ -61,6 +61,7 @@ The numbers are not used again.
 
 | # | What was missing | How it is now | Why so |
 | --- | --- | --- | --- |
+| S1 | Example: the rule «keep documents for ten years» is internal, its exception for one client is secret. The cloud agent found the rule and answered «ten years». Neither the agent nor the person learned that an exception exists. | The answer says at the rule: «1 exception to this rule that this endpoint does not have. Ask under the local profile.» With `L1` it says only that there may be one, with `L0` nothing. The cloud database never holds which one ([ADR 0114](docs/adr/0114-the-cloud-agent-learns-that-a-rule-has-an-exception-it-cannot-see.md)). | The hint appears also for a person who may not read the exception, as at the local endpoint; otherwise it would be missing in the typical case |
 | S3 | The index service asks the cloud endpoint to delete notes that were taken over. For this address (`TAFLUX_INBOX_REMOVE_<NAME>`), taflux did not insist on HTTPS. With two servers, the secret token could cross the network in readable form. | With `http://` to another computer, the index service does not start, and says so before it reads the knowledge base; the address for the count requests is now checked that early too. `http://` stays allowed to the same computer and to a name without a dot ([One server or several](docs/technical/deployment/one-or-several-servers.md#settings-for-two-servers)). | `compose.yaml` calls the service `taflux-cloud` with `http://` in the same Docker network |
 | O1 | The model servers were started by hand in a terminal. After a restart of the computer, agents found nothing until somebody did that. A guide for Linux was missing. | `scripts/models.sh install` starts all three models now and after every restart, with `launchd` on macOS and `systemd` on Linux; `stop` frees their memory in between ([Mac](docs/technical/guides/run-the-models-on-a-mac.md#automatically), [Linux](docs/technical/guides/run-the-models-on-linux.md)). **The part for Linux has not been tested.** | A container on a Mac cannot use the graphics processor, so the models run outside Docker |
 | O3 | `node:26` and `postgres:18` meant «the latest 26» and «the latest 18». The same build could give a different result next month, and nobody would have noticed why. | Every image of another project has its full version and a checksum, and a test checks it. `scripts/images.sh` names newer images ([Update the dependencies](docs/technical/guides/update-the-dependencies.md)). At the same time, rpxy, static-web-server, Keycloak and Rauthy were updated. | A script instead of a tool such as Renovate: that one needs access to the repository, and taflux is not in use yet. Packages of Debian and the Rust compiler are still not fixed |
@@ -82,7 +83,7 @@ Step 1, the encrypted log, is [built](#built). The other numbers stay as they ar
 
 | # | Step | Why at this position |
 | --- | --- | --- |
-| 2 | Make the cloud endpoint ready: honest answers, HTTPS, hosts of its own | Before a cloud agent may search, its answers must say correctly what is missing. The transfers are built, but nobody has run them on two hosts yet. |
+| 2 | Make the cloud endpoint ready: HTTPS, hosts of its own | The honest answers are built. The transfers are built too, but nobody has run them on two hosts yet. |
 | 3 | Protection zones: joint queries over separate knowledge bases | Decided in large part. It reuses the HTTPS transfers of ADR 0083. Medium. |
 | 4 | Only when needed | These gaps harm nobody today. Each one has an occasion that makes it due. |
 
@@ -91,8 +92,8 @@ The letters and numbers in brackets, for example (B3), refer to the tables in
 
 ### 2. Make the cloud endpoint ready
 
-1. **Honest answers**, before the cloud endpoint may search (`cloud_access: read_write`): say that a rule has a
-   hidden exception (S1). The right reason for a left-out section (B1) is [built](#bugs-fixed).
+1. **Honest answers** are [built](#built): the right reason for a left-out section (B1), and the hint that a rule has a
+   hidden exception (S1).
 2. **HTTPS** as a ready configuration (S4). If other computers get access earlier, this comes earlier too.
 3. **Hosts of its own**, see below. Try it out on two servers.
 
@@ -159,7 +160,6 @@ What these gaps mean for someone who runs taflux today is in
 
 | # | What is missing | What happens | How to fix it | Step |
 | --- | --- | --- | --- | --- |
-| S1 | **A hint about a hidden exception.** Example: the rule «keep documents for ten years» is internal, its exception for one client is secret. | The cloud agent finds the rule and answers «ten years». Neither the agent nor the person learns that an exception exists. | While reading the notes, the index service sees both. It writes a number next to the rule in the cloud database: «1 hidden exception», without title or place. The answer then says: «There is an exception you cannot see here. Ask with the local profile.» With `L0`, nothing is written ([note](docs/further_dev/hinweis-auf-verborgene-ausnahmen.md)). | [2](#2-make-the-cloud-endpoint-ready) |
 | S2 | **Consent for an embedding model at a provider.** This model reads every section, also secret ones. For the other two models, the knowledge base must allow a provider; for this one, a changed address is enough. | Somebody enters the address of a provider, and all knowledge leaves the house. Git does not show who decided it. In Docker Compose, the services have no way to the internet, which prevents it. | As for the other two: whoever starts taflux says whether the model is in the house or at a provider (`TAFLUX_EMBED_LOCATION`). For a provider, `schema/trust-spaces.md` must contain `embedder: external`, otherwise taflux refuses to start ([note](docs/further_dev/zustimmung-fuer-externes-embedding.md)). | [4](#4-only-when-needed) |
 | S4 | **A ready configuration for HTTPS.** The gateway rpxy is included, but only set up for `http://` on the same computer. | Everybody has to work it out alone. A mistake makes texts and tokens readable on the way. | Add a second set of files for rpxy with a host name and certificate files, a `compose.https.yaml` that uses them, and a guide: get a certificate, start, check. | [2](#2-make-the-cloud-endpoint-ready) |
 | S5 | **Four-eyes principle for edges and retiring.** With `four_eyes: true`, nobody can confirm her own text. She can still accept her own edge or retire a section alone. | One person alone can take a rule out of force. | Edges: store who proposed the edge; the same person cannot accept it ([note](docs/further_dev/vier-augen-fuer-kanten.md)). Retiring: one person asks, another one agrees, as with exceptions today. Needs a decision first. | [4](#4-only-when-needed) |

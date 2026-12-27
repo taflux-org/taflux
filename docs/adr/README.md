@@ -204,6 +204,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0111](0111-edge-suggestions-by-a-model-at-a-provider-only-for-the-whole-closed-trust-space.md) | The edge suggestions may ask a language model at a provider, but only one that may see the whole closed trust space | Accepted |
 | [0112](0112-the-audit-log-records-no-searches-and-nothing-git-already-holds.md) | The audit log records no searches, and nothing that Git already holds | Accepted |
 | [0113](0113-encrypted-log-of-the-sections-an-agent-received.md) | An encrypted log records which sections an agent received; taflux can write it but not read it | Accepted |
+| [0114](0114-the-cloud-agent-learns-that-a-rule-has-an-exception-it-cannot-see.md) | The cloud agent learns that a rule has an exception or contradiction it cannot see; the index service writes a number next to the rule | Accepted |
 
 ## Quellen zur Form
 

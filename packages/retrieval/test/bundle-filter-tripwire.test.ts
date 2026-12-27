@@ -86,6 +86,11 @@ const ALLOWED: Record<string, Record<string, string>> = {
       "paths only, for the index service (ADR 0059, 2026-11-29): the notes " +
       "whose edges a small pass rewrites when an id moves; no tool calls " +
       "it and no endpoint gets its rows",
+    precedenceEdges:
+      "the exceptions and contradictions of the whole base, for the index " +
+      "service only (ADR 0114): paths, ids, scopes and fingerprints, never " +
+      "a title, text or note; what leaves it is a number at a rule, in the " +
+      "database of a space that holds the rule; no tool calls it",
     takenSectionIds:
       "which of a write's new candidate ids are taken, never a title, text " +
       "or path (ADR 0099): a new id must be unique in the whole base, as " +
@@ -128,6 +133,10 @@ const ALLOWED: Record<string, Record<string, string>> = {
       "holds before a pass, and the nightly comparison with git " +
       "(Absicherung 2). It runs in the closed area and returns to no " +
       "endpoint; no tool calls it",
+    admissionOf:
+      "level and confirmation of the ends of those edges, for the index " +
+      "service only (ADR 0114): it decides which of them a filtering space " +
+      "holds; never a title or text, and no tool calls it",
     hasSections:
       "whether `docs` holds any row at all (ADR 0059, 2026-11-29), for the " +
       "index service only: whether a space that must hold nothing still " +

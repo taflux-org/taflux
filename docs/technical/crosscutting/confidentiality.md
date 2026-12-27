@@ -83,6 +83,7 @@ something. The company decides how much, with `disclosure`:
 
 The content, the title and the place are never named. The number is an estimate. Where even
 the existence of a document is a secret, for example in a law firm, `L0` is the right value.
+The same value decides whether the agent learns at a rule that it has an exception which is missing at its endpoint.
 [Disclosure level](../glossary/disclosure-level.md) explains what each level costs.
 
 ## Who sees text apart from the agent
@@ -115,6 +116,7 @@ to run a model in-house or at a provider.
 
 - [ADR 0003](../../adr/0003-suchindex-in-postgres-je-raum-eine-datenbank.md): one database per trust space
 - [ADR 0031](../../adr/0031-cloud-endpunkt-ohne-geschlossenen-bestand.md): the cloud endpoint has no access to the closed knowledge base
+- [ADR 0114](../../adr/0114-the-cloud-agent-learns-that-a-rule-has-an-exception-it-cannot-see.md): the hint about an exception the cloud agent cannot see
 - [ADR 0111](../../adr/0111-edge-suggestions-by-a-model-at-a-provider-only-for-the-whole-closed-trust-space.md): a language model at a provider
 
 ## See also

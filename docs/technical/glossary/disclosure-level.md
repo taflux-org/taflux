@@ -8,6 +8,7 @@ generated: { by: "claude/opus-5.6", at: "2026-12-25T23:30:00Z" }
 x-doc-code:
   - packages/knowledge-store/src/trust-spaces.ts
   - packages/mcp-server/src/delivery.ts
+  - packages/mcp-server/src/operations/precedence.ts
 ---
 
 # Disclosure level
@@ -49,14 +50,24 @@ Choose `L0` where even the existence of something is secret, for example the nam
 - An unreadable value counts as `L0`.
 - The level cannot be set for a single [bundle](bundle.md). An answer comes from many bundles, and the hint is
   about what is *not* in it. For a part of the knowledge, use a trust space of its own.
-- Bundles the person may not read are never mentioned, whatever the level.
+- Bundles the person may not read are never mentioned, whatever the level. An exception in such a bundle counts at the
+  rule, but the answer does not say where it is.
+- **At a rule,** the agent also learns that it has an [exception](exception.md) or an open
+  [contradiction](contradiction.md) that this endpoint does not have: with `L2` how many, with `L1` only that there may
+  be something, with `L0` nothing. The index service never writes more than that into `taflux_cloud`.
 - The hint is only in the answer to the agent. taflux [does not record it](../crosscutting/audit-log.md).
 - «Not confirmed» means that the level of the section would do, but no person has confirmed the level or the text. If
   the level is too high as well, the reason is «confidentiality».
 
+## Decisions
+
+- [ADR 0114](../../adr/0114-the-cloud-agent-learns-that-a-rule-has-an-exception-it-cannot-see.md): the hint about a missing exception
+
 ## See also
 
 - [Trust space](trust-space.md)
+- [Exception](exception.md)
+- [Contradiction](contradiction.md)
 - [Confidentiality](../crosscutting/confidentiality.md)
 - [Settings in the knowledge base](../interfaces/settings-files.md)
 - [Connect an agent app safely](../guides/connect-an-agent-app.md)

@@ -6,9 +6,11 @@ import {
   exceptionHolds,
   exceptionStatusIndexed,
   type IndexPort,
+  type PrecedenceNotHere,
   type QueryHit,
   type RuleScope,
 } from "@taflux/knowledge-store";
+import type { PrecedenceEdgeRow } from "@taflux/retrieval";
 
 /**
  * What a search hit says about precedence (docs/entwurf/vorrang.md#tfx-b0d34e4): for each
@@ -337,4 +339,61 @@ export async function hiddenFromDirectory(
     );
   }
   return out;
+}
+
+/**
+ * The rules a filtering space holds without the exception or contradiction
+ * that belongs to them (ADR 0114), with how many of each. By the same rules
+ * as `precedenceFor`: an exception counts at its rule while it holds, a
+ * contradiction at each end where it is open. At an exception whose rule is
+ * missing nothing is said: the exception applies by itself.
+ *
+ * `held`: whether the space holds a section; `undefined` for one that is in
+ * no index at all (quarantine), whose edges never count.
+ */
+export function rulesWithoutTheirException(
+  edges: readonly PrecedenceEdgeRow[],
+  terms: PrecedenceTerms,
+  held: (file: string, sectionId: string) => boolean | undefined,
+): Map<string, { file: string; section_id: string; not_here: PrecedenceNotHere }> {
+  const out = new Map<string, { file: string; section_id: string; not_here: PrecedenceNotHere }>();
+  const add = (file: string, section_id: string, kind: keyof PrecedenceNotHere): void => {
+    const key = `${file}#${section_id}`;
+    const entry = out.get(key) ?? { file, section_id, not_here: {} };
+    entry.not_here[kind] = (entry.not_here[kind] ?? 0) + 1;
+    out.set(key, entry);
+  };
+  for (const e of edges) {
+    const src = held(e.src_path, e.src_id);
+    const dst = held(e.dst_path, e.dst_id);
+    // Both here, both missing, or one in no index: nothing to say.
+    if (src === undefined || dst === undefined || src === dst) continue;
+    if (e.rel === terms.exception) {
+      const status = e.approval ? exceptionStatusIndexed(e.approval, { s: e.src_fp, t: e.dst_fp }) : undefined;
+      if (dst && exceptionKind("in", status)) add(e.dst_path, e.dst_id, "has_exception");
+    } else if (e.rel === terms.contradiction) {
+      const s = { bundleId: e.src_bundle, scope: e.src_scope };
+      const t = { bundleId: e.dst_bundle, scope: e.dst_scope };
+      if ((src ? contradictionKindOf(s, t) : contradictionKindOf(t, s)) !== "contradicts") continue;
+      if (src) add(e.src_path, e.src_id, "contradicts");
+      else add(e.dst_path, e.dst_id, "contradicts");
+    }
+  }
+  return out;
+}
+
+/** What `rulesWithoutTheirException` found, as a model reads it at the hit. */
+export function renderNotHere(n: PrecedenceNotHere): string {
+  const lines: string[] = [];
+  const ask = "Ask under the local profile.";
+  if (n.has_exception)
+    lines.push(
+      `  ↳ ${n.has_exception} exception${n.has_exception === 1 ? "" : "s"} to this rule that this endpoint does not have. ${ask}`,
+    );
+  if (n.contradicts)
+    lines.push(
+      `  ↳ ${n.contradicts} open contradiction${n.contradicts === 1 ? "" : "s"} with a section this endpoint does not have. ${ask}`,
+    );
+  if (lines.length === 0) lines.push(`  ↳ there may be a differing rule that this endpoint does not have. ${ask}`);
+  return lines.join("\n");
 }

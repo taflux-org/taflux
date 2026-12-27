@@ -302,6 +302,9 @@ ALTER TABLE catalog.links ADD COLUMN IF NOT EXISTS ord integer NOT NULL DEFAULT 
 -- fingerprints when read.
 ALTER TABLE catalog.links ADD COLUMN IF NOT EXISTS approval text;
 CREATE INDEX IF NOT EXISTS links_src ON catalog.links (note_id, src_section_id);
+-- The few exceptions and contradictions among all edges (ADR 0114), read
+-- after every commit.
+CREATE INDEX IF NOT EXISTS links_rel ON catalog.links (rel) WHERE kind = 'edge' AND origin = 'stored';
 CREATE TABLE IF NOT EXISTS catalog.section_terms (
   note_id    bigint NOT NULL REFERENCES catalog.notes ON DELETE CASCADE,
   section_id text,
@@ -633,6 +636,23 @@ export interface CatalogContradictionRow {
   dst_title: string;
   dst_scope: string;
   state: string | null;
+}
+
+/** One edge of `precedenceEdges`: its two ends, and what decides its kind. */
+export interface PrecedenceEdgeRow {
+  rel: string;
+  /** ADR 0047: the stored approval of an exception across bundles. */
+  approval: string | null;
+  src_path: string;
+  src_id: string;
+  src_scope: "local" | "shared";
+  src_bundle: string;
+  src_fp: string;
+  dst_path: string;
+  dst_id: string;
+  dst_scope: "local" | "shared";
+  dst_bundle: string;
+  dst_fp: string;
 }
 
 /** A section as a reading query returns it (bundle filter applied). */
@@ -1983,6 +2003,34 @@ export class PostgresCatalog {
       src_fp,
       dst_fp,
     }));
+  }
+
+  /**
+   * Every stored edge of these kinds between two current sections, whoever
+   * may read them (ADR 0114): for the index service, which works out at
+   * which rules a filtering space has to say that something is missing. The
+   * same conditions as `hiddenPrecedence`, and no proposals; paths, ids and what decides the
+   * kind, never a title, text or note.
+   */
+  async precedenceEdges(rels: readonly string[]): Promise<PrecedenceEdgeRow[]> {
+    if (rels.length === 0) return [];
+    const res = await this.pool.query<PrecedenceEdgeRow>(
+      `SELECT l.rel, l.approval,
+              sn.path AS src_path, s.section_id AS src_id, s.scope AS src_scope,
+              s.bundle_id AS src_bundle, s.fingerprint AS src_fp,
+              tn.path AS dst_path, t.section_id AS dst_id, t.scope AS dst_scope,
+              t.bundle_id AS dst_bundle, t.fingerprint AS dst_fp
+         FROM catalog.links l
+         JOIN catalog.notes sn ON sn.note_id = l.note_id
+         JOIN catalog.sections s ON s.note_id = l.note_id AND s.section_id = l.src_section_id
+         JOIN catalog.sections t ON t.section_id = l.dst_section_id AND t.bundle_id = l.dst_bundle_id
+         JOIN catalog.notes tn ON tn.note_id = t.note_id
+        WHERE l.kind = 'edge' AND l.origin = 'stored' AND l.rel = ANY($1)
+          AND l.state IS DISTINCT FROM 'removed' AND l.state IS DISTINCT FROM 'proposed'
+          AND s.validity = 'current' AND t.validity = 'current'`,
+      [[...rels]],
+    );
+    return res.rows;
   }
 
   /**

@@ -351,6 +351,8 @@ describe("postgres (TAFLUX_TEST_PG_URL)", () => {
     const c = new pg.Client({ connectionString: PG_URL! });
     await c.connect();
     await c.query("ALTER TABLE delivery_omissions DROP COLUMN unconfirmed");
+    // The database stays between runs; `writeOmissionCount` writes once.
+    await c.query("DELETE FROM delivery_omissions WHERE delivery_id IN ('old', 'new')");
     await c.query(
       "INSERT INTO delivery_omissions (delivery_id, kind, withheld, checked) VALUES ('old', 'confidentiality', 2, true) ON CONFLICT DO NOTHING",
     );

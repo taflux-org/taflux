@@ -10,6 +10,7 @@ import {
   isFilteringSpace,
   levelFitsSpace,
   manifestPathFor,
+  modelDisclosureFor,
   mostClosedSpace,
   noteStateOf,
   type ParsedDocument,
@@ -21,6 +22,7 @@ import {
   TRUST_SPACES_PATH,
   type TrustSpace,
   type TrustSpacePolicy,
+  termForRole,
   type WithheldCount,
 } from "@taflux/knowledge-store";
 import {
@@ -45,7 +47,9 @@ import { loadBundleMap } from "../bundle-registry.js";
 import type { ChangedPath, SystemGit } from "../git-adapter.js";
 import { operationalNoticesFor } from "../operational-notices.js";
 import { isKnowledgeFile, readView } from "../operations/notes.js";
+import { rulesWithoutTheirException } from "../operations/precedence.js";
 import { classifyOp, sectionLocator, structureEffect } from "../operations/search-index.js";
+import { loadVocabulary } from "../operations/write-path.js";
 import { catalogNoteFor } from "./catalog-rows.js";
 import { cloudRowRefusal, guardFilters } from "./cloud-guard.js";
 import { GitTreeFileSystem } from "./git-tree-fs.js";
@@ -463,6 +467,7 @@ export class Indexer {
     // pass reads that space again (its marker stayed).
     const written = await Promise.allSettled(writes.map((w) => w()));
     const catalogIdle = await catalog;
+    await this.notHerePass(policy, tree, head);
     // The writes looked the vectors up in the cache once more: not counted.
     this.embedder.lastStats = { asked: 0, computed: 0 };
     const failed = written.find((w): w is PromiseRejectedResult => w.status === "rejected");
@@ -484,6 +489,65 @@ export class Indexer {
           `; vectors computed ${report.vectors.computed} of ${report.vectors.asked}`,
       );
     return report;
+  }
+
+  /**
+   * At which rules a filtering space lacks the exception or contradiction
+   * that belongs to them (ADR 0114): the whole list anew for every commit,
+   * from the directory. There are few such edges, and working out which
+   * rules a changed exception, level or approval touches would be where a
+   * mistake goes unnoticed: as a hint that is missing.
+   *
+   * Which sections the space holds is asked of the closed database, by the
+   * rule every row passes (`cloudRowRefusal`), never of the space's own: no
+   * id of a secret section goes there, not even in a question. A failure
+   * leaves the marker empty; the next pass tries again.
+   */
+  private async notHerePass(policy: TrustSpacePolicy, tree: GitTreeFileSystem, head: string): Promise<void> {
+    try {
+      const todo: { t: Target; space: TrustSpace }[] = [];
+      for (const t of this.targets) {
+        const space = policy.spaces.find((s) => s.name === t.config.name);
+        if (!space || !guardFilters(space) || cloudAccessOf(space) === "write_only") continue;
+        if ((await t.index.notHereCommit()) === head) continue;
+        // A space whose pass failed is not at this commit: nothing to say.
+        if ((await t.index.indexedCommit()) === head) todo.push({ t, space });
+      }
+      if (todo.length === 0 || !this.closedUrl) return;
+      const store = this.directoryStore(this.closedUrl);
+      // The directory failed in this pass (logged there): next time.
+      if ((await store.indexedCommit()) !== head) return;
+      const vocab = await loadVocabulary(tree);
+      const terms = { exception: termForRole(vocab, "exception"), contradiction: termForRole(vocab, "contradiction") };
+      const edges = await store.precedenceEdges(
+        [terms.exception, terms.contradiction].filter((r): r is string => r !== undefined),
+      );
+      const ids = [...new Set(edges.flatMap((e) => [e.src_id, e.dst_id]))];
+      const admission = await this.target(mostClosedSpace(policy).name).index.admissionOf(ids);
+      const sections = new Map(admission.map((a) => [`${a.file}#${a.section_id}`, a]));
+      for (const { t, space } of todo) {
+        const level = modelDisclosureFor(space);
+        const rules =
+          level === "L0"
+            ? []
+            : [
+                ...rulesWithoutTheirException(edges, terms, (file, id) => {
+                  const row = sections.get(`${file}#${id}`);
+                  return row && cloudRowRefusal(space, row) === null;
+                }).values(),
+              ];
+        await t.index.writeNotHere(
+          head,
+          rules.flatMap(({ file, section_id, not_here }) =>
+            level === "L2"
+              ? Object.entries(not_here).map(([kind, count]) => ({ file, section_id, kind, count }))
+              : [{ file, section_id, kind: "any", count: null }],
+          ),
+        );
+      }
+    } catch (err) {
+      this.log(`hidden exceptions: not written, next pass tries again: ${(err as Error).message}`);
+    }
   }
 
   private async passFor(
