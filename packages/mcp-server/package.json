@@ -17,6 +17,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
     "test": "vitest run",
     "test:load": "vitest run --config vitest.load.config.ts",
+    "test:live": "vitest run --config vitest.live.config.ts",
     "test:demo": "vitest run --config vitest.demo.config.ts",
     "test:search-quality": "vitest run --config vitest.quality.config.ts",
     "okf-interop": "tsx scripts/okf-interop.ts ../../fixtures/okf-example",

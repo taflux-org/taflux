@@ -61,6 +61,10 @@ RUN pnpm install --frozen-lockfile
 # ---- Stage 2: build ---------------------------------------------------------
 FROM deps AS build
 COPY . .
+# COPY takes over the rights of each file from the computer that builds.
+# taflux does not run as root (stage 4) and could not read a file only its
+# owner may read there: every service would then stop at the start.
+RUN chmod -R a+rX packages package.json
 # NEEDED before anything else: mcp-server and retrieval resolve
 # @taflux/knowledge-store through dist/. Without this step stage 3 would run
 # against an old state and turn green wrongly.
@@ -144,6 +148,10 @@ RUN useradd --uid 10001 --create-home --shell /usr/sbin/nologin taflux \
  && mkdir -p /inbox /inbox-copy /state /delivery-log \
  && chown taflux:taflux /inbox /inbox-copy /state /delivery-log
 USER taflux
+# As this user, not as root like the tests above: an image it cannot read
+# does not come into being.
+RUN unreadable="$(find package.json packages ! -type l ! -readable -print -quit)" \
+ && if [ -n "$unreadable" ]; then echo "taflux cannot read $unreadable"; exit 1; fi
 
 # The default is the most closed space, as everywhere else. An image that
 # starts without configuration must do the restrictive thing.
