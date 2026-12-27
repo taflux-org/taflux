@@ -95,7 +95,8 @@ export interface NotePanelProps {
    * about text that is already stored.
    */
   onFinishEditing?: () => void;
-  onSectionFocus: (id: string) => void;
+  /** Takes a section into work. `stay`: without scrolling, at a click in its text. */
+  onSectionFocus: (id: string, stay?: boolean) => void;
   onMutated: () => void;
   onToast: (message: string, isError?: boolean) => void;
   /** Title from the corpus (frontmatter title, else the listing). */
@@ -816,7 +817,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
                       sectionId: s.id,
                       caret: click?.anchor ?? "start",
                     });
-                    props.onSectionFocus(s.id);
+                    props.onSectionFocus(s.id, click?.anchor != null);
                   });
                 }}
               />

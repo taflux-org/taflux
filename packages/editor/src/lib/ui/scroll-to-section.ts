@@ -21,13 +21,17 @@ export function cancelScrollToSection(): void {
  *
  * A note opened for the first time comes from the server: the jump waits for
  * the card, however long that takes. Only the last jump asked for counts.
+ *
+ * `stay`: marked only, not scrolled. For «Edit» at a click in the text, where
+ * the editor keeps the clicked line in its place (`placeCaret`): centring the
+ * card here as well would move that line away from under the eye.
  */
-export function scrollToSection(id: string): void {
+export function scrollToSection(id: string, stay = false): void {
   cancelScrollToSection();
   const cardId = `sec-card-${id}`;
   const jump = (): void => {
     // A jump: it does not bring a hidden app bar back (variant E).
-    jumpIntoView(document.getElementById(cardId), { behavior: "smooth", block: "center" });
+    if (!stay) jumpIntoView(document.getElementById(cardId), { behavior: "smooth", block: "center" });
     flashSection(id);
   };
   let timer = window.setTimeout(() => {

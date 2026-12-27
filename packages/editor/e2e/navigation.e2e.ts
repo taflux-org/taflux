@@ -1300,3 +1300,27 @@ test("a link to a section in a text being read shows that section", async ({ pag
   await expect(page).toHaveURL(/#\/note\/sec-a00002$/);
   await expect(page.locator(".notehead h1")).toHaveText("Spesenreglement");
 });
+
+// The test in sections.e2e.ts sees the note panel alone; the app brings a
+// chosen section into view, and moved the clicked line away.
+test("«Edit» at a click in the text: the clicked line stays where it was, the section is marked", async ({ page }) => {
+  await page.goto(`/?view=app${LONG}`);
+  const section = card(page, "sec-e00005");
+  await section.waitFor();
+  await settledArea(page);
+  // Low in the window: centring the section would move it far up.
+  await section.evaluate((el) => el.scrollIntoView({ block: "end", behavior: "instant" }));
+  await settledArea(page);
+  const text = (await section.locator(".resting-text p").boundingBox())!;
+  const y = text.y + text.height / 2;
+  await page.mouse.click(text.x + 150, y);
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(section.locator(".ProseMirror")).toBeFocused();
+  await expect(section).toHaveClass(/hitflash/);
+  await settledArea(page);
+  const caret = await page.evaluate(() => {
+    const at = window.getSelection()!.getRangeAt(0).getClientRects()[0]!;
+    return at.top + at.height / 2;
+  });
+  expect(Math.abs(caret - y)).toBeLessThan(16);
+});
