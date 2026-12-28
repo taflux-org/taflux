@@ -190,8 +190,14 @@ On 28 December 2026, between a Mac and a separate Linux machine in OrbStack on t
 - **Also reading:** the same question with `L2`, `L1` and `L0`, in a knowledge base with 185 notes. With the embedding
   model on the processor, one search took about one second. On a small server it will take longer.
 
-**Not tested yet:** agents that [sign in](sign-in-with-two-servers.md) at Rauthy on a server of its own, and a server
-at a provider.
+- **With [sign-in](sign-in-with-two-servers.md):** Rauthy ran on a third machine. Two agents signed in as two people, and
+  each one found only the project of its person and no confidential section. A token for the local endpoint was
+  refused.
+- **The whole way of a note:** an agent wrote it at the cloud endpoint, about ten seconds later it waited in quarantine
+  inside, a person released and confirmed it, and then the agent found it. A note that was only released stayed
+  hidden from it. For a project its person may not change, the agent could not write.
+
+**Not tested yet:** a server at a provider.
 
 ## Decisions
 

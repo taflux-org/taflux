@@ -24,7 +24,7 @@ to be done first.
 | A restore was practiced only once, not from S3. The backup of the encrypted log has not been tried on S3 either | In an emergency, it takes longer or fails. | [Practice it](../deployment/backup-and-restore.md) with your own setup |
 | Running the models on Linux has not been tested | Unknown errors when setting it up | [Follow the guide](../guides/run-the-models-on-linux.md) and check every step |
 | Many people at the same time have not been tested, only up to 32 calls at once in a load test | Writes run one after the other and may have to wait. Tests check that none gets lost. | Start with a small team and measure |
-| The setup with two servers [has been tested](../guides/run-the-cloud-endpoint-on-its-own-server.md#what-has-been-tested) with a virtual machine on one computer, without sign-in, and not at a provider | Unknown errors when setting it up. A forgotten `https://` is not one of them: taflux then [does not start](../deployment/one-or-several-servers.md#settings-for-two-servers). | Plan time for it |
+| The setup with two servers [has been tested](../guides/run-the-cloud-endpoint-on-its-own-server.md#what-has-been-tested) with virtual machines on one computer, not at a provider | Unknown errors when setting it up. A forgotten `https://` is not one of them: taflux then [does not start](../deployment/one-or-several-servers.md#settings-for-two-servers). | Plan time for it |
 
 ## Confidentiality and privacy
 

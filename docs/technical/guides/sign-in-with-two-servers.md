@@ -22,7 +22,8 @@ The [cloud endpoint already runs on its own server](run-the-cloud-endpoint-on-it
 provider gets a third one. [Sign-in](../runtime/sign-in.md) explains how it works.
 
 > [!NOTE]
-> The files have been tried with a stand-in for the identity provider, not yet with Rauthy on a server of its own.
+> This has been [tried](run-the-cloud-endpoint-on-its-own-server.md#what-has-been-tested) with Rauthy on three separate
+> machines on one Mac, not yet at a provider.
 
 ## Who connects to the identity provider
 
@@ -146,6 +147,7 @@ ask both the same question: each one finds only what this person may read.
 | `refusing to start` and two different addresses | `TAFLUX_IDP_HOST`, `TAFLUX_IDP_PORT` or `TAFLUX_IDP_ISSUER` does not agree with the address in the tokens. |
 | `Single-person mode needs …` | `compose.cloud-host-sign-in.yaml` is missing in the command. |
 | `401` although the sign-in worked | The audience is not exactly the address of the endpoint with `/mcp`. |
+| On a Mac, Chrome does not find a name of the local network (`DNS_PROBE_FINISHED_NXDOMAIN`), but `curl` does | macOS does not let Chrome into the local network (System Settings → Privacy & Security → Local Network). If switching it on does not help, use Safari. Names in the public DNS should not be affected. |
 
 ## Decisions
 

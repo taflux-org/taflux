@@ -31,7 +31,8 @@ missing before real use, in [Risks and open points](docs/technical/quality/risks
 | Personal area | [ADR 0078](docs/adr/0078-my-area-a-bundle-read-by-one-person.md) | 5 |
 | Limit the growth of file headers | [ADR 0082](docs/adr/0082-confirmation-list-keeps-only-entries-a-fixed-rule-selects.md) | 6 |
 | Cloud endpoint on a host of its own: transfers over HTTPS | [ADR 0083](docs/adr/0083-cloud-endpoint-on-a-host-of-its-own-inside-fetches-over-https.md) | 3 |
-| Compose files for the cloud endpoint on a server of its own, only for writing or also for reading. [Guide](docs/technical/guides/run-the-cloud-endpoint-on-its-own-server.md); tried out between a Mac and a virtual machine, without sign-in | [ADR 0116](docs/adr/0116-compose-files-for-the-cloud-endpoint-on-a-server-of-its-own.md) | part of 2 in this roadmap |
+| Compose files for the cloud endpoint on a server of its own, only for writing or also for reading. [Guide](docs/technical/guides/run-the-cloud-endpoint-on-its-own-server.md); tried out between a Mac and a virtual machine | [ADR 0116](docs/adr/0116-compose-files-for-the-cloud-endpoint-on-a-server-of-its-own.md) | part of 2 in this roadmap |
+| Agents that sign in at the cloud endpoint on its own server, with the identity provider on a third one. [Guide](docs/technical/guides/sign-in-with-two-servers.md); [tried out](docs/technical/guides/run-the-cloud-endpoint-on-its-own-server.md#what-has-been-tested) with Rauthy on three separate machines on one Mac | [ADR 0117](docs/adr/0117-identity-provider-on-a-server-of-its-own-reached-through-a-forwarder.md) | part of 2 in this roadmap |
 | Edge suggestions by a language model | [ADR 0085](docs/adr/0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md) | 7 |
 | Encrypted log of what an agent has received: off by default, only at the local endpoint, never the query, deleted after 90 days, with a backup of its own. [How to switch it on and open it](docs/technical/guides/record-what-agents-receive.md); [tried out](docs/technical/quality/try-out-an-agent.md) with Docker Compose, not with a backup on S3 | [ADR 0113](docs/adr/0113-encrypted-log-of-the-sections-an-agent-received.md) | 1 in this roadmap |
 
@@ -57,6 +58,8 @@ The numbers are not used again.
 | B14 | After a search, an agent learns how many sections were left out. The number also included bundles the person may not read: at the cloud endpoint, and at the local endpoint in a search for confirmed sections only (`strict`). Text, title and place stayed hidden, but by asking many questions somebody could find out which topics exist there. | taflux counts only in the bundles the person may read. An endpoint that does not say which ones they are gets no number ([Disclosure level](docs/technical/glossary/disclosure-level.md)). | [ADR 0009](docs/adr/0009-suche-nur-in-lesbaren-bundles.md), point 8, had decided it so; the code did not do it |
 | B15 | A cloud endpoint without the folder of the knowledge base did not start as soon as it was also allowed to read. No test had started it as a finished program. | It starts, and a test starts the built program. | found while trying out two servers |
 | B16 | The same endpoint ignored `disclosure` and always used `L2`. With `L0`, an agent would still have learned how many sections were left out, and why. Because of B15, this never happened in practice. | The endpoint reads the level from its database for every answer. If it cannot, it says nothing (`L0`). A lowered level also holds in a running session ([Disclosure level](docs/technical/glossary/disclosure-level.md)). | [ADR 0116](docs/adr/0116-compose-files-for-the-cloud-endpoint-on-a-server-of-its-own.md), point 8 |
+| B17 | A note from the cloud endpoint always arrived in the general inbox, although the agent had named a project. Its people did not see it. In a knowledge base without the bundle `inbox`, the note did not arrive at all, although the agent had been told that it was stored. | The note waits in the inbox of the bundle that the agent named. Without a target, it goes to the general inbox, which every new knowledge base now has. If the bundle `inbox` is missing, a note without a target keeps waiting at the cloud endpoint ([Quarantine](docs/technical/runtime/quarantine.md#from-the-cloud-endpoint-to-the-main-repository)). | [ADR 0118](docs/adr/0118-a-note-from-a-cloud-endpoint-waits-in-the-inbox-of-its-target-bundle.md) |
+| B18 | «Release and confirm» in the quarantine confirmed only the text, not the classification, which was not even shown. The section was back under «To review» at once, and the cloud agent never found it. | The classification is shown and confirmed together with the text. A red box says before the click that agents with a cloud model can then receive the text. Every other button that confirms sections says it in one line ([Release a text from quarantine](docs/technical/ux/user-flows/release-from-quarantine.md)). | a confirmation is what lets a text out, so the person must see it |
 
 ### Gaps closed
 
@@ -85,7 +88,7 @@ Step 1, the encrypted log, is [built](#built). The other numbers stay as they ar
 
 | # | Step | Why at this position |
 | --- | --- | --- |
-| 2 | Make the cloud endpoint ready: hosts of its own | The honest answers, HTTPS and the Compose files for two servers are built and tried out. Missing: agents that sign in, and a real server at a provider. |
+| 2 | Make the cloud endpoint ready: hosts of its own | The honest answers, HTTPS and the Compose files are built and tried out, also with agents that sign in. Missing: a real server at a provider. |
 | 3 | Protection zones: joint queries over separate knowledge bases | Decided in large part. It reuses the HTTPS transfers of ADR 0083. Medium. |
 | 4 | Only when needed | These gaps harm nobody today. Each one has an occasion that makes it due. |
 
@@ -98,7 +101,7 @@ The letters and numbers in brackets, for example (B3), refer to the tables in
    hidden exception (S1).
 2. **HTTPS** as a ready configuration is [built](#gaps-closed) (S4).
 3. **Compose files for two servers** are [built](#built) and tried out.
-4. **Agents that sign in** at the other server. Until then, everybody who reaches it acts as one fixed person.
+4. **Agents that sign in** at the other server are [built](#built) and tried out.
 5. **A server at Infomaniak**, with cloud-init, Docker without root and a firewall, see below.
 
 When the endpoint may search, look again at whether it should record what agents receive
@@ -179,7 +182,7 @@ What these gaps mean for someone who runs taflux today is in
 | What | Step |
 | --- | --- |
 | HTTPS from another computer, and on Linux ([guide](docs/technical/guides/set-up-https.md)) | [2](#2-make-the-cloud-endpoint-ready) |
-| The cloud endpoint on a real server at a provider, and agents that sign in there | [2](#2-make-the-cloud-endpoint-ready) |
+| The cloud endpoint and the identity provider on real servers at a provider | [2](#2-make-the-cloud-endpoint-ready) |
 | The models on Linux ([guide](docs/technical/guides/run-the-models-on-linux.md), `compose.linux.yaml`) | when taflux moves to the private cloud |
 | Restoring from S3, and the backup of the encrypted log there; from a folder, restoring was practiced once | [4](#4-only-when-needed): before real use with a backup on S3 |
 | Many people at the same time, many connections to PostgreSQL | [4](#4-only-when-needed): before a larger team |
