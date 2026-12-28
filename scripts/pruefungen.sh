@@ -28,6 +28,18 @@ if ! docker compose -f compose.dev.yaml up -d --wait; then
   exit 1
 fi
 
+# An aborted run leaves its test databases behind (names as in
+# packages/retrieval/src/testing.ts, freshTestDatabase). They take disk space.
+# The script only names the command: another run may be using them right now.
+reste=$(docker compose -f compose.dev.yaml exec -T postgres psql -U postgres -tAF ' ' -c "
+  SELECT count(*), pg_size_pretty(coalesce(sum(pg_database_size(oid)), 0))
+  FROM pg_database WHERE datname ~ '^taflux_.*_[0-9]+_[0-9]+_[a-z0-9]+\$'" 2>/dev/null)
+if [ "${reste%% *}" -gt 5 ] 2>/dev/null; then
+  echo "== ACHTUNG: ${reste%% *} Testdatenbanken aus abgebrochenen Läufen liegen noch da (${reste#* })."
+  echo "   Wegwerfen, wenn gerade kein anderer Test läuft (Demos sind nicht betroffen):"
+  echo "   docker compose -f compose.dev.yaml down -v"
+fi
+
 # Fixed settings for every run: with different TAFLUX_FTS_* from the shell,
 # two runs are not comparable. They override what the shell has.
 # TAFLUX_MODEL_API_KEY is needed only by the test searches

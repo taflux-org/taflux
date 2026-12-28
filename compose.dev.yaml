@@ -65,11 +65,21 @@ services:
       - synchronous_commit=off
       - -c
       - full_page_writes=off
+      # Autovacuum wartet jede Datenbank einmal pro Minute. Abgebrochene
+      # Laeufe lassen Testdatenbanken liegen; bei ueber 2000 Resten startete
+      # es dafuer pausenlos Prozesse und brauchte dauernd 13 bis 20 % eines
+      # Kerns. Die Testdatenbanken leben meist nur Sekunden und brauchen die
+      # Wartung nicht. Nur hier abgeschaltet, nie in compose.yaml.
+      - -c
+      - autovacuum=off
     healthcheck:
       # -h 127.0.0.1: Waehrend der Einrichtung beim ersten Start hoert die
       # Datenbank nur innen; erst danach ist sie fuer die Tests erreichbar.
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
-      interval: 2s
+      # Alle 2 s nur waehrend des Starts, damit `up --wait` nicht laenger
+      # wartet als noetig; danach reicht alle 30 s.
+      start_period: 60s
+      start_interval: 2s
+      interval: 30s
       timeout: 5s
-      retries: 30
-      start_period: 5s
+      retries: 3
