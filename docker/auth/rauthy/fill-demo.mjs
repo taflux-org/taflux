@@ -1,48 +1,94 @@
 #!/usr/bin/env node
-// Füllt Rauthy mit der Demo «Ingenieurbüro» (Block 7): vierzehn Gruppen, zehn
-// Personen aus docker/dev/personen.yaml, zwei Clients für taflux. Nur für
-// den lokalen Testcontainer aus compose.auth.yaml (Profil rauthy).
-// Nur Node (ab 20), keine Pakete.
+// Fills Rauthy with the demo «Ingenieurbüro»: fifteen groups, eleven persons
+// from docker/dev/personen.yaml and two clients for taflux.
+// Only Node (20 or newer), no packages.
 //
-// Aufruf, im Ordner taflux:
+// Run it in the folder taflux:
 //   NODE_TLS_REJECT_UNAUTHORIZED=0 node docker/auth/rauthy/fill-demo.mjs
 //
-// Wahlweise:
-//   RAUTHY_URL      Vorgabe https://localhost:8443/auth/v1
-//   RAUTHY_API_KEY  Vorgabe der Demo-Schlüssel aus compose.auth.yaml
-//   --dry-run       nichts senden, nur die Anfragen als JSON ausgeben
-//   --ids <datei>   die Kennung jeder Person in Rauthy in diese Datei
-//                   schreiben, für `taflux demo init --ids <datei>`
-//                   (docs/graveyard/entwurf/demo-ausbau.md#tfx-ae346ec)
+// Optional:
+//   RAUTHY_URL           default https://localhost:8443/auth/v1
+//   RAUTHY_API_KEY       default: the demo key from compose.auth.yaml
+//   DEMO_USERS_PASSWORD  a password of your own for all persons
+//   TAFLUX_EDITOR_URL    address of the editor, e.g. https://app.example.com:8848
+//   --dry-run            send nothing, only print the requests as JSON
+//   --ids <file>         write the ID of every person in Rauthy into this file,
+//                        for `taflux demo init --ids <file>`
+//                        (docs/graveyard/entwurf/demo-ausbau.md#tfx-ae346ec)
 //
-// Mehrmals aufrufen schadet nicht: Was es schon gibt, wird angepasst, nicht
-// doppelt angelegt. Ein schon gesetztes Passwort bleibt. Am Ende stehen
-// die Geheimnisse der beiden Clients da.
+// If Rauthy is not on this computer, RAUTHY_API_KEY, DEMO_USERS_PASSWORD and
+// TAFLUX_EDITOR_URL are required, with values of your own: the password and
+// the key of the demo stand in this public repository. The client
+// `taflux-versuch` is not created there.
 //
-// Feldnamen nach der OpenAPI-Beschreibung von Rauthy 0.37.2
+// Running it several times does no harm: what exists is adjusted, not created
+// twice. A password that is already set stays. At the end, the secrets of the
+// clients are printed; every run creates new ones.
+//
+// Field names follow the OpenAPI description of Rauthy 0.37.2
 // (NewUserRequest, UpdateUserRequest, GroupRequest, NewClientRequest,
 // UpdateClientRequest).
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const BASE = (process.env.RAUTHY_URL ?? "https://localhost:8443/auth/v1").replace(/\/+$/, "");
-const API_KEY =
-  process.env.RAUTHY_API_KEY ?? "taflux_demo$tafluxDemoNurLokalNieImBetrieb0123456789abcdefghijklmnopqrstuvwxyzABCD";
+/** The key from compose.auth.yaml. It may change every account. */
+const DEMO_API_KEY = "taflux_demo$tafluxDemoNurLokalNieImBetrieb0123456789abcdefghijklmnopqrstuvwxyzABCD";
 const DRY = process.argv.includes("--dry-run");
 const IDS_AT = process.argv.indexOf("--ids");
 const IDS_FILE = IDS_AT >= 0 ? process.argv[IDS_AT + 1] : undefined;
 
-/** Demo-Passwort aller Personen (erfüllt die Vorgaben von Rauthy). */
+/** Demo password of all persons (meets the rules of Rauthy). */
 export const DEMO_PASSWORD = "Test-1234!!!!!";
 export const EMAIL_DOMAIN = "ingenieurbuero.test";
 export const EDITOR_REDIRECTS = ["http://localhost:5173/auth/callback/idp", "http://localhost:8848/auth/callback/idp"];
 export const EDITOR_AFTER_LOGOUT = ["http://localhost:5173/", "http://localhost:8848/"];
-/** Der lokale Agenten-Endpunkt als Empfänger (ADR 0012). */
+/** The local agents' endpoint as the audience (ADR 0012). */
 export const AGENT_AUDIENCE = "http://localhost:8849/mcp";
+/** A password of your own must be this long: the names of the persons are known. */
+const OWN_PASSWORD_MIN = 20;
+
+/**
+ * What to fill and with which values, from the environment. Throws if Rauthy
+ * is on another computer and a publicly known value would be used: anybody
+ * could then sign in there as the admin of the demo.
+ */
+export function settingsOf(env) {
+  const base = (env.RAUTHY_URL?.trim() || "https://localhost:8443/auth/v1").replace(/\/+$/, "");
+  const url = new URL(base);
+  const host = url.hostname;
+  const local = host === "localhost" || host.endsWith(".localhost") || host === "127.0.0.1" || host === "[::1]";
+  const apiKey = env.RAUTHY_API_KEY || DEMO_API_KEY;
+  const password = env.DEMO_USERS_PASSWORD || DEMO_PASSWORD;
+  const editorUrl = env.TAFLUX_EDITOR_URL?.trim().replace(/\/+$/, "") || undefined;
+  if (!local) {
+    const wrong = [];
+    if (url.protocol !== "https:") wrong.push("RAUTHY_URL must begin with https://");
+    if (env.NODE_TLS_REJECT_UNAUTHORIZED === "0") {
+      wrong.push(
+        "leave out NODE_TLS_REJECT_UNAUTHORIZED=0: with it, nobody checks who receives the password. " +
+          "For a certificate authority of your own, set NODE_EXTRA_CA_CERTS=<ca.pem>",
+      );
+    }
+    // Also as a part: compose.rauthy.yaml takes only the secret behind the $.
+    if (apiKey.includes(DEMO_API_KEY.split("$")[1])) {
+      wrong.push("RAUTHY_API_KEY is missing or is the known key of the demo");
+    }
+    if (password === DEMO_PASSWORD) wrong.push("DEMO_USERS_PASSWORD is missing or is the known password of the demo");
+    else if (password.length < OWN_PASSWORD_MIN) {
+      wrong.push(`DEMO_USERS_PASSWORD needs at least ${OWN_PASSWORD_MIN} characters`);
+    }
+    if (!editorUrl?.startsWith("https://")) wrong.push("TAFLUX_EDITOR_URL is missing or does not begin with https://");
+    if (wrong.length > 0) {
+      throw new Error(`${host} is not this computer. Nothing was sent.\n  - ${wrong.join("\n  - ")}`);
+    }
+  }
+  return { base, apiKey, password, local, ...(editorUrl ? { editorUrl } : {}) };
+}
+
 const SCOPES = ["openid", "email", "profile", "groups"];
 
-/** Liest docker/dev/personen.yaml (nur das einfache Format dieser Datei). */
+/** Reads docker/dev/personen.yaml (only the simple format of this file). */
 export function readPeople(text) {
   const people = [];
   let cur = null;
@@ -71,8 +117,11 @@ export function readPeople(text) {
   return people;
 }
 
-/** Die Anfragen, die Rauthy füllen; rein, ohne Netz (für Tests und --dry-run). */
-export function plan(people) {
+/**
+ * The requests that fill Rauthy; pure, without network (for tests and --dry-run).
+ * Without settings: for the local test container.
+ */
+export function plan(people, { password = DEMO_PASSWORD, editorUrl, local = true } = {}) {
   const groups = [...new Set(people.flatMap((p) => p.groups))].sort();
   const users = people.map((p) => {
     const [given, ...rest] = p.name.split(" ");
@@ -95,7 +144,7 @@ export function plan(people) {
         groups: p.groups,
         enabled: true,
         email_verified: true,
-        password: DEMO_PASSWORD,
+        password,
       },
     };
   });
@@ -114,8 +163,8 @@ export function plan(people) {
       access_token_alg: "EdDSA",
       id_token_alg: "EdDSA",
       auth_code_lifetime: 60,
-      // 600 s (ADR 0011). Rauthy lässt das Refresh Token erst in der letzten
-      // Minute gelten; mehr als Gruppenalter + 60 s meldet Personen ab
+      // 600 s (ADR 0011). In Rauthy, the refresh token is valid only in the
+      // last minute; more than the age of the groups + 60 s signs people out
       // (docker/auth/README.md).
       access_token_lifetime: 600,
       scopes: SCOPES,
@@ -126,34 +175,38 @@ export function plan(people) {
   });
   const clients = [
     client("taflux-editor", "taflux Editor", {
-      redirect_uris: EDITOR_REDIRECTS,
-      // Zurück zum Editor nach dem Abmelden beim IdP (RP-Initiated Logout).
-      post_logout_redirect_uris: EDITOR_AFTER_LOGOUT,
+      redirect_uris: editorUrl ? [`${editorUrl}/auth/callback/idp`] : EDITOR_REDIRECTS,
+      // Back to the editor after signing out at the IdP (RP-initiated logout).
+      post_logout_redirect_uris: editorUrl ? [`${editorUrl}/`] : EDITOR_AFTER_LOGOUT,
       flows_enabled: ["authorization_code", "refresh_token"],
       challenges: ["S256"],
     }),
-    // Für versuch.mjs: Token mit Benutzername und Passwort, wie es eine echte
-    // App nie tun soll. `default_aud` setzt den Agenten-Endpunkt als
-    // Empfänger in jedes Token (ADR 0012, Regelfall).
-    client("taflux-versuch", "taflux Versuch", {
-      redirect_uris: ["http://127.0.0.1:33418/callback"],
-      flows_enabled: ["password", "refresh_token"],
-      default_aud: [AGENT_AUDIENCE],
-    }),
   ];
+  // For versuch.mjs: a token for user name and password, as a real app must
+  // never do it, therefore only local. `default_aud` writes the agents'
+  // endpoint into every token as the audience (ADR 0012, the normal case).
+  if (local) {
+    clients.push(
+      client("taflux-versuch", "taflux Versuch", {
+        redirect_uris: ["http://127.0.0.1:33418/callback"],
+        flows_enabled: ["password", "refresh_token"],
+        default_aud: [AGENT_AUDIENCE],
+      }),
+    );
+  }
   return { groups, users, clients };
 }
 
-/** Rauthy lehnt ein Passwort ab, das die Person schon einmal hatte. */
+/** Rauthy refuses a password the person had before. */
 export function isPasswordReuse(err) {
   return err?.status === 400 && /last \d+ used passwords/.test(String(err.message));
 }
 
-/** Die Datei für `taflux demo init --ids`: je Zeile `<person>: <Kennung>`. */
+/** The file for `taflux demo init --ids`: one line `<person>: <ID>` each. */
 export function idsYaml(ids) {
   const lines = [
-    "# Kennungen der Personen der Demo in Rauthy (sub), geschrieben von",
-    "# docker/auth/rauthy/fill-demo.mjs. Für taflux demo init --ids.",
+    "# IDs of the persons of the demo in Rauthy (sub), written by",
+    "# docker/auth/rauthy/fill-demo.mjs. For taflux demo init --ids.",
   ];
   for (const [person, id] of Object.entries(ids)) {
     lines.push(`${person}: ${JSON.stringify(id)}`);
@@ -161,15 +214,20 @@ export function idsYaml(ids) {
   return `${lines.join("\n")}\n`;
 }
 
+/** Set by main(). */
+let target;
+
 async function call(method, path, body) {
   if (DRY) {
-    console.log(JSON.stringify({ method, path, body }));
+    // A password of your own does not belong in an output.
+    const own = body?.password !== undefined && body.password !== DEMO_PASSWORD;
+    console.log(JSON.stringify({ method, path, body: own ? { ...body, password: "(your own)" } : body }));
     return { status: 200, json: method === "GET" ? [] : {} };
   }
-  const res = await fetch(`${BASE}${path}`, {
+  const res = await fetch(`${target.base}${path}`, {
     method,
     headers: {
-      authorization: `API-Key ${API_KEY}`,
+      authorization: `API-Key ${target.apiKey}`,
       ...(body ? { "content-type": "application/json" } : {}),
     },
     ...(body ? { body: JSON.stringify(body) } : {}),
@@ -193,19 +251,20 @@ async function call(method, path, body) {
 
 async function main() {
   const file = fileURLToPath(new URL("../../dev/personen.yaml", import.meta.url));
-  const p = plan(readPeople(readFileSync(file, "utf8")));
+  target = settingsOf(process.env);
+  const p = plan(readPeople(readFileSync(file, "utf8")), target);
   const say = (s) => console.error(s);
 
-  say(`Rauthy: ${BASE}${DRY ? " (nur anzeigen)" : ""}`);
+  say(`Rauthy: ${target.base}${DRY ? " (only shown)" : ""}`);
 
   const haveGroups = new Set(((await call("GET", "/groups")).json ?? []).map((g) => g.name));
   for (const g of p.groups) {
     if (haveGroups.has(g)) {
-      say(`  Gruppe ${g}: gibt es schon`);
+      say(`  Group ${g}: exists already`);
       continue;
     }
     await call("POST", "/groups", { group: g });
-    say(`  Gruppe ${g}: angelegt`);
+    say(`  Group ${g}: created`);
   }
 
   const haveUsers = new Map(((await call("GET", "/users")).json ?? []).map((u) => [u.email, u.id]));
@@ -214,19 +273,19 @@ async function main() {
     let id = haveUsers.get(u.email);
     if (!id) {
       id = (await call("POST", "/users", u.create)).json?.id ?? "(dry-run)";
-      say(`  Person ${u.email}: angelegt`);
+      say(`  Person ${u.email}: created`);
     } else {
-      say(`  Person ${u.email}: gibt es schon, wird angepasst`);
+      say(`  Person ${u.email}: exists already, is adjusted`);
     }
     try {
       await call("PUT", `/users/${id}`, u.update);
     } catch (err) {
-      // Zweiter Aufruf: Rauthy nimmt kein Passwort an, das die Person schon
-      // hatte. Dann ist es ja gesetzt; alles andere ohne Passwort anpassen.
+      // Second run: Rauthy does not accept a password the person had before.
+      // It is set already then; adjust everything else without the password.
       if (!isPasswordReuse(err)) throw err;
       const { password: _same, ...rest } = u.update;
       await call("PUT", `/users/${id}`, rest);
-      say(`    Passwort war schon gesetzt`);
+      say(`    The password was set already`);
     }
     ids[u.email.split("@")[0]] = id;
   }
@@ -236,9 +295,9 @@ async function main() {
   for (const c of p.clients) {
     if (!haveClients.has(c.id)) {
       await call("POST", "/clients", c.create);
-      say(`  Client ${c.id}: angelegt`);
+      say(`  Client ${c.id}: created`);
     } else {
-      say(`  Client ${c.id}: gibt es schon, wird angepasst`);
+      say(`  Client ${c.id}: exists already, is adjusted`);
     }
     await call("PUT", `/clients/${c.id}`, c.update);
     const s = await call("POST", `/clients/${c.id}/secret`);
@@ -246,33 +305,35 @@ async function main() {
   }
 
   if (IDS_FILE) {
-    // Rauthy meldet eine Person mit ihrer Kennung (`sub`) an, die es beim
-    // Anlegen zufällig vergibt. Die Demo muss mit genau dieser Kennung
-    // gebaut werden, sonst sieht taflux in der Autorin einer Notiz und in
-    // der angemeldeten Person zwei verschiedene Menschen.
+    // Rauthy signs a person in with her ID (`sub`), which it assigns at random
+    // when it creates her. The demo must be built with exactly this ID;
+    // otherwise taflux takes the author of a note and the person signed in for
+    // two different people.
     if (!IDS_FILE.trim() || IDS_FILE.startsWith("--")) {
-      throw new Error("--ids braucht einen Dateinamen");
+      throw new Error("--ids needs a file name");
     }
     writeFileSync(IDS_FILE, idsYaml(ids), "utf8");
-    say(`  Kennungen der Personen: ${IDS_FILE}`);
+    say(`  IDs of the persons: ${IDS_FILE}`);
   }
 
   say("");
-  say(`Fertig. Alle Personen: <id>@${EMAIL_DOMAIN}, Passwort ${DEMO_PASSWORD}`);
+  say(
+    `Done. All persons: <id>@${EMAIL_DOMAIN}, password ${target.password === DEMO_PASSWORD ? DEMO_PASSWORD : "as in DEMO_USERS_PASSWORD"}`,
+  );
   for (const [id, secret] of Object.entries(secrets)) {
-    console.log(`${id}: ${secret ?? "(kein Geheimnis erhalten)"}`);
+    console.log(`${id}: ${secret ?? "(received no secret)"}`);
   }
 }
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
 if (isMain) {
   main().catch((e) => {
-    console.error(`Fehler: ${e.message}`);
-    if (e.status === 401 || e.status === 403) {
+    console.error(`Error: ${e.message}`);
+    if ((e.status === 401 || e.status === 403) && target?.local) {
       console.error(
-        "Der API-Schlüssel wurde abgelehnt. Er entsteht nur beim allerersten Start " +
-          "(leere Datenbank). Hilft: docker compose -f compose.auth.yaml --profile rauthy down -v, " +
-          "dann up -d, 15 s warten, dieses Skript noch einmal.",
+        "The API key was refused. It is only created at the very first start " +
+          "(empty database). What helps: docker compose -f compose.auth.yaml --profile rauthy down -v, " +
+          "then up -d, wait 15 s, and run this script again.",
       );
     }
     process.exit(1);

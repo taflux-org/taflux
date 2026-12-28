@@ -84,6 +84,11 @@ nehmen.
   Clients; das von `taflux-editor` braucht das Editor-Backend. Mehrmals
   aufrufen schadet nicht. Mit `--dry-run` zeigt es nur, was es senden
   würde.
+- **Steht Rauthy auf einem anderen Rechner,** verweigert das Skript das
+  bekannte Passwort und den bekannten API-Schlüssel, denn beide stehen in
+  diesem Repository. Nötig sind dann `RAUTHY_API_KEY`,
+  `DEMO_USERS_PASSWORD` (mindestens 20 Zeichen) und `TAFLUX_EDITOR_URL`. Den Client
+  `taflux-versuch` legt es dort nicht an.
 - Die Clients sind so eingestellt, wie es diese Anleitung sonst von Hand
   verlangt: Lebensdauer des Access Tokens 600 s, Scopes
   `openid email profile groups` erlaubt und Standard, PKCE `S256` beim

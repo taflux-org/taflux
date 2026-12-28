@@ -79,6 +79,77 @@ describe("filling Rauthy with the demo", () => {
   });
 });
 
+// The password and the API key of the demo stand in this public repository. On
+// a server others can reach, anybody could sign in as the administrator.
+describe("filling a Rauthy on another computer", () => {
+  interface Settings {
+    base: string;
+    password: string;
+    local: boolean;
+    editorUrl?: string;
+  }
+  const script = async () =>
+    (await import(root("docker/auth/rauthy/fill-demo.mjs"))) as {
+      settingsOf: (env: Record<string, string>) => Settings;
+      readPeople: (t: string) => unknown;
+      plan: (p: unknown, s: Settings) => { clients: { id: string; update: Record<string, unknown> }[] } & Plan;
+      DEMO_PASSWORD: string;
+    };
+  const REMOTE = {
+    RAUTHY_URL: "https://idp.example.com/auth/v1",
+    RAUTHY_API_KEY: "filling$an-own-secret",
+    DEMO_USERS_PASSWORD: "an-own-password-of-24-ch",
+    TAFLUX_EDITOR_URL: "https://app.example.com:8848/",
+  };
+
+  it("on this computer the known values stay", async () => {
+    const m = await script();
+    for (const url of [
+      "https://localhost:8443/auth/v1",
+      "http://rauthy.localhost:8080/auth/v1",
+      "http://127.0.0.1:8080",
+    ]) {
+      expect(m.settingsOf({ RAUTHY_URL: url })).toMatchObject({ local: true, password: m.DEMO_PASSWORD });
+    }
+  });
+
+  it.each([
+    ["the password is missing", { DEMO_USERS_PASSWORD: "" }, /DEMO_USERS_PASSWORD is missing/],
+    ["the password is the known one", { DEMO_USERS_PASSWORD: "Test-1234!!!!!" }, /known password/],
+    ["the password is short", { DEMO_USERS_PASSWORD: "short" }, /at least 20/],
+    ["the API key is missing", { RAUTHY_API_KEY: "" }, /RAUTHY_API_KEY/],
+    [
+      "the API key is the known one under another name",
+      { RAUTHY_API_KEY: "x$tafluxDemoNurLokalNieImBetrieb0123456789abcdefghijklmnopqrstuvwxyzABCD" },
+      /RAUTHY_API_KEY/,
+    ],
+    ["it is not HTTPS", { RAUTHY_URL: "http://idp.example.com/auth/v1" }, /https:\/\//],
+    ["the certificate is not checked", { NODE_TLS_REJECT_UNAUTHORIZED: "0" }, /NODE_EXTRA_CA_CERTS/],
+    ["the address of the editor is missing", { TAFLUX_EDITOR_URL: "" }, /TAFLUX_EDITOR_URL/],
+    // Looks like this computer, but is not.
+    [
+      "the name only begins with localhost",
+      { RAUTHY_URL: "https://localhost.example.com", DEMO_USERS_PASSWORD: "" },
+      /DEMO_USERS_PASSWORD/,
+    ],
+  ])("refuses when %s", async (_what, change, why) => {
+    const m = await script();
+    expect(() => m.settingsOf({ ...REMOTE, ...change })).toThrow(why);
+  });
+
+  it("uses the own values, and creates no client that signs in with name and password", async () => {
+    const m = await script();
+    const settings = m.settingsOf(REMOTE);
+    const p = m.plan(m.readPeople(await readFile(root("docker/dev/personen.yaml"), "utf8")), settings);
+    expect(p.users.every((u) => u.update.password === REMOTE.DEMO_USERS_PASSWORD)).toBe(true);
+    expect(p.clients.map((c) => c.id)).toEqual(["taflux-editor"]);
+    expect(p.clients[0]!.update).toMatchObject({
+      redirect_uris: ["https://app.example.com:8848/auth/callback/idp"],
+      post_logout_redirect_uris: ["https://app.example.com:8848/"],
+    });
+  });
+});
+
 // The file for `taflux demo init --ids` (docs/graveyard/entwurf/demo-ausbau.md#tfx-ae346ec):
 // what the script writes, the demo reads back, one person per line.
 describe("the identifiers Rauthy gave the persons", () => {

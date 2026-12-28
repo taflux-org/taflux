@@ -1,25 +1,25 @@
-# taflux — Keycloak (Anleitung 04, KMU) als Identity Provider (IdP) im Compose-Betrieb.
+# taflux — Keycloak (guide 04, KMU) as the Identity Provider (IdP) in Docker Compose
 #
-# Nur zusammen mit compose.yaml und compose.idp.yaml:
+# Only together with compose.yaml and compose.idp.yaml:
 #
 #   docker compose -f compose.yaml -f compose.idp.yaml -f compose.keycloak.yaml up -d
 #
-# Warum der Name auf .localhost endet und der Port innen und aussen gleich
-# ist: Kopf von compose.idp.yaml.
+# Why the name ends in .localhost and the port is the same inside and
+# outside: see the head of compose.idp.yaml.
 #
-# STAND: geschrieben, noch nie gestartet.
+# STATUS: written, never started.
 
 services:
-  # ---- Keycloak (KMU: steht fuer den IdP, den der Kunde schon hat) ---------
-  # start-dev: ohne TLS. Das Realm «taflux» mit den zehn Personen der Demo
-  # wird beim ersten Start eingelesen (docker/auth/keycloak); danach liegt
-  # es im Volume keycloak-data.
+  # ---- Keycloak (KMU: stands for the IdP a company already has) ------------
+  # start-dev: without TLS. The realm «taflux» with the ten persons of the
+  # demo is read in at the first start (docker/auth/keycloak); after that, it
+  # is in the volume keycloak-data.
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
     command: ["start-dev", "--import-realm"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?in .env setzen}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set it in .env}
       KC_HOSTNAME: http://keycloak.localhost:8180
       KC_HTTP_PORT: "8180"
       KC_HEALTH_ENABLED: "true"
@@ -29,8 +29,8 @@ services:
     networks:
       taflux:
         aliases: [keycloak.localhost]
-      # Auch im Netz dmz: Der Cloud-Endpunkt prueft die
-      # Tokens seiner Aufrufer gegen den IdP.
+      # Also in the network dmz: the cloud endpoint checks the tokens of its
+      # callers against the IdP.
       dmz:
         aliases: [keycloak.localhost]
       edge: {}

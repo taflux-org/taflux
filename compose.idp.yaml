@@ -1,92 +1,90 @@
-# taflux — Anmeldung über einen Identity Provider (IdP) im Compose-Betrieb
+# taflux — sign-in with an Identity Provider (IdP) in Docker Compose
 #
-# Ergaenzt compose.yaml; wird zusammen damit gestartet, dazu genau eine
-# Datei mit dem IdP:
+# Extends compose.yaml. Start both together, with exactly one file for the
+# IdP:
 #
 #   docker compose -f compose.yaml -f compose.idp.yaml -f compose.rauthy.yaml up -d
 #   docker compose -f compose.yaml -f compose.idp.yaml -f compose.keycloak.yaml up -d
 #
-# Eine Datei je IdP statt Profilen: Compose prueft die Pflichtwerte
-# (${...:?}) aller Dienste einer Datei, auch die eines abgeschalteten
-# Profils. Mit Profilen muesste .env.mini auch die Keycloak-Werte tragen.
+# One file per IdP instead of profiles: Compose checks the required values
+# (${...:?}) of every service in a file, also those of a profile that is
+# switched off. With profiles, .env.mini would need the values of Keycloak too.
 #
-# Anleitungen: docs/getting-started-demo/ (03 Mini-Firma mit Rauthy,
-# 04 KMU mit Keycloak). Entscheid zur Anmeldung: ADR 0011, ADR 0012.
+# Guides (German): docs/getting-started-demo/ (03 Mini-Firma with Rauthy,
+# 04 KMU with Keycloak). Decisions about signing in: ADR 0011, ADR 0012.
 #
-# STAND: geschrieben, noch nie gestartet. Erst nach einem
-# gelungenen Durchgang durch die Anleitungen gilt diese Datei als geprueft.
+# WHY THE ADDRESSES END IN .localhost
 #
-# WARUM DIE ADRESSEN AUF .localhost ENDEN
-#
-# Browser und Editor-Backend muessen den IdP unter DERSELBEN Adresse
-# erreichen: Die Adresse steht als Aussteller (issuer) in jedem Token, und
-# taflux prueft sie. `localhost` taugt dafuer nicht: Im Container ist das der
-# Container selbst. Darum heissen die IdP hier `rauthy.localhost` und
+# The browser and the editor backend must reach the IdP at the SAME
+# address: it stands in every token as the issuer, and taflux checks it.
+# `localhost` does not work for this: inside a container, it is the
+# container itself. The IdPs are therefore called `rauthy.localhost` and
 # `keycloak.localhost`:
-#  - Chrome loest jeden Namen auf `.localhost` selbst zu 127.0.0.1 auf und
-#    behandelt ihn als sichere Adresse, auch ueber http. Dort kommt der
-#    Browser ueber den freigegebenen Port an.
-#  - Im Docker-Netz `taflux` ist derselbe Name ein Alias des IdP-Containers.
-#  - Der IdP lauscht im Container auf demselben Port wie aussen, damit
-#    Name UND Port auf beiden Seiten gleich sind.
-# Ohne TLS: nur am Loopback. https kommt spaeter.
+#  - Chrome resolves every name below `.localhost` to 127.0.0.1 by itself and
+#    treats it as a secure address, also with http. There, the browser
+#    arrives through the published port.
+#  - In the Docker network `taflux`, the same name is an alias of the
+#    container of the IdP.
+#  - Inside the container, the IdP listens on the same port as outside, so
+#    that name AND port are the same on both sides.
+# Without TLS: only on the loopback address. For HTTPS, add
+# compose.https.yaml and compose.rauthy-https.yaml.
 #
-# Der IdP haengt am Netz `taflux` (dort fragen ihn die Endpunkte), an `dmz`
-# (dort fragt ihn der Cloud-Endpunkt) und an `edge` (dort
-# gibt Docker den Port frei). Die taflux-Dienste selbst bleiben
-# ohne Weg nach draussen.
+# The IdP is in the network `taflux` (where the endpoints ask it), in `dmz`
+# (where the cloud endpoint asks it) and in `edge` (where Docker publishes
+# the port). The services of taflux still have no way out.
 
 x-oidc-agent: &oidc-agent
   TAFLUX_AUTH: oidc
-  # Die Person kommt aus dem Token des IdP; der Modus fuer eine einzelne
-  # Person aus compose.yaml (x-agent-person) bleibt leer, sonst startet der
-  # Endpunkt nicht (ADR 0016, ADR 0051).
+  # The person comes from the token of the IdP. The values for a single
+  # person from compose.yaml (x-agent-person) stay empty; otherwise the
+  # endpoint does not start (ADR 0016, ADR 0051).
   TAFLUX_SINGLE_PERSON_ID: ""
   TAFLUX_SINGLE_PERSON_NAME: ""
   TAFLUX_SINGLE_PERSON_GROUPS: ""
-  TAFLUX_OIDC_DISCOVERY_URL: ${TAFLUX_OIDC_DISCOVERY_URL:?in .env setzen}
+  TAFLUX_OIDC_DISCOVERY_URL: ${TAFLUX_OIDC_DISCOVERY_URL:?set it in .env}
   TAFLUX_OIDC_GROUPS_CLAIM: ${TAFLUX_OIDC_GROUPS_CLAIM:-groups}
 
 services:
-  # ---- Editor-Backend: Anmeldeseite des IdP --------------------------------
+  # ---- Editor backend: the sign-in page of the IdP -------------------------
   taflux-editor:
     environment:
       TAFLUX_AUTH: oidc
-      TAFLUX_OIDC_DISCOVERY_URL: ${TAFLUX_OIDC_DISCOVERY_URL:?in .env setzen}
+      TAFLUX_OIDC_DISCOVERY_URL: ${TAFLUX_OIDC_DISCOVERY_URL:?set it in .env}
       TAFLUX_OIDC_CLIENT_ID: ${TAFLUX_OIDC_CLIENT_ID:-taflux-editor}
-      TAFLUX_OIDC_CLIENT_SECRET: ${TAFLUX_OIDC_CLIENT_SECRET:?in .env setzen}
-      # Rauthy gibt die Gruppen nur mit dem Scope `groups` heraus.
+      TAFLUX_OIDC_CLIENT_SECRET: ${TAFLUX_OIDC_CLIENT_SECRET:?set it in .env}
+      # Rauthy hands out the groups only with the scope `groups`.
       TAFLUX_OIDC_SCOPES: ${TAFLUX_OIDC_SCOPES:-openid profile email groups}
       TAFLUX_OIDC_GROUPS_CLAIM: ${TAFLUX_OIDC_GROUPS_CLAIM:-groups}
-      # Die Adresse, unter der der Browser den Editor sieht (gateway-editor).
-      # Auch die Ruecksprungadresse beim IdP haengt daran:
+      # The address at which the browser sees the editor (gateway-editor).
+      # The address the IdP leads back to depends on it:
       # http://localhost:8848/auth/callback/idp
       TAFLUX_PUBLIC_URL: ${TAFLUX_EDITOR_PUBLIC_URL:-http://localhost:8848}
-      # Fest aus .env, nicht bei jedem Start neu: sonst ist nach jedem
-      # Neustart jede Person abgemeldet.
-      TAFLUX_AUTH_SECRET: ${TAFLUX_AUTH_SECRET:?in .env setzen (32+ Zeichen)}
-      # Die Anmeldedaten (Sitzungen, Kopie der Person aus dem IdP) liegen in
-      # der eigenen Datenbank taflux_auth, ausserhalb der Wissensbasis und
-      # der Suchdatenbanken (docs/graveyard/entwurf/anmeldung.md §5). Verlust ist harmlos:
-      # Jede Person meldet sich neu an.
-      TAFLUX_AUTH_DB_URL: postgres://taflux_auth:${TAFLUX_PG_AUTH_PASSWORD:?in .env setzen}@postgres:5432/taflux_auth
-      # Einzelperson und IdP schliessen sich aus (ADR 0016): leer lassen.
+      # Fixed in .env, not new at every start: otherwise everybody would be
+      # signed out after every restart.
+      TAFLUX_AUTH_SECRET: ${TAFLUX_AUTH_SECRET:?set it in .env (32 or more characters)}
+      # The sign-in data (sessions, a copy of the person from the IdP) is in a
+      # database of its own, taflux_auth, outside the knowledge base and the
+      # search databases (docs/graveyard/entwurf/anmeldung.md §5). Losing it is
+      # harmless: everybody signs in again.
+      TAFLUX_AUTH_DB_URL: postgres://taflux_auth:${TAFLUX_PG_AUTH_PASSWORD:?set it in .env}@postgres:5432/taflux_auth
+      # A single person and an IdP exclude each other (ADR 0016): leave empty.
       TAFLUX_SINGLE_PERSON_ID: ""
       TAFLUX_SINGLE_PERSON_NAME: ""
       TAFLUX_SINGLE_PERSON_GROUPS: ""
     volumes:
       - ${TAFLUX_BUNDLE_DIR:-./bundle}:/bundle
 
-  # Die Datenbank taflux_auth legt roles.sh an, wenn dieses Passwort
-  # gesetzt ist (beim ersten Start; bei einer bestehenden Datenbank von
-  # Hand: docker compose exec -T postgres bash /usr/local/bin/taflux-roles.sh).
+  # roles.sh creates the database taflux_auth if this password is set: at the
+  # first start. In an existing database, do it by hand:
+  # docker compose exec -T postgres bash /usr/local/bin/taflux-roles.sh
   postgres:
     environment:
-      TAFLUX_PG_AUTH_PASSWORD: ${TAFLUX_PG_AUTH_PASSWORD:?in .env setzen}
+      TAFLUX_PG_AUTH_PASSWORD: ${TAFLUX_PG_AUTH_PASSWORD:?set it in .env}
 
-  # ---- Agenten-Endpunkte: Tokens des IdP (ADR 0012) ------------------------
-  # Der IdP muss den Endpunkt als Empfaenger ins Token schreiben
-  # (Keycloak: Audience Mapper; Rauthy: default_aud).
+  # ---- Agents' endpoints: tokens of the IdP (ADR 0012) ----------------------
+  # The IdP must write the endpoint into the token as the audience
+  # (Keycloak: audience mapper; Rauthy: default_aud).
   taflux-local:
     environment:
       <<: *oidc-agent

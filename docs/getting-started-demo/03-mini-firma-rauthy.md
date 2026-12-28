@@ -143,7 +143,7 @@ RAUTHY_API_KEY="taflux_demo\$$(grep '^RAUTHY_API_KEY_SECRET=' .env.mini | cut -d
   node docker/auth/rauthy/fill-demo.mjs | tee daten/mini/rauthy-fuellen.txt
 ```
 
-Erwartet am Ende: «Fertig. …» und zwei Zeilen `taflux-editor: …` und
+Erwartet am Ende: «Done. …» und zwei Zeilen `taflux-editor: …` und
 `taflux-versuch: …`. Das Geheimnis von `taflux-editor` in die
 Umgebungsdatei:
 

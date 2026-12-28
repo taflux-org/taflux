@@ -1,21 +1,24 @@
-# Personen für Dev-Login und die Vorführung mit Rauthy
+# Persons for the dev login and the demo with Rauthy
 # (ADR 0011; docs/graveyard/entwurf/anmeldung.md §6; docs/graveyard/entwurf/demo-ingenieurbuero.md).
 #
-# Nur für Entwicklung, Tests und Vorführung. Mit echtem Identity Provider
-# (TAFLUX_AUTH=oidc) wird diese Datei nicht gelesen. Alle Namen sind erfunden.
+# Only for development, tests and the demo. With a real Identity Provider
+# (TAFLUX_AUTH=oidc), this file is not read. All names are invented.
 #
-# Gelesen bei jeder Anfrage: Eine Änderung an den Gruppen gilt sofort.
-# Die Gruppen müssen in schema/roles.md des Wissens-Repositorys stehen
-# (ohne Mitglieder), sonst nimmt create_bundle sie nicht an.
+# Read at every request: a change to the groups holds at once. The groups
+# must stand in schema/roles.md of the knowledge base (without members),
+# otherwise create_bundle does not accept them.
 #
-# Jede Person trägt die Gruppen beider Grössen der Demo: `projekt-a` …
-# `projekt-e` für die kleine, `team-…` für die grosse
-# (docs/graveyard/entwurf/demo-ausbau.md, §11 Punkt 2). So gilt eine Anmeldung für
-# beide, ohne Umschalten.
+# Every person has the groups of both sizes of the demo: `projekt-a` …
+# `projekt-e` for the small one, `team-…` for the large one
+# (docs/graveyard/entwurf/demo-ausbau.md, §11 point 2). One sign-in is then
+# valid for both, without switching.
 #
-# Dieselben Personen und Gruppen stehen im Keycloak-Realm zum Ausprobieren
-# (docker/auth/keycloak/taflux-realm.json). Beide zusammen ändern; der Test
-# mcp-server/test/idp-realm.test.ts prüft, dass sie übereinstimmen.
+# The same persons and groups are in the Keycloak realm for trying out
+# (docker/auth/keycloak/taflux-realm.json). Change both together; the test
+# mcp-server/test/idp-realm.test.ts checks that they agree.
+#
+# The keys stay German, because the code reads them: `personen` = persons,
+# `gruppen` = groups.
 personen:
   - id: andrea.keller
     name: Andrea Keller
