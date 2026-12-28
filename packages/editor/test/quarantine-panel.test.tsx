@@ -32,7 +32,10 @@ interface Call {
   args: Record<string, unknown>;
 }
 
-function fakeAdapter(items: QuarantineItem[]): {
+function fakeAdapter(
+  items: QuarantineItem[],
+  openMax?: string | null,
+): {
   adapter: Adapter;
   calls: Call[];
 } {
@@ -47,6 +50,8 @@ function fakeAdapter(items: QuarantineItem[]): {
             items: args.token ? items.filter((i) => i.quarantine_token === args.token) : items,
           },
         };
+      if (name === "list_bundles" && openMax !== undefined)
+        return { content: [], structuredContent: { bundles: [], open_max_classification: openMax } };
       if (name === "list_notes") return { content: [], structuredContent: { notes: [] } };
       if (name === "list_review_queue")
         return {
@@ -73,8 +78,8 @@ const ITEM: QuarantineItem = {
   bundle: "acme",
 };
 
-function detail(item: QuarantineItem = ITEM) {
-  const made = fakeAdapter([item]);
+function detail(item: QuarantineItem = ITEM, openMax?: string | null) {
+  const made = fakeAdapter([item], openMax);
   render(
     <I18nProvider locale="de-CH">
       <QuarantineDetail adapter={made.adapter} item={item} onToast={() => {}} onDone={() => {}} />
@@ -98,6 +103,40 @@ describe("the quarantine detail", () => {
     fireEvent.click(screen.getByLabelText("Weitere Aktionen"));
     // The menu opens a frame later (Ark), hence findBy.
     expect(await screen.findByRole("menuitem", { name: "Verwerfen" })).toBeTruthy();
+  });
+
+  it.each([
+    ["public", "öffentlich", true],
+    ["internal", "intern", true],
+    ["confidential", "vertraulich", false],
+    ["secret", "geheim", false],
+  ] as const)("%s: says before the click whether the text can reach the cloud", async (level, label, out) => {
+    detail({ ...ITEM, classification: level }, "internal");
+    if (out) {
+      const box = screen.getByTestId("cloud-notice");
+      expect(box.textContent).toContain(`Klassifizierung: ${label}. Dieser Text kann nach aussen gelangen.`);
+      expect(box.textContent).toContain("«Freigeben» allein gibt ihn nicht an die Cloud.");
+    } else {
+      expect(
+        await screen.findByText(
+          `Klassifizierung: ${label}. Agenten mit einem Cloud-Modell erhalten diesen Text nicht.`,
+        ),
+      ).toBeTruthy();
+      expect(screen.queryByTestId("cloud-notice")).toBeNull();
+    }
+  });
+
+  it("follows the level the company set, and never promises what the server did not say", async () => {
+    detail({ ...ITEM, classification: "confidential" }, "confidential");
+    expect(await screen.findByTestId("cloud-notice")).toBeTruthy();
+    cleanup();
+    detail({ ...ITEM, classification: "internal" }, null);
+    await waitFor(() => expect(screen.queryByTestId("cloud-notice")).toBeNull());
+    cleanup();
+    detail({ ...ITEM, classification: "confidential" });
+    await waitFor(() =>
+      expect(screen.getByTestId("quarantine-level").textContent).toBe("Klassifizierung: vertraulich"),
+    );
   });
 
   it("makes the light exit the primary button, not the vouching one (E-UX3)", () => {
@@ -128,6 +167,9 @@ describe("the quarantine detail", () => {
     await waitFor(() => expect(calls.some((c) => c.name === "confirm_section")).toBe(true));
     // Only confirming says which text was seen; releasing vouches for none.
     expect(calls.find((c) => c.name === "confirm_section")!.args.seen_hash).toBe("sha256:seen");
+    // The level on screen goes along: without it the server leaves the level
+    // unconfirmed, and the section would be back in the review list.
+    expect(calls.find((c) => c.name === "confirm_section")!.args.seen_classification).toBe("internal");
     expect(calls.find((c) => c.name === "free_section")!.args).not.toHaveProperty("seen_hash");
   });
 

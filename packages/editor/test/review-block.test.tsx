@@ -332,6 +332,10 @@ describe("review blocks in a note being read", () => {
     const w = world();
     await openNote(w.adapter);
     await waitFor(() => expect(openBlocks()).toHaveLength(5));
+    // Said beside the button, before the click (CloudNotice.tsx).
+    expect(within(card(R(2))).getByTestId("cloud-hint").textContent).toBe(
+      "Classification “internal”: once confirmed, agents with a cloud model can read this text too.",
+    );
     await confirmIn(R(2));
     await waitFor(() => expect(w.calls.some((c) => c.name === "confirm_section")).toBe(true));
     expect(w.calls.find((c) => c.name === "confirm_section")!.args).toEqual({

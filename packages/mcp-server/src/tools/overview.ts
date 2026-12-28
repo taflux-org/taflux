@@ -1,3 +1,4 @@
+import { type Classification, isFilteringSpace, parseTrustSpaces, TRUST_SPACES_PATH } from "@taflux/knowledge-store";
 import { z } from "zod";
 import { loadBundleMap } from "../bundle-registry.js";
 import {
@@ -10,6 +11,14 @@ import {
 import { readerView } from "../reader-groups.js";
 import { askerOf, type ToolContext } from "./context.js";
 import { fail, ok, type RegisterTool } from "./result.js";
+
+/** The highest level a filtering trust space admits; null without such a space. */
+async function openCeiling(ctx: ToolContext): Promise<Classification | null> {
+  const { spaces } = parseTrustSpaces(await ctx.fs.readFile(TRUST_SPACES_PATH));
+  // Most closed first. A space that only writes today counts too: its
+  // database may be switched on later, and the section is then in it.
+  return spaces.find(isFilteringSpace)?.max_classification ?? null;
+}
 
 /**
  * Vocabulary proposals and the bundle, review queue and vocabulary overviews.
@@ -123,7 +132,11 @@ export function registerOverviewTools(reg: RegisterTool, ctx: ToolContext): void
               )
               .join("\n")
           : "(no bundles yet — create_bundle makes a folder into one)";
-        return ok(text, { ...result });
+        // For the editor alone, which warns before a confirmation: up to which
+        // level a confirmed section can reach agents outside the most closed
+        // trust space. Null: there is no other space.
+        const open = ctx.actor === "human" ? { open_max_classification: await openCeiling(ctx) } : {};
+        return ok(text, { ...result, ...open });
       } catch (err) {
         return fail(err);
       }

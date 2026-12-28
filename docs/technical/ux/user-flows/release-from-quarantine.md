@@ -24,13 +24,16 @@ confirm it.
 
 1. On the start page, the person chooses «Release» in the line of the quarantine.
 2. She sees who delivered the text and when. The text is shown as plain text. Links cannot
-   be clicked, because nobody vouches for the source.
+   be clicked, because nobody vouches for the source. Above the buttons stands the
+   [classification](../../glossary/classification.md). A red box warns if agents with a cloud model can
+   receive the text after «Release and confirm». Up to which level that is, `schema/trust-spaces.md`
+   says.
 3. She decides:
 
    | Button | Effect |
    | --- | --- |
    | «Release» | The section waits for a review like any other new text. She does not vouch for it. |
-   | «Release and confirm» | She has checked the content and vouches for it. |
+   | «Release and confirm» | She has checked the content and the classification shown, and vouches for both. |
    | «Discard» | The section is deleted. The editor asks once more. |
 
 If the text has changed since the list was loaded, «Release and confirm» is refused, and the editor loads it again.

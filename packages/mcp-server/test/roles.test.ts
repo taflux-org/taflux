@@ -368,6 +368,8 @@ describe("list_bundles says what the person may do", () => {
 
     const petra = await call(PETRA, "list_bundles", {});
     expect(petra.structuredContent!.admin).toBe(true);
+    // Up to which level a confirmed section can reach the cloud (the editor warns).
+    expect(petra.structuredContent!.open_max_classification).toBe("internal");
   });
 });
 

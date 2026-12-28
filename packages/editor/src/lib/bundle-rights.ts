@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Adapter } from "./adapter.js";
+import { CLASSIFICATION_ORDER, type Classification } from "./classification.js";
 
 /**
  * What the signed-in person may do in a bundle (ADR 0014): `may_change`
@@ -37,6 +38,14 @@ interface Listing {
   signedIn: boolean;
   /** `admin` of list_bundles; absent from an older server: true. */
   admin: boolean;
+  /** `open_max_classification` of list_bundles; undefined: an older server. */
+  openMax?: Classification | null;
+}
+
+function openMaxOf(value: unknown): { openMax?: Classification | null } {
+  if (value === null) return { openMax: null };
+  const level = CLASSIFICATION_ORDER.find((c) => c === value);
+  return level ? { openMax: level } : {};
 }
 
 const cache = new WeakMap<Adapter, Promise<Listing | null>>();
@@ -54,6 +63,7 @@ function load(adapter: Adapter): Promise<Listing | null> {
           rows: (rows as RightsRow[]).filter((r) => typeof r.path === "string"),
           signedIn: res.structuredContent?.signed_in !== false,
           admin: res.structuredContent?.admin !== false,
+          ...openMaxOf(res.structuredContent?.open_max_classification),
         };
       } catch {
         return null;
@@ -103,6 +113,12 @@ export interface Rights {
    * for a confirmation.
    */
   ownArea?: boolean;
+  /**
+   * Up to which level a confirmed section can reach agents with a cloud
+   * model (schema/trust-spaces.md); null: no such trust space; absent: not
+   * known (yet).
+   */
+  openMax?: Classification | null;
 }
 
 export const ALLOWED: Rights = {
@@ -138,6 +154,11 @@ export function rightsOf(file: string, rows: readonly RightsRow[], signedIn = tr
   };
 }
 
+/** `rightsOf`, with what holds for the whole knowledge base. */
+function rightsIn(file: string, l: Listing): Rights {
+  return { ...rightsOf(file, l.rows, l.signedIn), ...(l.openMax !== undefined ? { openMax: l.openMax } : {}) };
+}
+
 /**
  * The rights in any file's bundle, once the list of bundles is here; null
  * before. For hints that concern two bundles, as a contradiction between
@@ -148,7 +169,7 @@ export function useRightsLookup(adapter: Adapter): ((file: string) => Rights) | 
   useEffect(() => {
     let cancelled = false;
     void load(adapter).then((l) => {
-      if (!cancelled) setLookup(() => (l ? (file: string) => rightsOf(file, l.rows, l.signedIn) : () => ALLOWED));
+      if (!cancelled) setLookup(() => (l ? (file: string) => rightsIn(file, l) : () => ALLOWED));
     });
     return () => {
       cancelled = true;
@@ -162,7 +183,7 @@ export function useBundleRights(adapter: Adapter, file: string): Rights {
   useEffect(() => {
     let cancelled = false;
     void load(adapter).then((l) => {
-      if (!cancelled) setRights(l ? rightsOf(file, l.rows, l.signedIn) : ALLOWED);
+      if (!cancelled) setRights(l ? rightsIn(file, l) : ALLOWED);
     });
     return () => {
       cancelled = true;
