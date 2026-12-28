@@ -24,7 +24,7 @@ it, there is no way from there to the inside.
 [run with Docker Compose](run-with-docker-compose.md) on the inside server.
 
 > [!CAUTION]
-> These files have no sign-in yet: every agent that reaches the entrance acts as the one person in
+> Without [sign-in](sign-in-with-two-servers.md), every agent that reaches the entrance acts as the one person in
 > `TAFLUX_AGENT_PERSON_*`. Let only known addresses through, and do not open the entrance to the internet.
 
 ## Decide: only write, or also read?
@@ -175,6 +175,7 @@ Replace the two files in `server/`. The two entrances for HTTPS notice it by the
 | Problem | Likely cause |
 | --- | --- |
 | `set it in .env` | A value from step 2 is missing. |
+| `Single-person mode needs …`, or the ID `NOT-SET` | `TAFLUX_AGENT_PERSON_*` is not complete. |
 | `taflux-cloud` says that the database «holds no trust spaces» | The index service has not filled it yet. |
 | `taflux-cloud` refuses to start because of `cloud_access` | The knowledge base does not say `read_write`, or the commit has not arrived yet. |
 | `pg_hba.conf rejects connection` | A connection without TLS, or with another role than the two of taflux. |
@@ -189,7 +190,8 @@ On 28 December 2026, between a Mac and a separate Linux machine in OrbStack on t
 - **Also reading:** the same question with `L2`, `L1` and `L0`, in a knowledge base with 185 notes. With the embedding
   model on the processor, one search took about one second. On a small server it will take longer.
 
-**Not tested yet:** agents that sign in, and a server at a provider.
+**Not tested yet:** agents that [sign in](sign-in-with-two-servers.md) at Rauthy on a server of its own, and a server
+at a provider.
 
 ## Decisions
 
@@ -201,6 +203,7 @@ On 28 December 2026, between a Mac and a separate Linux machine in OrbStack on t
 
 - [One server or several](../deployment/one-or-several-servers.md)
 - [Run taflux with Docker Compose](run-with-docker-compose.md)
+- [Sign in with two servers](sign-in-with-two-servers.md)
 - [Set up HTTPS](set-up-https.md)
 - [Services and networks](../deployment/services-and-networks.md)
 - [Update the dependencies](update-the-dependencies.md)

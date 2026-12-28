@@ -112,7 +112,8 @@ contains a small program that signs in and reads, for the demo with Rauthy.
 The demo files start Rauthy or Keycloak in the same Docker networks as taflux. If a company already has an
 identity provider, `compose.idp.yaml` alone is not enough: **`taflux-editor`, `taflux-local` and `taflux-cloud`
 have [no way out of their networks](../deployment/services-and-networks.md#why-it-is-built-this-way)**, but they
-must reach the identity provider. Which way fits depends on the company, so taflux contains no ready file for it.
+must reach the identity provider. taflux contains ready files for one case:
+[the cloud endpoint on its own server](sign-in-with-two-servers.md). For all others, the way depends on the company.
 
 The three services call the identity provider, never the other way round. They need:
 
@@ -127,7 +128,7 @@ The three services call the identity provider, never the other way round. They n
 | Docker Compose | Give the three services an additional network that has a way out, in a Compose file of your own. They can then reach **everything** the computer can reach, so limit it to the identity provider in the firewall of the computer or the network. |
 | Kubernetes | A rule for outgoing connections (`NetworkPolicy`) that allows only the identity provider. taflux contains no files for Kubernetes. |
 
-None of this has been tested. After the change, check the separation again: `taflux-cloud` must still
+The two ways in the table have not been tested. After the change, check the separation again: `taflux-cloud` must still
 [reach nothing on the inside](run-with-docker-compose.md#4-check).
 
 With an identity provider, use [HTTPS for the gateways](set-up-https.md) as soon as other computers have access.
@@ -161,5 +162,6 @@ With an identity provider, use [HTTPS for the gateways](set-up-https.md) as soon
 - [Set up taflux for development](development-setup.md)
 - [Run taflux with Docker Compose](run-with-docker-compose.md)
 - [Manage bundles](../ux/user-flows/manage-bundles.md): how a group gets a role
+- [Sign in with two servers](sign-in-with-two-servers.md)
 - [Set up HTTPS](set-up-https.md)
 - [Services and networks](../deployment/services-and-networks.md)

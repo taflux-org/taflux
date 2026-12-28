@@ -36,7 +36,7 @@ several servers in step.
 | `taflux-cloud` with its inbox repository | Needs no access to the main repository. |
 | The PostgreSQL servers | The index service and the endpoints reach them over the network. |
 | The model servers | The index service and every endpoint that searches must use the same embedding model. |
-| The identity provider | The endpoints reach it over the network. |
+| The identity provider | The endpoints reach it over the network, all at the same address. With two servers, [it gets a third one](../guides/sign-in-with-two-servers.md). |
 
 ## Connections between the two servers
 
@@ -88,10 +88,12 @@ On one server, the services exchange new notes and requests through shared folde
 - [ADR 0083](../../adr/0083-cloud-endpoint-on-a-host-of-its-own-inside-fetches-over-https.md): the cloud endpoint on a server of its own
 - [ADR 0084](../../adr/0084-hosts-set-up-with-compose-cloud-init-and-scripts.md): how the servers are set up
 - [ADR 0116](../../adr/0116-compose-files-for-the-cloud-endpoint-on-a-server-of-its-own.md): the Compose files for two servers
+- [ADR 0117](../../adr/0117-identity-provider-on-a-server-of-its-own-reached-through-a-forwarder.md): the identity provider on a server of its own
 
 ## See also
 
 - [Run the cloud endpoint on its own server](../guides/run-the-cloud-endpoint-on-its-own-server.md)
+- [Sign in with two servers](../guides/sign-in-with-two-servers.md)
 - [Storage, index and endpoints](../building-blocks/storage-index-endpoints.md)
 - [Trust space](../glossary/trust-space.md)
 - [HTTP](../interfaces/http.md): addresses and encryption

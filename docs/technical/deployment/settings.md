@@ -87,6 +87,7 @@ identity provider.
 | [Review cycle](../runtime/review-cycle.md) | `TAFLUX_REVIEW_CYCLE*` | daily at 03:00 |
 | [HTTPS](../guides/set-up-https.md) | `TAFLUX_HTTPS_*` | off; only with `compose.https.yaml` |
 | [Cloud endpoint on its own server](../guides/run-the-cloud-endpoint-on-its-own-server.md) | `TAFLUX_CLOUD_HOST`, `TAFLUX_CLOUD_ADDRESS`, `TAFLUX_CLOUD_CA_DIR` | off; only with `compose.inside-host.yaml` |
+| [Identity provider on its own server](../guides/sign-in-with-two-servers.md) | `TAFLUX_IDP_*` | off; only with `compose.inside-host-sign-in.yaml` |
 | Language of the word search | `TAFLUX_FTS_*` | German |
 | Agents with a person of their own | `TAFLUX_AGENT_PERSON_*` | the agents act for the single person; only without an identity provider |
 | [Git tidies up at night](../runtime/write-path.md#git-settings-in-the-knowledge-base) | `TAFLUX_GIT_MAINTENANCE_AT` | after commits |

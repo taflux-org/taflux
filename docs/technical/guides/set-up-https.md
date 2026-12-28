@@ -264,6 +264,7 @@ Rauthy, and an agent that signs in at Rauthy and reads. HTTP/3, long answers, th
 
 ## See also
 
+- [Sign in with two servers](sign-in-with-two-servers.md)
 - [Run taflux with Docker Compose](run-with-docker-compose.md)
 - [Connect an identity provider](connect-an-identity-provider.md)
 - [HTTP](../interfaces/http.md): addresses and encryption

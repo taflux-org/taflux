@@ -207,6 +207,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0114](0114-the-cloud-agent-learns-that-a-rule-has-an-exception-it-cannot-see.md) | The cloud agent learns that a rule has an exception or contradiction it cannot see; the index service writes a number next to the rule | Accepted |
 | [0115](0115-https-for-the-gateways-in-a-compose-file-of-its-own.md) | HTTPS for the gateways in a Compose file of its own, with the certificate from files | Accepted |
 | [0116](0116-compose-files-for-the-cloud-endpoint-on-a-server-of-its-own.md) | Compose files for the cloud endpoint on a server of its own, with two ways to use it | Accepted |
+| [0117](0117-identity-provider-on-a-server-of-its-own-reached-through-a-forwarder.md) | The identity provider has a server of its own; each taflux server reaches it through a forwarder with one fixed address | Accepted |
 
 ## Quellen zur Form
 

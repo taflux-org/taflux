@@ -81,6 +81,7 @@ license: Apache-2.0
 * [Run taflux with Docker Compose](guides/run-with-docker-compose.md) - How to set up, check, update and look after an installation with Docker Compose.
 * [Set up HTTPS](guides/set-up-https.md) - How to encrypt the connections to the gateways, open them for other computers, and switch between HTTP/2 and HTTP/3.
 * [Run the cloud endpoint on its own server](guides/run-the-cloud-endpoint-on-its-own-server.md) - How to set up the endpoint for cloud models on a second server that knows nothing of the inside, only for writing or also for reading.
+* [Sign in with two servers](guides/sign-in-with-two-servers.md) - How agents and people sign in when the cloud endpoint and the identity provider each have a server of their own.
 * [Run the models on a Mac](guides/run-the-models-on-a-mac.md) - How to download, start and check the models, so that only taflux can use them.
 * [Run the models on Linux](guides/run-the-models-on-linux.md) - How to run the models on a Linux computer, start them automatically and let the containers reach them. Not tested yet.
 * [Suggest edges with a language model](guides/suggest-edges-with-a-language-model.md) - How to give the suggester a language model, on your own computer or at a provider.

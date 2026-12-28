@@ -3,10 +3,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
+import { readSignIn } from "../src/server.js";
 
 /**
  * The cloud endpoint on a server of its own (compose.cloud-host.yaml,
- * compose.inside-host.yaml, ADR 0116). Docker is not started here. These
+ * compose.inside-host.yaml, ADR 0116), and sign-in at an identity provider on
+ * a third one (ADR 0117). Docker is not started here. These
  * checks catch what would let the other server know or reach the inside, or
  * give a service of the inside a way to the internet.
  */
@@ -43,6 +45,15 @@ const service = (f: File, name: string): Service => {
 };
 const networksOf = (s: Service) => (Array.isArray(s.networks) ? s.networks : Object.keys(s.networks ?? {}));
 const defaults = (v: string) => v.replace(/\$\{[A-Z0-9_]+:-([^{}]*)\}/g, "$1");
+/** The value Compose passes on when .env contains only `env`. */
+const resolved = (v: string, env: Record<string, string> = {}): string => {
+  const next = v.replace(/\$\{([A-Z0-9_]+)(?::([-?])([^{}]*))?\}/g, (_, name: string, op?: string, rest?: string) => {
+    if (env[name]) return env[name];
+    if (op === "?") throw new Error(`${name}: ${rest}`);
+    return rest ?? "";
+  });
+  return next === v ? v : resolved(next, env);
+};
 const paths = (toml: string) => [...toml.matchAll(/\{ path = "([^"]+)"/g)].map((m) => m[1]);
 
 describe("compose.cloud-host.yaml", () => {
@@ -192,5 +203,148 @@ describe("compose.cloud-host-search.yaml and compose.inside-host-search.yaml", (
     expect(rules).toEqual(["local all all", "hostssl taflux_cloud taflux_indexer,taflux_cloud", "host all all"]);
     expect(script).toMatch(/^host\s+all\s+all\s+all\s+reject$/m);
     expect(script).toContain("ssl_min_protocol_version=TLSv1.3");
+  });
+});
+
+describe("compose.cloud-host-sign-in.yaml and compose.inside-host-sign-in.yaml", () => {
+  const signIn = load("compose.cloud-host-sign-in.yaml");
+  const insideSignIn = load("compose.inside-host-sign-in.yaml");
+  const idp = load("compose.idp.yaml");
+  const IDP = { TAFLUX_IDP_HOST: "idp.example.com", TAFLUX_IDP_ADDRESS: "192.0.2.20" };
+  const envOf = (f: File, name: string, env: Record<string, string>) =>
+    Object.fromEntries(Object.entries(service(f, name).environment!).map(([k, v]) => [k, resolved(v, env)]));
+
+  it("the other server gets no service, no secret and no folder of the inside", () => {
+    expect(Object.keys(signIn.services).sort()).toEqual(["idp-link", "taflux-cloud"]);
+    const names = [...read("compose.cloud-host-sign-in.yaml").matchAll(/\$\{([A-Z0-9_]+)/g)].map((m) => m[1]!);
+    expect(names.length).toBeGreaterThan(5);
+    for (const n of names)
+      expect(n).not.toMatch(/^POSTGRES_|_PG_|INDEXER|BUNDLE_DIR|BACKUP|RESTIC|OIDC_CLIENT|AUTH_SECRET|RAUTHY/);
+  });
+
+  it("the endpoint signs in as compose.idp.yaml says, only at another address", () => {
+    const theirs = service(idp, "taflux-cloud").environment!;
+    const ours = service(signIn, "taflux-cloud").environment!;
+    // Where the identity provider and the endpoint are differs on purpose.
+    const address = ["TAFLUX_OIDC_DISCOVERY_URL", "TAFLUX_PUBLIC_URL"];
+    for (const [k, v] of Object.entries(theirs)) if (!address.includes(k)) expect(ours[k], k).toBe(v);
+    expect(Object.keys(ours).sort()).toEqual([...Object.keys(theirs), "NODE_EXTRA_CA_CERTS"].sort());
+  });
+
+  it("neither a person nor sign-in: the endpoint refuses to start, also one that only writes", () => {
+    const tokens = { TAFLUX_INBOX_TOKEN: "a", TAFLUX_INBOX_FETCH_TOKEN: "b" };
+    const base = envOf(cloud, "taflux-cloud", tokens);
+    expect(base.TAFLUX_PROFILE).toBe("write-only");
+    expect(() => readSignIn(base, "agent")).toThrow(/Refusing to start rather than run as nobody/);
+    // One value forgotten is as bad as all three.
+    const person = {
+      TAFLUX_AGENT_PERSON_ID: "reto",
+      TAFLUX_AGENT_PERSON_NAME: "Reto Brunner",
+      TAFLUX_AGENT_PERSON_GROUPS: "inhaber",
+    };
+    for (const left of Object.keys(person)) {
+      const env = envOf(cloud, "taflux-cloud", { ...tokens, ...person, [left]: "" });
+      expect(() => readSignIn(env, "agent"), left).toThrow(/Refusing to start|NOT-SET/);
+    }
+    const env = envOf(cloud, "taflux-cloud", { ...tokens, ...person });
+    expect(readSignIn(env, "agent")).toMatchObject({ kind: "single", person: { id: "reto", name: "Reto Brunner" } });
+  });
+
+  it("with sign-in, a person left in .env has no effect, and the address is always https", () => {
+    const values = {
+      ...IDP,
+      ...{ TAFLUX_INBOX_TOKEN: "a", TAFLUX_INBOX_FETCH_TOKEN: "b", TAFLUX_HTTPS_HOST: "cloud.example.com" },
+      ...{ TAFLUX_AGENT_PERSON_ID: "reto", TAFLUX_AGENT_PERSON_NAME: "Reto", TAFLUX_AGENT_PERSON_GROUPS: "inhaber" },
+    };
+    const env = { ...envOf(cloud, "taflux-cloud", values), ...envOf(signIn, "taflux-cloud", values) };
+    expect(readSignIn(env, "agent")).toEqual({
+      kind: "oidc-agent",
+      discoveryUrl: "https://idp.example.com:8443/auth/v1/.well-known/openid-configuration",
+      audience: "https://cloud.example.com:8850/mcp",
+      groupsClaim: "groups",
+    });
+  });
+
+  it("both servers name the same identity provider, also one that is not Rauthy", () => {
+    const company = { TAFLUX_IDP_PORT: "443", TAFLUX_IDP_ISSUER: "idp.example.com/realms/company" };
+    for (const extra of [{}, company] as Record<string, string>[]) {
+      const urls = [
+        envOf(signIn, "taflux-cloud", { ...IDP, TAFLUX_HTTPS_HOST: "x", ...extra }),
+        envOf(insideSignIn, "taflux-editor", { ...IDP, ...extra }),
+        envOf(insideSignIn, "taflux-local", { ...IDP, ...extra }),
+      ].map((e) => e.TAFLUX_OIDC_DISCOVERY_URL);
+      expect(new Set(urls).size, urls.join("\n")).toBe(1);
+      expect(urls[0]).toMatch(/^https:\/\/idp\.example\.com[:/]/);
+    }
+  });
+
+  it("idp-link is the only way to it, to one address; it opens nothing and decrypts nothing", () => {
+    for (const [file, closed] of [
+      [signIn, "dmz"],
+      [insideSignIn, "taflux"],
+    ] as const) {
+      // No other service gets another network here.
+      for (const [name, s] of Object.entries(file.services))
+        if (name !== "idp-link") expect(s?.networks).toBeUndefined();
+      const link = service(file, "idp-link");
+      expect(networksOf(link)).toEqual([closed, "idp-egress"]);
+      expect((link.networks as Record<string, { aliases: string[] }>)[closed]!.aliases).toEqual(["${TAFLUX_IDP_HOST}"]);
+      expect(link).toMatchObject({ read_only: true, cap_drop: ["ALL"], security_opt: ["no-new-privileges:true"] });
+      expect(link.ports).toBeUndefined();
+      expect(link.configs).toBeUndefined();
+      expect(link.volumes).toEqual(["./docker/haproxy/idp-link.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]);
+      expect(Object.keys(link.environment!).sort()).toEqual(["TAFLUX_IDP_ADDRESS", "TAFLUX_IDP_PORT"]);
+    }
+    const content = read("docker/haproxy/idp-link.cfg");
+    expect(content).toMatch(/^ *mode tcp$/m);
+    expect(content).not.toMatch(/\bssl\b|\bcrt\b|mode http/);
+    expect([...content.matchAll(/^ *server \S+ (\S+)/gm)].map((m) => m[1])).toEqual([
+      '"${TAFLUX_IDP_ADDRESS}:${TAFLUX_IDP_PORT}"',
+    ]);
+  });
+});
+
+describe("compose.idp-host.yaml", () => {
+  const host = load("compose.idp-host.yaml");
+  const rauthy = service(host, "rauthy");
+
+  it("stands alone: only the identity provider, and nothing of taflux", () => {
+    expect(Object.keys(host.services)).toEqual(["rauthy"]);
+    const names = [...read("compose.idp-host.yaml").matchAll(/\$\{([A-Z0-9_]+)/g)].map((m) => m[1]!);
+    for (const n of names) expect(n).toMatch(/^(TAFLUX_HTTPS_|RAUTHY_)/);
+  });
+
+  it("speaks only https, at one address, and is open to this computer only until .env says otherwise", () => {
+    const env = Object.fromEntries(
+      Object.entries(rauthy.environment!)
+        .filter(([k]) => /^(LISTEN|PUB|RP)_/.test(k))
+        .map(([k, v]) => [k, resolved(v, { TAFLUX_HTTPS_HOST: "idp.example.com" })]),
+    );
+    expect(env).toEqual({
+      LISTEN_SCHEME: "https",
+      LISTEN_PORT_HTTPS: "8443",
+      PUB_URL: "idp.example.com:8443",
+      RP_ID: "idp.example.com",
+      RP_ORIGIN: "https://idp.example.com:8443",
+    });
+    expect(rauthy.ports!.map(defaults)).toEqual(["127.0.0.1:8443:8443/tcp"]);
+  });
+
+  it("has no test settings of the demo: a passkey for the administration, no API key", () => {
+    expect(defaults(rauthy.environment!.ADMIN_FORCE_MFA!)).toBe("true");
+    expect(Object.keys(rauthy.environment!).join()).not.toMatch(/API_KEY|LOCAL_TEST/);
+    expect(rauthy).toMatchObject({ cap_drop: ["ALL"], security_opt: ["no-new-privileges:true"] });
+  });
+});
+
+describe(".env.example", () => {
+  it("names every value the inside server reads for the two other servers", () => {
+    const example = read(".env.example");
+    const text = ["inside-host", "inside-host-search", "inside-host-sign-in"]
+      .map((f) => read(`compose.${f}.yaml`))
+      .join();
+    const names = new Set([...text.matchAll(/\$\{([A-Z0-9_]+)/g)].map((m) => m[1]!));
+    expect(names.size).toBeGreaterThan(10);
+    for (const n of names) expect(example, n).toMatch(new RegExp(`^#?\\s*${n}=`, "m"));
   });
 });

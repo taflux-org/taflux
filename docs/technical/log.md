@@ -1,6 +1,7 @@
 # Change log
 
 ## 2026-12-28
+* **Update**: A new guide describes how to [sign in with two servers](guides/sign-in-with-two-servers.md), with the identity provider on a third one.
 * **Update**: The pages about services and networks, the settings and the dependencies now also describe the setup with two servers.
 * **Update**: A new guide describes how to [run the cloud endpoint on its own server](guides/run-the-cloud-endpoint-on-its-own-server.md), only for writing or also for reading.
 * **Update**: Corrected: a cloud endpoint on its own server now follows the disclosure level of its trust space. Before, it always used `L2`.

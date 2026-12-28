@@ -12,6 +12,9 @@ x-doc-code:
   - compose.cloud-host.yaml
   - compose.cloud-host-search.yaml
   - compose.inside-host.yaml
+  - compose.idp-host.yaml
+  - compose.cloud-host-sign-in.yaml
+  - compose.inside-host-sign-in.yaml
   - Dockerfile
   - docker/check-separation.sh
   - docker/rpxy/editor.toml
@@ -85,6 +88,13 @@ entrances. The last three services are only there if the endpoint also reads.
 | `gateway-database` | entrance to the database, for the index service of the inside | `dmz`, `edge` |
 | `embedding` | embedding model, on the processor | `dmz` |
 
+**[With sign-in](../guides/sign-in-with-two-servers.md)**, one more service is added on both servers. The identity
+provider has a third server.
+
+| Service | Task | Network |
+| --- | --- | --- |
+| `idp-link` | the only way to the identity provider: passes encrypted bytes on to one fixed address | `idp-egress`, and `taflux` or `dmz` |
+
 ## Why it is built this way
 
 - **No way out for the taflux services.** They need none, because taflux has no tool that opens web pages.
@@ -117,12 +127,14 @@ separation.
 - [ADR 0031](../../adr/0031-cloud-endpunkt-ohne-geschlossenen-bestand.md): the cloud endpoint has no access to the closed knowledge base
 - [ADR 0085](../../adr/0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md): a proxy of its own for the language model
 - [ADR 0116](../../adr/0116-compose-files-for-the-cloud-endpoint-on-a-server-of-its-own.md): the Compose files for two servers
+- [ADR 0117](../../adr/0117-identity-provider-on-a-server-of-its-own-reached-through-a-forwarder.md): the identity provider on a server of its own
 
 ## See also
 
 - [One server or several](one-or-several-servers.md)
 - [Run the cloud endpoint on its own server](../guides/run-the-cloud-endpoint-on-its-own-server.md)
 - [Run taflux with Docker Compose](../guides/run-with-docker-compose.md)
+- [Sign in with two servers](../guides/sign-in-with-two-servers.md)
 - [Set up HTTPS](../guides/set-up-https.md)
 - [Connect an identity provider](../guides/connect-an-identity-provider.md)
 - [Confidentiality](../crosscutting/confidentiality.md)

@@ -19,7 +19,8 @@
 #   TAFLUX_HTTPS_DIR          the folder with the certificate
 #   TAFLUX_INBOX_TOKEN        shown by the index service
 #   TAFLUX_INBOX_FETCH_TOKEN  shown by the editor backend, another one
-#   TAFLUX_AGENT_PERSON_*     the person on whose behalf the agents act
+#   TAFLUX_AGENT_PERSON_*     the person on whose behalf the agents act; not
+#                             with compose.cloud-host-sign-in.yaml
 #   TAFLUX_HTTPS_BIND_CLOUD, TAFLUX_HTTPS_BIND_INSIDE
 #                             who reaches an entrance; default 127.0.0.1
 #
@@ -46,9 +47,14 @@ services:
       TAFLUX_INBOX_DIR: /inbox
       TAFLUX_INBOX_TOKEN: ${TAFLUX_INBOX_TOKEN:?set it in .env}
       TAFLUX_INBOX_FETCH_TOKEN: ${TAFLUX_INBOX_FETCH_TOKEN:?set it in .env (another one than TAFLUX_INBOX_TOKEN)}
-      TAFLUX_SINGLE_PERSON_ID: ${TAFLUX_AGENT_PERSON_ID:?set it in .env}
-      TAFLUX_SINGLE_PERSON_NAME: ${TAFLUX_AGENT_PERSON_NAME:?set it in .env}
-      TAFLUX_SINGLE_PERSON_GROUPS: ${TAFLUX_AGENT_PERSON_GROUPS:?set it in .env}
+      # Fail-closed: with neither a person nor sign-in, the endpoint must not
+      # start. If all three were empty, one that only writes would start and
+      # let everybody write without a name. So the ID is never empty:
+      # without a value it is one that taflux refuses.
+      # compose.cloud-host-sign-in.yaml empties all three.
+      TAFLUX_SINGLE_PERSON_ID: ${TAFLUX_AGENT_PERSON_ID:-NOT-SET}
+      TAFLUX_SINGLE_PERSON_NAME: ${TAFLUX_AGENT_PERSON_NAME:-}
+      TAFLUX_SINGLE_PERSON_GROUPS: ${TAFLUX_AGENT_PERSON_GROUPS:-}
     volumes:
       - inbox:/inbox
       - state:/state
