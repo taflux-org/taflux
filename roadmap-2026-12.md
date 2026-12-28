@@ -31,6 +31,7 @@ missing before real use, in [Risks and open points](docs/technical/quality/risks
 | Personal area | [ADR 0078](docs/adr/0078-my-area-a-bundle-read-by-one-person.md) | 5 |
 | Limit the growth of file headers | [ADR 0082](docs/adr/0082-confirmation-list-keeps-only-entries-a-fixed-rule-selects.md) | 6 |
 | Cloud endpoint on a host of its own: transfers over HTTPS | [ADR 0083](docs/adr/0083-cloud-endpoint-on-a-host-of-its-own-inside-fetches-over-https.md) | 3 |
+| Compose files for the cloud endpoint on a server of its own, only for writing or also for reading. [Guide](docs/technical/guides/run-the-cloud-endpoint-on-its-own-server.md); tried out between a Mac and a virtual machine, without sign-in | [ADR 0116](docs/adr/0116-compose-files-for-the-cloud-endpoint-on-a-server-of-its-own.md) | part of 2 in this roadmap |
 | Edge suggestions by a language model | [ADR 0085](docs/adr/0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md) | 7 |
 | Encrypted log of what an agent has received: off by default, only at the local endpoint, never the query, deleted after 90 days, with a backup of its own. [How to switch it on and open it](docs/technical/guides/record-what-agents-receive.md); [tried out](docs/technical/quality/try-out-an-agent.md) with Docker Compose, not with a backup on S3 | [ADR 0113](docs/adr/0113-encrypted-log-of-the-sections-an-agent-received.md) | 1 in this roadmap |
 
@@ -54,6 +55,8 @@ The numbers are not used again.
 | B12 | In «Bundles and roles», an admin saved one bundle and opened the form of another while it was still being saved. When it was saved, the second form closed too, and what had been typed in it was lost. | Saving, renaming, deleting and creating close only the form they came from ([Manage bundles](docs/technical/ux/user-flows/manage-bundles.md)). | nobody should lose what they typed because of something else they did |
 | B13 | After a click in the text of a section and then on «Edit», the clicked line moved, in a trial by about 300 pixels. The editor kept the line in its place, but the app then moved the section to the middle of the window. | The line stays where it was, to within about 10 pixels. A click on the title or the pen still brings the section to the middle. | whoever clicks at a word wants to write there; the title and the pen name no word, so the whole section is shown |
 | B14 | After a search, an agent learns how many sections were left out. The number also included bundles the person may not read: at the cloud endpoint, and at the local endpoint in a search for confirmed sections only (`strict`). Text, title and place stayed hidden, but by asking many questions somebody could find out which topics exist there. | taflux counts only in the bundles the person may read. An endpoint that does not say which ones they are gets no number ([Disclosure level](docs/technical/glossary/disclosure-level.md)). | [ADR 0009](docs/adr/0009-suche-nur-in-lesbaren-bundles.md), point 8, had decided it so; the code did not do it |
+| B15 | A cloud endpoint without the folder of the knowledge base did not start as soon as it was also allowed to read. No test had started it as a finished program. | It starts, and a test starts the built program. | found while trying out two servers |
+| B16 | The same endpoint ignored `disclosure` and always used `L2`. With `L0`, an agent would still have learned how many sections were left out, and why. Because of B15, this never happened in practice. | The endpoint reads the level from its database for every answer. If it cannot, it says nothing (`L0`). A lowered level also holds in a running session ([Disclosure level](docs/technical/glossary/disclosure-level.md)). | [ADR 0116](docs/adr/0116-compose-files-for-the-cloud-endpoint-on-a-server-of-its-own.md), point 8 |
 
 ### Gaps closed
 
@@ -82,7 +85,7 @@ Step 1, the encrypted log, is [built](#built). The other numbers stay as they ar
 
 | # | Step | Why at this position |
 | --- | --- | --- |
-| 2 | Make the cloud endpoint ready: hosts of its own | The honest answers and HTTPS for the gateways are built. The transfers are built too, but nobody has run them on two hosts yet. |
+| 2 | Make the cloud endpoint ready: hosts of its own | The honest answers, HTTPS and the Compose files for two servers are built and tried out. Missing: agents that sign in, and a real server at a provider. |
 | 3 | Protection zones: joint queries over separate knowledge bases | Decided in large part. It reuses the HTTPS transfers of ADR 0083. Medium. |
 | 4 | Only when needed | These gaps harm nobody today. Each one has an occasion that makes it due. |
 
@@ -94,13 +97,15 @@ The letters and numbers in brackets, for example (B3), refer to the tables in
 1. **Honest answers** are [built](#built): the right reason for a left-out section (B1), and the hint that a rule has a
    hidden exception (S1).
 2. **HTTPS** as a ready configuration is [built](#gaps-closed) (S4).
-3. **Hosts of its own**, see below. Try it out on two servers.
+3. **Compose files for two servers** are [built](#built) and tried out.
+4. **Agents that sign in** at the other server. Until then, everybody who reaches it acts as one fixed person.
+5. **A server at Infomaniak**, with cloud-init, Docker without root and a firewall, see below.
 
 When the endpoint may search, look again at whether it should record what agents receive
 ([ADR 0113](docs/adr/0113-encrypted-log-of-the-sections-an-agent-received.md), point 1).
 
 The hosts are decided in [ADR 0084](docs/adr/0084-hosts-set-up-with-compose-cloud-init-and-scripts.md): one hardened Compose file
-per host, cloud-init files and scripts. These files are not in this repository, and the setup has not been tested.
+per host, cloud-init files and scripts. The Compose files exist; the cloud-init files and scripts do not yet.
 Described in [One server or several](docs/technical/deployment/one-or-several-servers.md).
 
 ### 3. Protection zones: separate knowledge bases, joint queries
@@ -174,7 +179,7 @@ What these gaps mean for someone who runs taflux today is in
 | What | Step |
 | --- | --- |
 | HTTPS from another computer, and on Linux ([guide](docs/technical/guides/set-up-https.md)) | [2](#2-make-the-cloud-endpoint-ready) |
-| Two servers | [2](#2-make-the-cloud-endpoint-ready) |
+| The cloud endpoint on a real server at a provider, and agents that sign in there | [2](#2-make-the-cloud-endpoint-ready) |
 | The models on Linux ([guide](docs/technical/guides/run-the-models-on-linux.md), `compose.linux.yaml`) | when taflux moves to the private cloud |
 | Restoring from S3, and the backup of the encrypted log there; from a folder, restoring was practiced once | [4](#4-only-when-needed): before real use with a backup on S3 |
 | Many people at the same time, many connections to PostgreSQL | [4](#4-only-when-needed): before a larger team |

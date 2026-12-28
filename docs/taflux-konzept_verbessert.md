@@ -2217,6 +2217,8 @@ Die Indizes stehen damit zueinander in Teilmengenbeziehung. Das kostet Speicher 
 
 Der Schutz ist damit eine **Abwesenheit**, keine prüfende Regel. Ein Cloud-Loop kann beliebig viele Retrieval-Calls absetzen und findet nie, was nicht da ist. Es gibt keinen «nach der Entscheidung»-Zeitpunkt mehr, an dem etwas durchrutschen könnte.
 
+Der offenere Endpunkt kann auf einem eigenen Server laufen, der nichts vom Inneren weiss: keine Adresse, kein Passwort, keinen Ordner der Wissensbasis. Jede Verbindung öffnet der innere Server. Wer dort einbricht, findet nur, was dieser Raum ohnehin enthalten darf ([ADR 0116](adr/0116-compose-files-for-the-cloud-endpoint-on-a-server-of-its-own.md)).
+
 **Warum getrennte Indizes statt einer Zugriffsprüfung.** Ein einzelner Index mit der Regel «liefere `secret` nur an berechtigte Aufrufer» wäre schwächer, weil er voraussetzt, dass der Server *fälschungssicher weiss*, wer fragt — ein Feld im Request, das man setzen kann, genügt nicht. Getrennte Indizes als getrennte Endpunkte mit getrennten Rechten eliminieren die Frage: Der offenere Endpunkt *kann* Geschütztes nicht ausliefern, weil er es nicht hat, egal was der Aufrufer behauptet.
 
 ### Zwei Ebenen: harte Grenze plus proaktive Führung
@@ -2318,7 +2320,7 @@ Drei Eigenschaften folgen daraus, und sie entkräften den Einwand gegen zwei Cod
 - Eine **CI-Zusicherung** prüft maschinell: *Die Menge der schreibenden Werkzeuge unter dem lesenden Profil ist leer.* Eine Zeile, kein Review-Ritual.
 - Ein Audit-Pfad statt zwei; die Profilkennung steht am Ereignis.
 
-**Und die Offenlegungsregel wird nicht konfiguriert, sondern aus dem Vertrauensraum abgeleitet.** «Cloud-Raum plus Offenlegung von Vertraulichkeits-Auslassungen» ist damit kein Zustand, den man falsch einstellen kann — er ist nicht darstellbar. Dasselbe Muster wie beim Index: Der Schutz beruht darauf, dass etwas nicht existiert, nicht darauf, dass jemand es richtig einstellt.
+**Und die Offenlegungsregel wird nicht konfiguriert, sondern aus dem Vertrauensraum abgeleitet.** Je Endpunkt oder Bundle lässt sie sich nicht einstellen, nur je Vertrauensraum, an einem einzigen Ort: `schema/trust-spaces.md`. Dasselbe Muster wie beim Index: Der Schutz beruht darauf, dass etwas nicht existiert, nicht darauf, dass jemand es richtig einstellt.
 
 Ein Nebengewinn, der die Naht bestätigt: Ein rein lesendes Profil ist genau das, was ein Kunde für eine weniger vertrauenswürdige Umgebung ohnehin braucht — zwei unabhängige Rechtfertigungen für dieselbe Konstruktion.
 
@@ -3067,7 +3069,7 @@ Die Aufwände sind Planungsgrössen, keine Zusagen. Die realistische Bandbreite 
 
 **Im Einrichtungsgespräch zu klären, nicht im Code:**
 
-- **Die Offenlegungsstufe je Vertrauensraum.** Ob eine Vertraulichkeits-Auslassung im Cloud-Raum dem Modell als L1 gemeldet wird, sofort im Sitzungszähler erscheint oder ganz unterbleibt, ist eine Abwägung zwischen einem Bit beim Modellanbieter und einer unbemerkten Wissenslücke beim Nutzer. Für Berufsgeheimnisträger ist der Sitzungszähler der richtige Vorgabewert, weil dort schon die Existenz eines Mandats geschützt sein kann; für ein gewöhnliches KMU der Sofort-Hinweis. Vorgabe ist fail-closed.
+- **Die Offenlegungsstufe je Vertrauensraum.** Ob eine Vertraulichkeits-Auslassung im Cloud-Raum dem Modell als L1 gemeldet wird, sofort im Sitzungszähler erscheint oder ganz unterbleibt, ist eine Abwägung zwischen einem Bit beim Modellanbieter und einer unbemerkten Wissenslücke beim Nutzer. Für Berufsgeheimnisträger ist der Sitzungszähler der richtige Vorgabewert, weil dort schon die Existenz eines Mandats geschützt sein kann; für ein gewöhnliches KMU der Sofort-Hinweis. Vorgabe ist L2; ein unlesbarer Wert gilt als L0.
 - **Der Bundle-Schnitt des Kunden.** Ein Bundle pro Vertraulichkeitskreis, nicht eines pro Firma — davon hängt ab, ob die Berechtigungsgrenze hält. Dabei ist das breitest sichtbare Bundle der gefährlichste Ort, und die Versuchung, «das geht ja alle an» grosszügig auszulegen, ist der wahrscheinlichste Weg, wie dieses Modell im Betrieb aufweicht.
 - **Dass eine Fehlablage nicht rückwirkend heilbar ist.** Die Zuordnung beim Anlegen ist die Entscheidung, die zählt; ein späterer Umzug wirkt nach vorn.
 - **Dass das Prüfintervall die Cloud-Verfügbarkeit drosselt** — wer prüft, arbeitet mit dem starken Modell auf breiter Basis; wer nicht prüft, arbeitet zunehmend lokal.

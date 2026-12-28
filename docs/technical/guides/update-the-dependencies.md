@@ -28,7 +28,7 @@ arrive by themselves.** Look for them once a month, and before a release.
 
 | What | Where the version is | How to notice a newer one |
 | --- | --- | --- |
-| Images of other projects: Node.js, PostgreSQL, rpxy, static-web-server, Rauthy, Keycloak | `Dockerfile`, `docker/*/Dockerfile`, `compose*.yaml`, each with a checksum | `bash scripts/images.sh` |
+| Images of other projects: Node.js, PostgreSQL, rpxy, HAProxy, llama.cpp, static-web-server, Rauthy, Keycloak | `Dockerfile`, `docker/*/Dockerfile`, `compose*.yaml`, each with a checksum | `bash scripts/images.sh` |
 | npm packages | `package.json` of each package; exactly in `pnpm-lock.yaml` | `pnpm outdated -r` and `pnpm audit` |
 | pnpm | `packageManager` in `package.json` | releases of pnpm |
 | Extensions of PostgreSQL: `pgvector`, `pg_search` | `PGVECTOR_VERSION`, `PG_SEARCH_VERSION` and `PGRX_VERSION` in `docker/postgres/Dockerfile` | releases of the two projects |
@@ -52,7 +52,7 @@ The [model servers](run-the-models-on-a-mac.md) run outside Docker and have a ve
 | Answer | Meaning |
 | --- | --- |
 | `ok` | nothing newer |
-| `newer` with a new line | A later version, or the same one built again with updates. For Node.js and PostgreSQL, it stays within the major version. Read the release notes, then put this line in the place of the old one. |
+| `newer` with a new line | A later version, or the same one built again with updates. For Node.js and PostgreSQL, it stays within the major version, for HAProxy within 3.4. Read the release notes, then put this line in the place of the old one. |
 | `?` | The registry or GitHub did not answer. Try again later. |
 
 The checksum of another version you have chosen:
@@ -80,6 +80,8 @@ Some images need more:
 | PostgreSQL, a new major version | It cannot open the old data folder, and `pg_search` must support it. The search index is built again. This is a decision of its own. |
 | Node.js, a new major version | Also change `engines` in `package.json`, `.nvmrc` and `ci.yml`. |
 | Rauthy | Some versions change the format of the database, and there is no way back without a backup. From 0.37 to 0.38 this is the case. |
+| HAProxy, a new line | 3.4 gets updates for years. A newer line is a decision of its own; then also change the line in `scripts/images.sh`. |
+| llama.cpp | It appears several times a day, but not every version has an image. An update is only needed for a security problem or a new model. This image runs only on the [server of the cloud endpoint](run-the-cloud-endpoint-on-its-own-server.md); the [other model servers](#model-servers) are updated separately. |
 | Keycloak | The file with the realm is only read at the first start. Test it with an empty volume. |
 
 ### Save the accounts in Rauthy
@@ -137,6 +139,7 @@ A new version of the program needs no other change. A new **embedding model** do
 ## See also
 
 - [Run taflux with Docker Compose](run-with-docker-compose.md)
+- [Run the cloud endpoint on its own server](run-the-cloud-endpoint-on-its-own-server.md)
 - [Run the tests](run-tests.md)
 - [Change the code](change-the-code.md)
 - [Risks and open points](../quality/risks.md)

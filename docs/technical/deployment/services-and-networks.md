@@ -9,6 +9,9 @@ x-doc-code:
   - compose.yaml
   - compose.llm-external.yaml
   - compose.https.yaml
+  - compose.cloud-host.yaml
+  - compose.cloud-host-search.yaml
+  - compose.inside-host.yaml
   - Dockerfile
   - docker/check-separation.sh
   - docker/rpxy/editor.toml
@@ -59,6 +62,29 @@ Three services are in both internal networks:
 
 With `compose.llm-external.yaml`, there is also `llm-egress`. It passes on one path to one provider.
 
+## With the cloud endpoint on its own server
+
+[The Compose files for two servers](../guides/run-the-cloud-endpoint-on-its-own-server.md) take `taflux-cloud`,
+`gateway-cloud` and `postgres-cloud` away from the inside server.
+
+**On the inside**, one service is added. The index service is then only in `taflux`.
+
+| Service | Task | Network |
+| --- | --- | --- |
+| `cloud-link` | the only way to the other server: passes encrypted bytes on to one fixed address | `taflux`, `cloud-egress` |
+
+**On the other server**, there are two networks of its own: `dmz` without a way to the internet, and `edge` for the
+entrances. The last three services are only there if the endpoint also reads.
+
+| Service | Task | Network |
+| --- | --- | --- |
+| `taflux-cloud` | endpoint for cloud models | `dmz` |
+| `gateway-agents` | entrance for the agents | `dmz`, `edge` |
+| `gateway-inside` | entrance for the inside server only | `dmz`, `edge` |
+| `postgres-cloud` | database `taflux_cloud` | `dmz` |
+| `gateway-database` | entrance to the database, for the index service of the inside | `dmz`, `edge` |
+| `embedding` | embedding model, on the processor | `dmz` |
+
 ## Why it is built this way
 
 - **No way out for the taflux services.** They need none, because taflux has no tool that opens web pages.
@@ -90,10 +116,12 @@ separation.
 - [ADR 0002](../../adr/0002-eingang-rpxy.md): rpxy as the gateway
 - [ADR 0031](../../adr/0031-cloud-endpunkt-ohne-geschlossenen-bestand.md): the cloud endpoint has no access to the closed knowledge base
 - [ADR 0085](../../adr/0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md): a proxy of its own for the language model
+- [ADR 0116](../../adr/0116-compose-files-for-the-cloud-endpoint-on-a-server-of-its-own.md): the Compose files for two servers
 
 ## See also
 
 - [One server or several](one-or-several-servers.md)
+- [Run the cloud endpoint on its own server](../guides/run-the-cloud-endpoint-on-its-own-server.md)
 - [Run taflux with Docker Compose](../guides/run-with-docker-compose.md)
 - [Set up HTTPS](../guides/set-up-https.md)
 - [Connect an identity provider](../guides/connect-an-identity-provider.md)

@@ -202,4 +202,6 @@ On 28 December 2026, between a Mac and a separate Linux machine in OrbStack on t
 - [One server or several](../deployment/one-or-several-servers.md)
 - [Run taflux with Docker Compose](run-with-docker-compose.md)
 - [Set up HTTPS](set-up-https.md)
+- [Services and networks](../deployment/services-and-networks.md)
+- [Update the dependencies](update-the-dependencies.md)
 - [Disclosure level](../glossary/disclosure-level.md)
