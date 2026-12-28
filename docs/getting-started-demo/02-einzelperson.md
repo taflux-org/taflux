@@ -23,10 +23,9 @@ Was die Vorführung zeigt:
 Beispiel-Person: **Reto Brunner**, Kennung `reto`, Gruppe `inhaber`,
 Firma «Beratung Brunner» (erfunden).
 
-> **Noch nie gelaufen**: der ganze Ablauf mit Docker.
-> Der Ablauf ohne Docker (gleiche Wissensbasis, gleiche Werkzeuge, Server
-> von Hand) ist durchgelaufen. Wo es hakt: bitte die
-> Meldung notieren, dann wird die Anleitung berichtigt.
+> **Stand:** Der Aufbau läuft mit Docker auf einem Mac. Noch nicht
+> ausprobiert ist das Backup nach S3. Wo es hakt: bitte die Meldung
+> notieren, dann wird die Anleitung berichtigt.
 
 ## Schritt 0
 
@@ -403,8 +402,11 @@ in jedem neuen Terminal neu setzen, Abschnitt 3).
 
 - **Ein eigener Rechner oder ein kleiner Server**, der läuft, auch wenn
   der Laptop zu ist. Die Ports bleiben an `127.0.0.1`; von aussen nur über
-  einen sicheren Tunnel (zum Beispiel Tailscale) oder mit https davor.
-  https ist noch nicht eingebaut.
+  einen sicheren Tunnel (zum Beispiel Tailscale) oder mit HTTPS:
+  [Set up HTTPS](../technical/guides/set-up-https.md) (Englisch).
+  **Achtung:** HTTPS verschlüsselt nur, es fragt nicht, wer jemand ist. In
+  diesem Aufbau ohne Anmeldung handelt jeder, der den Editor erreicht, als
+  Reto.
 - **Die Wissensbasis nicht im Projektordner**, sondern zum Beispiel unter
   `/Users/reto/taflux/wissen` (`TAFLUX_BUNDLE_DIR`). Der Projektordner ist
   Code; er wird aktualisiert und manchmal neu geholt.

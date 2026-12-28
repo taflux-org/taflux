@@ -17,11 +17,9 @@ die acht Demo-Gruppen und legt die zwei Gruppen der Mini-Firma an. Genau
 so sieht es aus, wenn eine Firma ihre Personen und Gruppen selbst
 pflegt.
 
-> **Noch nie gelaufen**: Rauthy im Compose
-> (`compose.rauthy.yaml`), die Anmeldung des Editors daran, die Namen der
-> Knöpfe in der Verwaltung von Rauthy. Besonders unsicher: ob der
-> Editor-Container Rauthy unter `rauthy.localhost` erreicht. Wo es hakt:
-> die Meldung notieren (`tc logs taflux-editor`, `tc logs rauthy`).
+> **Stand:** Rauthy mit Docker Compose und die Anmeldung daran laufen auf
+> einem Mac. Noch nicht ausprobiert ist das Backup nach S3. Wo es hakt: die
+> Meldung notieren (`tc logs taflux-editor`, `tc logs rauthy`).
 
 ## Schritt 0
 
@@ -387,8 +385,11 @@ rm -rf daten/mini .env.mini
 - **Zweiter Faktor für die Verwaltung.** `compose.rauthy.yaml` schaltet
   ihn aus (`ADMIN_FORCE_MFA: "false"`), damit die Vorführung ohne Passkey
   geht. Im Betrieb diese Zeile entfernen.
-- **https.** Kommt später. Bis dahin nur auf dem Rechner selbst
-  (`127.0.0.1`), nicht im Firmennetz.
+- **HTTPS einschalten,** sobald andere Rechner zugreifen:
+  [Set up HTTPS](../technical/guides/set-up-https.md#with-rauthy)
+  (Englisch). Ohne HTTPS nur auf dem Rechner selbst (`127.0.0.1`), nicht im
+  Firmennetz. Auf einem Mac ausprobiert, von einem anderen Rechner aus noch
+  nicht.
 - **Ein Rechner, der immer läuft**, kein Laptop. Rauthy, taflux und die
   Sicherung auf demselben Gerät; S3 als Kopie ausser Haus.
 - **Rauthy regelmässig sichern**, zum Beispiel jede Nacht mit dem Befehl

@@ -40,14 +40,12 @@ eigenen Compose-Projektnamen (`-p`) und ihren eigenen Ordner unter
 wechseln. Gleichzeitig laufen können sie nicht: Alle brauchen die Ports
 8848 bis 8850.
 
-**Stand.** Die Anleitungen und die Compose-Dateien
-`compose.idp.yaml`, `compose.rauthy.yaml`, `compose.keycloak.yaml` und
-`compose.portal.yaml` sind geschrieben, aber noch nie mit Docker
-gestartet worden (Docker läuft in der Umgebung nicht, in der sie
-entstanden sind). Ohne Docker durchgelaufen sind: Anleitung 01 bis auf
-S3, und die Abläufe von 02 und 04 mit Servern von Hand (gleiche
-Wissensbasis, gleiche Werkzeuge). Was ein Test ohne Docker an den
-Compose-Dateien prüfen kann, prüft
+**Stand.** Mit Docker auf einem Mac laufen die Einzelperson (02) und die
+Mini-Firma mit Rauthy (03). Noch nie mit Docker gestartet sind Keycloak
+und das Kundenportal (04, `compose.keycloak.yaml`, `compose.portal.yaml`).
+Der Ablauf von 04 ist mit Servern von Hand durchgelaufen, Anleitung 01 bis
+auf S3. Das Backup nach S3 ist in keinem Aufbau ausprobiert. Was ein Test
+ohne Docker an den Compose-Dateien prüfen kann, prüft
 `packages/mcp-server/test/compose-idp.test.ts`. Abschnitte, die besonders
 unsicher sind, tragen den Hinweis **Noch nie gelaufen**.
 
@@ -60,7 +58,10 @@ unsicher sind, tragen den Hinweis **Noch nie gelaufen**.
 | `mcp-aufruf.mjs` | ruft ein Werkzeug eines Endpunkts auf, wie ein Agent — 02, 04 |
 | `portal-notiz.mjs` | liefert eine Notiz ab wie ein Kundenportal (Quarantäne) — 04 |
 
-**https kommt später.** Alle Adressen sind `http://localhost…` oder
-`http://….localhost…`. Chrome behandelt beide als sicher. Andere Browser
+**HTTP und HTTPS.** Alle Adressen in den Anleitungen sind
+`http://localhost…` oder `http://….localhost…`. Das genügt auf einem
+einzigen Rechner; für andere Rechner:
+[Set up HTTPS](../technical/guides/set-up-https.md) (Englisch). Chrome
+behandelt beide Adressen als sicher. Andere Browser
 (Safari, Firefox) lösen Namen wie `rauthy.localhost` zum Teil nicht auf:
 Für die Anleitungen 03 und 04 **Chrome** nehmen.
