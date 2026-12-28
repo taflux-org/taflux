@@ -7,7 +7,7 @@ sich anmeldet, wie man die Stelle findet, was man klickt, was man sieht,
 und welcher Test dasselbe auf dem Server prüft.
 
 **Wie weit geprüft:** Was der Server bei jedem Schritt antwortet, prüfen
-die Tests in `packages/mcp-server/test/demo/gross.demo.ts` (sie laufen
+die Tests in `packages/mcp-server/test/demo/large.demo.ts` (sie laufen
 mit `pnpm --filter @taflux/mcp-server test:demo`). Die Abschnitte 1–10
 sind im Editor durchgespielt; bei jedem steht, wann. Wo du
 nicht weiterkommst: Schritt und was du siehst notieren.
@@ -51,14 +51,14 @@ Ordnung.
 Personen und ihre Gruppen an oder passt sie an (Passwort aller Personen:
 `Test-1234!!!!!`). Nach einer Änderung der Gruppen, wie
 (Thomas Wyss neu auch im Team Rietli), muss es nochmals laufen. Der Bau
-der Demo dauert einige Minuten und überschreibt `demo-gross/`.
+der Demo dauert einige Minuten und überschreibt `demo-large/`.
 
 ```bash
 mkdir -p $HOME/.taflux-state-rauthy
 EDITOR_SECRET=$(NODE_TLS_REJECT_UNAUTHORIZED=0 node docker/auth/rauthy/fill-demo.mjs \
   --ids $HOME/.taflux-state-rauthy/demo-ids.yaml | awk '/^taflux-editor: /{print $2}')
 echo "Laenge Geheimnis: ${#EDITOR_SECRET}"
-node packages/mcp-server/dist/bin/taflux.js demo init demo-gross --force \
+node packages/mcp-server/dist/bin/taflux.js demo init demo-large --force \
   --ids $HOME/.taflux-state-rauthy/demo-ids.yaml
 ```
 
@@ -71,7 +71,7 @@ ist):
 ```bash
 NODE_TLS_REJECT_UNAUTHORIZED=0 \
 TAFLUX_TRANSPORT=http TAFLUX_HTTP_PORT=8858 TAFLUX_ACTOR=human \
-TAFLUX_BUNDLE_ROOT=$PWD/demo-gross \
+TAFLUX_BUNDLE_ROOT=$PWD/demo-large \
 TAFLUX_GIT_AUTHOR_NAME="taflux editor" TAFLUX_GIT_AUTHOR_EMAIL="editor@taflux.invalid" \
 TAFLUX_PG_URL=postgres://postgres:test@127.0.0.1:55432/taflux_demo \
 TAFLUX_INDEXER=inprocess TAFLUX_EMBEDDER=hashing \
@@ -328,7 +328,7 @@ laufen getrennt (`pnpm --filter @taflux/mcp-server test:search-quality`).
 Szenarien 5 (Agent), 7 (Petra Schmid und die Offerten), 17 (Vertraulich
 bleibt im Haus) und 18 (was hat der Agent bekommen): siehe
 [`entwurf/demo-ausbau.md`](../graveyard/entwurf/demo-ausbau.md#tfx-32cb2c1) und die
-Tests «5 – …» und «7 – …» in `gross.demo.ts`.
+Tests «5 – …» und «7 – …» in `large.demo.ts`.
 
 **Die Liste «Widersprüche»** (für die Administration): Als Petra Schmid,
 „Einstellungen“ › „Bundles“, dort der Knopf „?“ neben „Zurücksetzen“

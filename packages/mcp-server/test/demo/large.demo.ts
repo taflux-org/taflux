@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { GROSS_PEOPLE, grossScenario } from "../../src/demo/fixture-gross.js";
+import { LARGE_PEOPLE, largeScenario } from "../../src/demo/fixture-large.js";
 import { type DemoResult, generateDemo } from "../../src/demo/generate.js";
 import { buildServer } from "../../src/server.js";
 import { seenNow } from "../helpers.js";
@@ -20,17 +20,17 @@ import { seenNow } from "../helpers.js";
  * demo is shown in; without identifiers the demo keeps the names of the
  * list, which the small demo's tests cover.
  */
-const IDS = Object.fromEntries(Object.keys(GROSS_PEOPLE).map((p) => [p, `idp-${p.replace(".", "-")}`]));
+const IDS = Object.fromEntries(Object.keys(LARGE_PEOPLE).map((p) => [p, `idp-${p.replace(".", "-")}`]));
 
 let dir: string;
 let root: string;
 let built: DemoResult;
 
 beforeAll(async () => {
-  dir = await mkdtemp(join(tmpdir(), "taflux-gross-"));
+  dir = await mkdtemp(join(tmpdir(), "taflux-large-"));
   root = join(dir, "repo");
   const t0 = Date.now();
-  built = await generateDemo(root, { ...grossScenario(), personIds: IDS });
+  built = await generateDemo(root, { ...largeScenario(), personIds: IDS });
   // The scenarios below commit through the server, outside the isolated
   // environment of the generator (generate.ts, isolatedGitEnv): after 1644
   // commits git would start `gc --auto` in the background there, and the
@@ -62,7 +62,7 @@ async function callAs(
   args: Record<string, unknown>,
   asId: string = IDS[person]!,
 ): Promise<Result> {
-  const p = GROSS_PEOPLE[person]!;
+  const p = LARGE_PEOPLE[person]!;
   const server = buildServer({
     bundleRoot: root,
     author: { name: "t", email: "t@taflux.test" },
@@ -70,7 +70,7 @@ async function callAs(
     currentPerson: () => ({ id: asId, name: p.name, groups: p.groups }),
   });
   const [a, b] = InMemoryTransport.createLinkedPair();
-  const client = new Client({ name: "gross-test", version: "0" });
+  const client = new Client({ name: "large-test", version: "0" });
   await Promise.all([server.connect(b), client.connect(a)]);
   try {
     return (await client.callTool({ name, arguments: args })) as unknown as Result;
@@ -101,7 +101,7 @@ async function filesFound(person: string, query: string): Promise<string[]> {
 describe("the large demo", () => {
   it("two builds give the same history, commit for commit", async () => {
     const again = join(dir, "again");
-    await generateDemo(again, { ...grossScenario(), personIds: IDS });
+    await generateDemo(again, { ...largeScenario(), personIds: IDS });
     expect(head(again)).toBe(head(root));
     // A second build of the whole demo: several minutes (ADR 0042, Consequences).
   }, 1_200_000);

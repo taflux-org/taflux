@@ -8,8 +8,8 @@ dist/
 /demo/
 # `pnpm demo:ingenieurbuero` builds the second demo here.
 /demo-ingenieurbuero/
-# `taflux demo init demo-gross --size gross` (docs/graveyard/entwurf/demo-ausbau.md).
-/demo-gross/
+# `taflux demo init demo-large --size large` (docs/graveyard/entwurf/demo-ausbau.md).
+/demo-large/
 # Compose: Geheimnisse und lokale Sicherungen bleiben draussen.
 /backups/
 # Die Wissensbasis ist ein eigenes Git-Repository (compose: ./bundle).

@@ -41,7 +41,7 @@ Erwartet: «Container taflux-pg-test Healthy».
 ```bash
 cd /Volumes/priv/taflux
 mkdir -p daten/entwicklung
-node packages/mcp-server/dist/bin/taflux.js demo init daten/entwicklung/bundle --force --size klein
+node packages/mcp-server/dist/bin/taflux.js demo init daten/entwicklung/bundle --force --size small
 git -C daten/entwicklung/bundle log --oneline | head -3
 ```
 

@@ -5,8 +5,9 @@ import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { isKnowledgePath } from "../bundle-registry.js";
 import { ExcludeBundlesError, excludeBundles } from "../demo/exclude.js";
-import { DEFAULT_SINGLE_PERSON, grossScenario, type SinglePerson } from "../demo/fixture-gross.js";
 import { KGI_SCENARIO } from "../demo/fixture-ingenieurbuero.js";
+import { DEFAULT_SINGLE_PERSON, largeScenario, type SinglePerson } from "../demo/fixture-large.js";
+import { mediumScenario } from "../demo/fixture-medium.js";
 import { generateDemo, removeDemo } from "../demo/generate.js";
 import { readPersonIds } from "../demo/person-ids.js";
 import type { Scenario } from "../demo/scenario.js";
@@ -27,10 +28,12 @@ const run = promisify(execFile);
  * persons (src/demo/person-ids.ts), as written by
  * `docker/auth/rauthy/fill-demo.mjs --ids <file>`.
  *
- * `--size klein|gross`: the small demo (about 40 short notes, what the tests
- * build) or the large one (docs/graveyard/entwurf/demo-ausbau.md), the default
+ * `--size small|medium|large`: the small demo (about 40 short notes, what the
+ * tests build), the medium one (four bundles, about 100 notes; for trying out
+ * a new installation, demo/fixture-medium.ts) or the large one
+ * (docs/graveyard/entwurf/demo-ausbau.md), the default
  * (docs/graveyard/entwurf/demo-ausbau.md#tfx-2e9b7f0, point 3). Tests ask for
- * `klein` by name.
+ * `small` by name.
  *
  * `--exclude-bundles <path>,…`: leave these bundles out (demo/exclude.ts),
  * e.g. `fachwissen`. Stops with the steps that would still need them.
@@ -54,7 +57,7 @@ export async function main(argv: string[]): Promise<number> {
   const [sub, ...rest] = argv;
   if (sub !== "init") {
     process.stderr.write(
-      `usage: taflux demo init [<dir>] [--force] [--size klein|gross] [--ids <file>] [--scenario ingenieurbuero]\n` +
+      `usage: taflux demo init [<dir>] [--force] [--size small|medium|large] [--ids <file>] [--scenario ingenieurbuero]\n` +
         `                        [--exclude-bundles <path>,...]\n` +
         `                        [--single-person-mode [--person <id>] [--person-name <name>] [--group <group>]]\n` +
         `       taflux demo init --from <git-url> [<dir>]\n`,
@@ -67,7 +70,7 @@ export async function main(argv: string[]): Promise<number> {
   let treeOnly = false;
   let quiet = false;
   let scenario: Scenario = KGI_SCENARIO;
-  let size: "klein" | "gross" = "gross";
+  let size: "small" | "medium" | "large" = "large";
   let idsFile: string | undefined;
   let exclude: string[] = [];
   let singleMode = false;
@@ -94,8 +97,8 @@ export async function main(argv: string[]): Promise<number> {
       }
     } else if (a === "--size") {
       const v = rest[++i] ?? "";
-      if (v !== "klein" && v !== "gross") {
-        process.stderr.write(`unknown size "${v}"; known: klein, gross\n`);
+      if (v !== "small" && v !== "medium" && v !== "large") {
+        process.stderr.write(`unknown size "${v}"; known: small, medium, large\n`);
         return 2;
       }
       size = v;
@@ -130,8 +133,8 @@ export async function main(argv: string[]): Promise<number> {
     process.stderr.write(`${personFlags.join(", ")} only with --single-person-mode\n`);
     return 2;
   }
-  if (singleMode && size !== "gross") {
-    process.stderr.write("--single-person-mode builds the large demo only (--size gross)\n");
+  if (singleMode && size !== "large") {
+    process.stderr.write("--single-person-mode builds the large demo only (--size large)\n");
     return 2;
   }
   if (singleMode && idsFile !== undefined) {
@@ -150,10 +153,11 @@ export async function main(argv: string[]): Promise<number> {
       return 2;
     }
   }
-  // One scenario, two sizes; `--scenario` names the scenario, `--size` the size.
-  if (size === "gross") {
-    scenario = grossScenario(undefined, undefined, singleMode ? { singlePerson: single } : {});
+  // One scenario, three sizes; `--scenario` names the scenario, `--size` the size.
+  if (size === "large") {
+    scenario = largeScenario(undefined, undefined, singleMode ? { singlePerson: single } : {});
   }
+  if (size === "medium") scenario = mediumScenario();
   if (exclude.length) {
     try {
       scenario = excludeBundles(scenario, exclude);

@@ -13,7 +13,7 @@ import { TEST_TEMPLATE_DB, testPgUrl, testPgUrlFor } from "@taflux/retrieval/tes
 import pg from "pg";
 import { afterAll, beforeAll, describe, it } from "vitest";
 import { loadBundleMap } from "../../src/bundle-registry.js";
-import { grossScenario } from "../../src/demo/fixture-gross.js";
+import { largeScenario } from "../../src/demo/fixture-large.js";
 import { generateDemo } from "../../src/demo/generate.js";
 import { BundleFileSystem } from "../../src/fs-adapter.js";
 import { SystemGit } from "../../src/git-adapter.js";
@@ -432,7 +432,7 @@ beforeAll(async () => {
   dir = await mkdtemp(join(TMP, "taflux-quality-"));
   root = join(dir, "repo");
   let t0 = Date.now();
-  await generateDemo(root, grossScenario());
+  await generateDemo(root, largeScenario());
   console.log(`Demo gebaut in ${((Date.now() - t0) / 1000).toFixed(0)} s: ${root}`);
 
   const url = await prepareDatabase(process.env.TAFLUX_QUALITY_FRESH === "1");

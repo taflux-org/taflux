@@ -5,9 +5,9 @@
  * and far more text per note.
  *
  * The text is not here: one Markdown file per note under
- * `packages/mcp-server/demo/gross/` (content.ts reads them). Edges,
+ * `packages/mcp-server/demo/large/` (content.ts reads them). Edges,
  * contradictions and the other steps beyond the notes are in
- * story-gross.ts. This file holds what both need: bundles, groups,
+ * story-large.ts. This file holds what both need: bundles, groups,
  * persons, schema.
  *
  * The small size stays as it is: the tests build it, and several of them
@@ -15,11 +15,11 @@
  * (no four-eyes there; docs/graveyard/entwurf/demo-ausbau.md#tfx-b9aaa0d, point 5).
  */
 
-import { assembleSteps, contentSteps, DemoContentError, grossContentDir, readDemoContent } from "./content.js";
+import { assembleSteps, contentSteps, DemoContentError, largeContentDir, readDemoContent } from "./content.js";
 import { fachwissenContentDir, readFachwissen } from "./fachwissen.js";
 import { KGI_SCAFFOLD } from "./fixture-ingenieurbuero.js";
 import type { Scenario } from "./scenario.js";
-import { GROSS_STORY } from "./story-gross.js";
+import { LARGE_STORY } from "./story-large.js";
 
 /**
  * Persons as in the small size; the project groups carry the speaking
@@ -29,7 +29,7 @@ import { GROSS_STORY } from "./story-gross.js";
 /** The invented person who writes and confirms the bundle `fachwissen`. */
 export const FACHWISSEN_EDITOR = "demo-user-max-mustermann";
 
-export const GROSS_PEOPLE: Scenario["people"] = {
+export const LARGE_PEOPLE: Scenario["people"] = {
   "andrea.keller": {
     name: "Andrea Keller",
     groups: ["geschaeftsleitung", "team-sonnenhalde"],
@@ -76,7 +76,7 @@ export const GROSS_PEOPLE: Scenario["people"] = {
   },
 };
 
-export const GROSS_GROUPS = [
+export const LARGE_GROUPS = [
   "geschaeftsleitung",
   "administration",
   "sicherheit",
@@ -89,7 +89,7 @@ export const GROSS_GROUPS = [
   "redaktion-fachwissen",
 ] as const;
 
-export interface GrossBundle {
+export interface LargeBundle {
   readonly path: string;
   readonly id: string;
   readonly readers: readonly string[];
@@ -111,7 +111,7 @@ export interface GrossBundle {
  * only the management reads it: its decisions bind everyone, and that is
  * what makes the hidden contradiction of scenario 11 possible.
  */
-export const GROSS_BUNDLES = {
+export const LARGE_BUNDLES = {
   grundlagen: {
     path: "grundlagen",
     id: "bnd_1c0001",
@@ -265,10 +265,10 @@ export const GROSS_BUNDLES = {
     confirmers: ["redaktion-fachwissen"],
     scope: "shared",
   },
-} as const satisfies Record<string, GrossBundle>;
+} as const satisfies Record<string, LargeBundle>;
 
 /** The manifest as it is on the day the demo starts (see `localFrom`). */
-export function grossManifest(b: GrossBundle): string {
+export function largeManifest(b: LargeBundle): string {
   const lines = [`bundle_id: ${b.id}`, "readers:"];
   for (const r of b.readers) lines.push(`  - ${r}`);
   lines.push("maintainers:");
@@ -305,11 +305,11 @@ export const DEFAULT_SINGLE_PERSON: SinglePerson = {
  * stays, and no bundle keeps the four-eyes rule: with one person nobody
  * else could confirm.
  */
-export function singlePersonBundles(group: string): Record<string, GrossBundle> {
+export function singlePersonBundles(group: string): Record<string, LargeBundle> {
   const one = (list: readonly string[]): string[] => [...new Set(list.map((g) => (g === "everyone" ? g : group)))];
-  const bundles: Record<string, GrossBundle> = GROSS_BUNDLES;
+  const bundles: Record<string, LargeBundle> = LARGE_BUNDLES;
   return Object.fromEntries(
-    Object.entries(bundles).map(([k, b]): [string, GrossBundle] => [
+    Object.entries(bundles).map(([k, b]): [string, LargeBundle] => [
       k,
       {
         path: b.path,
@@ -379,9 +379,9 @@ nicht hier. \`everyone\` ist eingebaut: jede angemeldete Person.
  * a person: the firm (groups of the identity provider). With one: her
  * group only, and she is the admin.
  */
-export function grossScaffold(single?: SinglePerson): Record<string, string> {
-  const bundles = single ? singlePersonBundles(single.group) : GROSS_BUNDLES;
-  const groups: readonly string[] = single ? [single.group] : GROSS_GROUPS;
+export function largeScaffold(single?: SinglePerson): Record<string, string> {
+  const bundles = single ? singlePersonBundles(single.group) : LARGE_BUNDLES;
+  const groups: readonly string[] = single ? [single.group] : LARGE_GROUPS;
   const admins = single ? single.group : "administration";
   return {
     ".gitignore": ".taflux/\n",
@@ -404,35 +404,35 @@ ${groups.map((g) => `  ${g}: []`).join("\n")}
 ---
 
 ${single ? singlePersonRolesText(single) : ROLES_TEXT_FIRM}`,
-    ...Object.fromEntries(Object.values(bundles).map((b) => [`${b.path}/.taflux.yaml`, grossManifest(b)])),
+    ...Object.fromEntries(Object.values(bundles).map((b) => [`${b.path}/.taflux.yaml`, largeManifest(b)])),
   };
 }
 
 /** Schema as in the small size, except the groups and the repo text. */
-export const GROSS_SCAFFOLD: Record<string, string> = grossScaffold();
+export const LARGE_SCAFFOLD: Record<string, string> = largeScaffold();
 
 /**
- * The large scenario: text from `demo/gross/` (content.ts), story from
- * story-gross.ts, in the order of their days. Read anew on each call, so
+ * The large scenario: text from `demo/large/` (content.ts), story from
+ * story-large.ts, in the order of their days. Read anew on each call, so
  * an edit to a text file shows in the next build without a rebuild of
  * the package.
  */
-export function grossScenario(
-  dir: string = grossContentDir(),
+export function largeScenario(
+  dir: string = largeContentDir(),
   fachwissenDir: string | undefined = fachwissenContentDir(),
   options: { singlePerson?: SinglePerson } = {},
 ): Scenario {
   const notes = readDemoContent(dir);
-  const bundles: GrossBundle[] = Object.values(GROSS_BUNDLES);
+  const bundles: LargeBundle[] = Object.values(LARGE_BUNDLES);
   for (const n of notes) {
     if (!bundles.some((b) => n.file.startsWith(`${b.path}/`))) {
       throw new DemoContentError(`${n.file}: lies in no bundle of the demo`);
     }
   }
-  const steps = assembleSteps(contentSteps(notes, GROSS_PEOPLE), [
-    ...GROSS_STORY,
+  const steps = assembleSteps(contentSteps(notes, LARGE_PEOPLE), [
+    ...LARGE_STORY,
     ...bundles
-      .filter((b): b is GrossBundle & { localFrom: string } => !!b.localFrom)
+      .filter((b): b is LargeBundle & { localFrom: string } => !!b.localFrom)
       .map((b) => ({
         at: `${b.localFrom}T07:00:00Z`,
         step: { kind: "scope" as const, bundle: b.path, scope: b.scope },
@@ -451,21 +451,23 @@ export function grossScenario(
       {
         kind: "articles",
         by: FACHWISSEN_EDITOR,
-        bundle: GROSS_BUNDLES.fachwissen.path,
+        bundle: LARGE_BUNDLES.fachwissen.path,
         articles,
       },
     );
   }
   const scenario: Scenario = {
     name: "ingenieurbuero",
-    bundles: GROSS_BUNDLES,
-    scaffold: GROSS_SCAFFOLD,
+    bundles: LARGE_BUNDLES,
+    scaffold: LARGE_SCAFFOLD,
     steps,
     author: { name: "taflux demo", email: "demo@taflux.invalid" },
+    // Keeps the former name of the size: the seed decides every section ID, and
+    // another one would change all links to the demo.
     seed: "taflux-demo-ingenieurbuero-gross/1",
     start: "2024-01-08T08:00:00Z",
     blindClient: "demo-blindwriter",
-    people: GROSS_PEOPLE,
+    people: LARGE_PEOPLE,
   };
   const single = options.singlePerson;
   if (!single) return scenario;
@@ -475,10 +477,10 @@ export function grossScenario(
   return {
     ...scenario,
     bundles: singlePersonBundles(single.group),
-    scaffold: grossScaffold(single),
+    scaffold: largeScaffold(single),
     people: Object.fromEntries(
-      Object.keys(GROSS_PEOPLE).map((k) => [k, { name: single.name, groups: [single.group] }]),
+      Object.keys(LARGE_PEOPLE).map((k) => [k, { name: single.name, groups: [single.group] }]),
     ),
-    personIds: Object.fromEntries(Object.keys(GROSS_PEOPLE).map((k) => [k, single.id])),
+    personIds: Object.fromEntries(Object.keys(LARGE_PEOPLE).map((k) => [k, single.id])),
   };
 }

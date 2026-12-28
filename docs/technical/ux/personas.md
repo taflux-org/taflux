@@ -6,7 +6,7 @@ tags: [ux, personas, roles]
 status: draft
 generated: { by: "claude/opus-5.6", at: "2026-12-25T23:00:00Z" }
 x-doc-code:
-  - packages/mcp-server/src/demo/fixture-gross.ts
+  - packages/mcp-server/src/demo/fixture-large.ts
   - packages/knowledge-store/src/bundles.ts
 ---
 

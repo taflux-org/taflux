@@ -6,7 +6,7 @@
  * WHO writes the texts: `scripts/fachwissen-holen.mjs`, run once by a
  * person; the files lie in `packages/mcp-server/demo/fachwissen/` and are
  * committed. WHEN they are read: on every build of the large demo
- * (fixture-gross.ts); nothing is downloaded then. WHAT the generator does
+ * (fixture-large.ts); nothing is downloaded then. WHAT the generator does
  * with them: `writeArticles`, below.
  *
  * The texts are under CC BY-SA 4.0, not under the project's licence. That
@@ -103,7 +103,7 @@ function fail(file: string, msg: string): never {
 /**
  * Where the articles lie: `demo/fachwissen` in the package
  * `@taflux/mcp-server`, found upwards from this module like the text of the
- * large demo (content.ts, `grossContentDir`). `undefined` while nobody has
+ * large demo (content.ts, `largeContentDir`). `undefined` while nobody has
  * fetched them: the demo is then built without the bundle's notes.
  */
 export function fachwissenContentDir(): string | undefined {

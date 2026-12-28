@@ -177,12 +177,12 @@ Suchindexes neu anlegen (die ersten zwei Zeilen):
 Die letzte Zeile meldet beim zweiten Mal «already exists»; das ist in
 Ordnung.
 
-**2. Demo bauen** (`demo-gross/`, ein vorhandener Ordner wird
+**2. Demo bauen** (`demo-large/`, ein vorhandener Ordner wird
 überschrieben; dauert einige Minuten):
 
-    node packages/mcp-server/dist/bin/taflux.js demo init demo-gross --force
+    node packages/mcp-server/dist/bin/taflux.js demo init demo-large --force
 
-Mit `--size klein` entsteht die kleine Demo der Tests (rund 40 kurze
+Mit `--size small` entsteht die kleine Demo der Tests (rund 40 kurze
 Notizen, Projekte A–E).
 
 **3. Server und Editor.** Der Server läuft auf Port **8858**, weil der
@@ -198,7 +198,7 @@ Danach <http://localhost:5173> öffnen. Die drei Arten der Anmeldung:
     TAFLUX_TRANSPORT=http TAFLUX_HTTP_PORT=8858 TAFLUX_ACTOR=human \
     TAFLUX_DEV_LOGIN=1 TAFLUX_DEV_SECRET=$(openssl rand -hex 32) \
     TAFLUX_DEV_PEOPLE=$PWD/docker/dev/personen.yaml \
-    TAFLUX_BUNDLE_ROOT=$PWD/demo-gross \
+    TAFLUX_BUNDLE_ROOT=$PWD/demo-large \
     TAFLUX_GIT_AUTHOR_NAME="taflux editor" TAFLUX_GIT_AUTHOR_EMAIL="editor@taflux.invalid" \
     TAFLUX_PG_URL=postgres://postgres:test@127.0.0.1:55432/taflux_demo \
     TAFLUX_INDEXER=inprocess TAFLUX_EMBEDDER=hashing \
@@ -209,7 +209,7 @@ hat jede Person ihre Kennung aus `docker/dev/personen.yaml`
 (`thomas.wyss`), darum passt die Demo ohne weiteres. Terminal 1:
 
     TAFLUX_TRANSPORT=http TAFLUX_HTTP_PORT=8858 TAFLUX_ACTOR=human \
-    TAFLUX_BUNDLE_ROOT=$PWD/demo-gross \
+    TAFLUX_BUNDLE_ROOT=$PWD/demo-large \
     TAFLUX_GIT_AUTHOR_NAME="taflux editor" TAFLUX_GIT_AUTHOR_EMAIL="editor@taflux.invalid" \
     TAFLUX_PG_URL=postgres://postgres:test@127.0.0.1:55432/taflux_demo \
     TAFLUX_INDEXER=inprocess TAFLUX_EMBEDDER=hashing \
@@ -239,11 +239,11 @@ Schritt 2 oben entfällt; stattdessen, Terminal 1:
     EDITOR_SECRET=$(NODE_TLS_REJECT_UNAUTHORIZED=0 node docker/auth/rauthy/fill-demo.mjs \
       --ids $HOME/.taflux-state-rauthy/demo-ids.yaml | awk '/^taflux-editor: /{print $2}')
     echo "Laenge Geheimnis: ${#EDITOR_SECRET}"
-    node packages/mcp-server/dist/bin/taflux.js demo init demo-gross --force \
+    node packages/mcp-server/dist/bin/taflux.js demo init demo-large --force \
       --ids $HOME/.taflux-state-rauthy/demo-ids.yaml
     NODE_TLS_REJECT_UNAUTHORIZED=0 \
     TAFLUX_TRANSPORT=http TAFLUX_HTTP_PORT=8858 TAFLUX_ACTOR=human \
-    TAFLUX_BUNDLE_ROOT=$PWD/demo-gross \
+    TAFLUX_BUNDLE_ROOT=$PWD/demo-large \
     TAFLUX_GIT_AUTHOR_NAME="taflux editor" TAFLUX_GIT_AUTHOR_EMAIL="editor@taflux.invalid" \
     TAFLUX_PG_URL=postgres://postgres:test@127.0.0.1:55432/taflux_demo \
     TAFLUX_INDEXER=inprocess TAFLUX_EMBEDDER=hashing \

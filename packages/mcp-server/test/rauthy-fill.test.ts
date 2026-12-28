@@ -87,8 +87,8 @@ describe("the identifiers Rauthy gave the persons", () => {
       idsYaml(ids: Record<string, string>): string;
     };
     const { readPersonIds } = await import("../src/demo/person-ids.js");
-    const { GROSS_PEOPLE } = await import("../src/demo/fixture-gross.js");
-    const ids = Object.fromEntries(Object.keys(GROSS_PEOPLE).map((p, i) => [p, `Rx${i}abcDEF-123`]));
-    expect(readPersonIds(m.idsYaml(ids), GROSS_PEOPLE)).toEqual(ids);
+    const { LARGE_PEOPLE } = await import("../src/demo/fixture-large.js");
+    const ids = Object.fromEntries(Object.keys(LARGE_PEOPLE).map((p, i) => [p, `Rx${i}abcDEF-123`]));
+    expect(readPersonIds(m.idsYaml(ids), LARGE_PEOPLE)).toEqual(ids);
   });
 });

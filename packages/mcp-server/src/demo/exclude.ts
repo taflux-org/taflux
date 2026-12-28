@@ -7,6 +7,10 @@
  * touches what it holds. A step that ties what stays to what is left out
  * (an edge, a resolution, a `{{key}}` in a text) stops the build: a demo
  * that points at sections it does not have is worse than none.
+ *
+ * The medium size (fixture-medium.ts) leaves out most bundles on purpose: it
+ * drops such an edge or resolution (`dropTies`). A `{{key}}` in a text still
+ * stops the build: the sentence around it would make no sense without it.
  */
 import type { Scenario, Step } from "./scenario.js";
 
@@ -55,7 +59,11 @@ function describe(step: Step): string {
   return `${step.kind}${key}${to}`;
 }
 
-export function excludeBundles(scenario: Scenario, paths: readonly string[]): Scenario {
+export function excludeBundles(
+  scenario: Scenario,
+  paths: readonly string[],
+  options: { dropTies?: boolean } = {},
+): Scenario {
   if (paths.length === 0) return scenario;
   const known = Object.values(scenario.bundles).map((b) => b.path);
   const unknown = paths.filter((p) => !known.includes(p));
@@ -92,6 +100,8 @@ export function excludeBundles(scenario: Scenario, paths: readonly string[]): Sc
     const keys = touched(step);
     const out = keys.filter((k) => gone.has(k));
     if (out.length > 0 && out.length === keys.length) continue;
+    const isTie = step.kind === "relate" || step.kind === "edge-note" || step.kind === "resolve";
+    if (out.length > 0 && isTie && options.dropTies) continue;
     if (out.length > 0) {
       problems.push(`${describe(step)} (needs ${out.join(", ")})`);
       continue;
