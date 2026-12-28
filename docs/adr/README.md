@@ -197,7 +197,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0104](0104-the-view-stands-in-the-search-field-and-the-list-is-as-wide-as-the-field.md) | The view stands in the search field, and the list of results is as wide as the field | Accepted; points 1 and 2 replaced by 0105 |
 | [0105](0105-views-below-the-field-one-search-panel-and-a-list-in-three-steps.md) | The views stand below the search field, the search panel has one mode, and the list shows more or less in three steps | Accepted; extended by 0106 |
 | [0106](0106-in-l-a-match-names-the-section-it-stands-below.md) | In L a match names the section it stands below | Accepted |
-| [0107](0107-explorer-docks-beside-the-list-and-shows-folders-before-notes.md) | The explorer docks beside the list, shows folders before notes, and the path above the list leads into it | Accepted; point 4 extended by 0108 |
+| [0107](0107-explorer-docks-beside-the-list-and-shows-folders-before-notes.md) | The explorer docks beside the list, shows folders before notes, and the path above the list leads into it | Accepted; point 4 extended by 0108, point 5 changed by 0119 |
 | [0108](0108-in-the-explorer-tab-leads-from-a-row-to-its-symbols.md) | In the explorer Tab leads from a row to its symbols | Accepted |
 | [0109](0109-each-search-and-each-folder-found-is-a-step-in-the-browser-history.md) | Each search and each folder found is a step in the browser history | Accepted |
 | [0110](0110-the-text-an-agent-replaced-is-shown-to-people-only.md) | The text an agent replaced is shown to people only; no agent reads text from the Git history | Accepted |
@@ -209,6 +209,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0116](0116-compose-files-for-the-cloud-endpoint-on-a-server-of-its-own.md) | Compose files for the cloud endpoint on a server of its own, with two ways to use it | Accepted |
 | [0117](0117-identity-provider-on-a-server-of-its-own-reached-through-a-forwarder.md) | The identity provider has a server of its own; each taflux server reaches it through a forwarder with one fixed address | Accepted |
 | [0118](0118-a-note-from-a-cloud-endpoint-waits-in-the-inbox-of-its-target-bundle.md) | A note from a cloud endpoint waits in the inbox of its target bundle; the takeover chooses the place, not the endpoint | Accepted |
+| [0119](0119-the-explorer-docks-beside-the-list-in-l-too.md) | The explorer docks beside the list in L too | Accepted |
 
 ## Quellen zur Form
 

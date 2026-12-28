@@ -286,10 +286,9 @@ function Shell(props: {
   /** Which page is shown; the layout follows it. */
   const page = snapshot.route.page;
   const [listDetail, setListDetail] = useState(loadListDetail);
-  // Beside the list of S and M, where the rows leave room (ADR 0107). In L
-  // the text needs the width, and a note has its own page.
+  // Beside the list in every step (ADR 0107, 0119). A note has its own page.
   const [explorerPinned, setExplorerPinned] = useState(loadExplorerPinned);
-  const mayDock = useDockWidth() && started && page === "list" && listDetail !== "l";
+  const mayDock = useDockWidth() && started && page === "list";
   const docked = mayDock && explorerPinned;
   const explorer = useExplorer(docked);
   if (foundFolder !== undefined && explorer.open) snapshot.data.found = foundFolder;
@@ -893,7 +892,6 @@ function Shell(props: {
           rightsOf={rightsLookup}
           onShowFolder={showFolder}
           onOpenRoles={openRoles}
-          hasTerms={listParsed.terms.length > 0}
           wholeNotes={listsWholeNotes(listParsed, ctx)}
           tokens={listQ
             .split(/\s+/)

@@ -48,8 +48,6 @@ export function ResultsPage(props: {
   rightsOf: ((file: string) => Rights) | null;
   onShowFolder: (path: string) => void;
   onOpenRoles: () => void;
-  /** The text sent has words, not only filters. */
-  hasTerms: boolean;
   /** Every section of each note is listed (`listsWholeNotes`). */
   wholeNotes: boolean;
   /** The folder the list was searched in, "" for everywhere; undefined: not said. */
@@ -126,7 +124,6 @@ export function ResultsPage(props: {
         selected={null}
         onSelect={props.onSelect}
         onSelectQuarantine={props.onSelectQuarantine}
-        hasTerms={props.hasTerms}
         wholeNotes={props.wholeNotes}
         tokens={props.tokens}
         onRemoveToken={props.onRemoveToken}

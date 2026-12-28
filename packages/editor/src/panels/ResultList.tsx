@@ -50,8 +50,6 @@ export interface ResultListProps {
   selected: string | null;
   onSelect: (file: string, sectionId: string) => void;
   onSelectQuarantine: (key: string) => void;
-  /** Words typed: the subline then shows a text excerpt. */
-  hasTerms: boolean;
   /** Every section of each note is listed, in the note's order (`listsWholeNotes`). */
   wholeNotes: boolean;
   /** Active `key:value` tokens, each removable. */
@@ -414,7 +412,8 @@ function SectionRows(props: ResultListProps): JSX.Element {
     props.ctx === "review" && row.category && !(contradictionSaid && row.category === "contradiction")
       ? t(`cat.${row.category}` as "cat.never")
       : "";
-  const sublineOf = (row: Row): string => (dense ? "" : reasonOf(row) || (props.hasTerms ? excerpt(row.body) : ""));
+  /** In L the beginning of the text, whatever was searched for (ADR 0105); the reason of a review goes first. */
+  const sublineOf = (row: Row): string => (dense ? "" : reasonOf(row) || excerpt(row.body));
 
   return (
     <>

@@ -307,6 +307,13 @@ describe("how much the list shows: S, M, L (ADR 0105)", () => {
     expect(document.querySelector(".rrow .s")).toBeNull();
   });
 
+  it("L shows the beginning of the text without a word typed too", async () => {
+    window.localStorage.setItem("taflux.listDetail", "l");
+    await startSearch("en-US", "All notes");
+    await waitFor(() => expect(document.querySelectorAll(".rrow").length).toBeGreaterThan(0));
+    expect(document.querySelector(".rrow .s")?.textContent).toBeTruthy();
+  });
+
   it("a value it does not know reads as M; the quarantine offers no choice", async () => {
     window.localStorage.setItem("taflux.listDetail", "xl");
     expect(loadListDetail()).toBe("m");
