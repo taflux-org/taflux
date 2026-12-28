@@ -176,7 +176,6 @@ inhaber» und den Hinweis «Einzelperson … ohne Abmelden».
 Bundle anlegen».
 
 - «Ordnername»: `wissen`
-- «Ändert sich hier der Leserkreis?»: «Ja — eine andere Gruppe liest …»
 - «Lesergruppen»: **leer lassen** (heisst `everyone`)
 - Gruppen, die ändern dürfen: `inhaber`
 - «Anlegen»

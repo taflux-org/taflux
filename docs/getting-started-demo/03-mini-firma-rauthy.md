@@ -234,15 +234,15 @@ Inkognito-Modus (oder nacheinander abmelden: «Einstellungen» → «Konto» →
 `petra.schmid@ingenieurbuero.test`, `Test-1234!!!!!`. Zurück im Editor:
 «Einstellungen» → «Bundles» → «+ Neues Bundle»:
 
-| «Ordnername» | Leserkreis ändert sich | «Lesergruppen» | Gruppen, die ändern dürfen |
-| --- | --- | --- | --- |
-| `team` | Ja | `team` | `team` |
+| «Ordnername» | «Lesergruppen» | Gruppen, die ändern dürfen |
+| --- | --- | --- |
+| `team` | `team` | `team` |
 
-Dann «+ Neues Bundle oder Ordner (oberste Ebene)» für das zweite:
+Dann noch einmal «+ Neues Bundle» für das zweite:
 
-| «Ordnername» | Leserkreis ändert sich | «Lesergruppen» | Gruppen, die ändern dürfen |
-| --- | --- | --- | --- |
-| `leitung` | Ja | `admin` | `admin` |
+| «Ordnername» | «Lesergruppen» | Gruppen, die ändern dürfen |
+| --- | --- | --- |
+| `leitung` | `admin` | `admin` |
 
 Ein paar Notizen: «Einstellungen» → «Import und Index» → «Importieren»,
 die Dateien aus `docs/getting-started-demo/beispiel-markdown/`:

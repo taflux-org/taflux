@@ -49,6 +49,18 @@ Create a client with these settings:
 - **Rauthy:** the access token may be valid for at most 600 seconds. Otherwise, people are signed out
   after 10 minutes, because Rauthy accepts the refresh token only in the last minute.
 
+In the administration of Rauthy 0.38.5, the settings are on two tabs of the client:
+
+| Tab | Setting | Value |
+| --- | --- | --- |
+| Login | Authentication Flows | `authorization_code` and `refresh_token` |
+| Login | PKCE | only `S256` |
+| Login | Redirect URIs | `<address of the editor>/auth/callback/idp` |
+| Login | Post Logout Redirect URIs | `<address of the editor>/` |
+| Login | Client Credentials | confidential; the secret is here too |
+| Tokens | Scopes, allowed and default | `openid`, `profile`, `email`, `groups` |
+| Tokens | Lifetime of the access token | 600 seconds |
+
 ### In taflux
 
 With Docker Compose, add `compose.idp.yaml` and set these values in

@@ -22,8 +22,9 @@ then empty, for real use.
 This page gives the order. The details of each step are in the guide it links to.
 
 > [!NOTE]
-> The three servers have been [tried](run-the-cloud-endpoint-on-its-own-server.md#what-has-been-tested) on one Mac with
-> demo data. The parts of this page marked **not tried yet** have not.
+> On 28 December 2026, both ways and the change from the demo to an empty installation were gone through on one Mac with
+> [three separate machines](run-the-cloud-endpoint-on-its-own-server.md#what-has-been-tested), up to the sign-in and the
+> first note. Servers at a provider have **not been tried yet**.
 
 ## Two ways
 
@@ -65,8 +66,6 @@ volume. If your company has an identity provider already, use that one for real 
 
 ### With the demo
 
-**Not tried yet:** so far, a Rauthy that had been filled on the same Mac was copied to the server.
-
 > [!CAUTION]
 > The usual password of the demo persons stands in the public repository of taflux. The script below therefore refuses it
 > as soon as Rauthy is on another computer. Do not go around this: one of the persons is the admin of the demo.
@@ -84,7 +83,7 @@ volume. If your company has an identity provider already, use that one for real 
    ```
 
    `read -rs` shows nothing while you paste, and the values do not get into the history of the terminal. The password
-   must meet the rules of Rauthy: small and capital letters, digits and special characters.
+   must meet the rules of Rauthy: a small letter, a capital letter and a digit, at most 128 characters.
 
 3. Keep `demo-ids.yaml` for step 3, and the secret of `taflux-editor` for step 4.
 4. **Delete the API key.** It may change every account.
@@ -92,7 +91,9 @@ volume. If your company has an identity provider already, use that one for real 
 ### Without the demo
 
 1. Create your groups, at least one for the administrators, for example `administration`.
-2. Create the accounts, and put each one into its groups.
+2. Create the accounts, and put each one into its groups. Without a mail server, Rauthy cannot send people the link to
+   choose a password. Then set it yourself: open the account, tab «Password», «Initialize manually», enter a password and
+   save. It needs 14 to 128 characters, with a small letter, a capital letter and a digit. Hand it over personally.
 3. Create the client for the editor as in
    [Connect an identity provider](connect-an-identity-provider.md#2-the-editor).
 
@@ -118,7 +119,8 @@ bash docs/getting-started-demo/neue-wissensbasis.sh bundle "My company" administ
 ```
 
 In an empty knowledge base, the cloud endpoint may only write. If its agents shall also search, set
-`cloud_access: read_write` [in the knowledge base](run-the-cloud-endpoint-on-its-own-server.md#also-read).
+`cloud_access: read_write` [in the knowledge base](run-the-cloud-endpoint-on-its-own-server.md#also-read), and commit the
+change in the Git repository of the knowledge base.
 
 ## 4. Start the cloud endpoint and the inside
 
@@ -131,8 +133,9 @@ service are the same on both; the guides name them.
 
 ## 5. Check
 
-Go through these with two people from different groups. In the demo, these are Lukas Meier (project Rietli) and Nina Frei
-(project Sonnenhalde):
+Go through these with two people from different groups. Use a new private window of the browser for each: otherwise,
+Rauthy signs in whoever is still signed in there, for example you as its administrator. In the demo, these are Lukas
+Meier (project Rietli) and Nina Frei (project Sonnenhalde):
 
 | Do this | Expected |
 | --- | --- |
@@ -142,6 +145,10 @@ Go through these with two people from different groups. In the demo, these are L
 | Release it, without confirming | The agent does not find it. |
 | Confirm it | The agent finds it. |
 | Let the agent of Lukas write a note for Sonnenhalde | taflux refuses. |
+
+In an empty knowledge base, there is nothing to search yet. Check this instead: an administrator creates a bundle that
+the group of a second person may read, and writes a note in it. The second person sees both, but not the bundle `inbox`,
+and cannot create a bundle.
 
 ## 6. Back up, and restore once
 
@@ -158,8 +165,6 @@ Go through these with two people from different groups. In the demo, these are L
 **Throw all of the demo away instead of deleting single notes or bundles.** Deleted texts stay in the Git history and in the
 backups, and the demo persons could still sign in.
 
-**Not tried yet.**
-
 > [!CAUTION]
 > These steps delete the knowledge base, its databases, the accounts and the backups for good. Make sure that nothing of
 > your own is in them.
@@ -169,6 +174,7 @@ backups, and the demo persons could still sign in.
 2. **Identity provider:** if it contains only the demo, `docker compose -f compose.idp-host.yaml down -v`. If it already has
    accounts of your own, delete only the demo persons (`…@ingenieurbuero.test`) and the groups nobody needs.
 3. **Inside:** delete the folder of the knowledge base (`bundle`) and the folder of the backups (`TAFLUX_BACKUP_DIR`).
+   Then create the folder of the backups again, empty.
 4. **S3**, if you use it: delete the backups in the bucket, or use another bucket, **before** the next start. Otherwise, the
    next backup goes on in the old one, and the demo stays in it.
 5. Delete `demo-ids.yaml`.
