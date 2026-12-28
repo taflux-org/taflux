@@ -307,7 +307,6 @@ export type Key =
   | "bt.fileInto"
   | "bt.filedInto"
   | "bt.fileFailed"
-  | "bt.folderNamePh"
   | "bt.folderNameLabel"
   | "bt.readersPh"
   | "bt.readersLabel"

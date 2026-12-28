@@ -107,13 +107,10 @@ export function SubfolderForm(props: {
       <div className="dialog-title" id={titleId}>
         {t("ft.subfolderIn", { folder: props.node.name || props.node.path })}
       </div>
-      <input
-        className="search-box"
-        aria-label={t("bt.folderNameLabel")}
-        placeholder={t("bt.folderNamePh")}
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-      />
+      <label className="roles-field">
+        <span className="eyebrow">{t("bt.folderNameLabel")}</span>
+        <input className="search-box" value={name} onChange={(e) => setName(e.target.value)} />
+      </label>
       {problem && <div className="meta warn">{t("srv.folder_name_invalid", problem)}</div>}
       <fieldset className="folder-kind">
         <legend>{t("ft.subfolderHow")}</legend>
