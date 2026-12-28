@@ -20,7 +20,7 @@ to be done first.
 
 | Risk | Consequence | What helps |
 | --- | --- | --- |
-| No HTTPS configuration is included | With access from other computers, texts and tokens can be read on the way. As delivered, other computers have no access: all ports are bound to `127.0.0.1`. | [Set up HTTPS](../interfaces/http.md#encryption) before opening a port |
+| HTTPS has to be switched on, and it has not been tried from another computer yet | With access from other computers and without HTTPS, texts and tokens can be read on the way. As delivered, other computers have no access: all ports are bound to `127.0.0.1`. | [Set up HTTPS](../guides/set-up-https.md) before opening a port |
 | A restore was practiced only once, not from S3. The backup of the encrypted log has not been tried on S3 either | In an emergency, it takes longer or fails. | [Practice it](../deployment/backup-and-restore.md) with your own setup |
 | Running the models on Linux has not been tested | Unknown errors when setting it up | [Follow the guide](../guides/run-the-models-on-linux.md) and check every step |
 | Many people at the same time have not been tested, only up to 32 calls at once in a load test | Writes run one after the other and may have to wait. Tests check that none gets lost. | Start with a small team and measure |

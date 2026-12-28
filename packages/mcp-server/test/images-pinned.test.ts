@@ -29,7 +29,10 @@ function basesOf(file: string): string[] {
 
 /** The images a Compose file fetches; one with `build` only gets its name there. */
 function imagesOf(file: string): string[] {
-  const { services } = parse(read(file)) as { services: Record<string, { image?: string; build?: unknown }> };
+  // logLevel: `parse` would warn about every `!override`, a tag only Compose knows.
+  const { services } = parse(read(file), { logLevel: "error" }) as {
+    services: Record<string, { image?: string; build?: unknown }>;
+  };
   return Object.values(services).flatMap((s) => (s.image && !s.build ? [s.image] : []));
 }
 

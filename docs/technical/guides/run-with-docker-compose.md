@@ -25,7 +25,7 @@ To try out a complete example with invented data, use the
 
 > [!CAUTION]
 > The connections are not encrypted. This is only safe because all ports are bound to `127.0.0.1`. As
-> soon as other computers need access, [HTTPS is required](../interfaces/http.md#encryption).
+> soon as other computers need access, [set up HTTPS](set-up-https.md).
 
 ## What you need
 
@@ -199,3 +199,4 @@ updates do not arrive by themselves**. Once a month, look for newer ones with `b
 - [Restore a backup](restore-a-backup.md)
 - [Update the dependencies](update-the-dependencies.md)
 - [Connect an identity provider](connect-an-identity-provider.md)
+- [Set up HTTPS](set-up-https.md)

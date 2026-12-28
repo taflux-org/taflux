@@ -220,6 +220,11 @@ tc exec taflux-editor node -e \
 
 Erwartet: `200`.
 
+**Mit HTTPS ausprobieren (freiwillig):** Anleitung
+[Set up HTTPS](../technical/guides/set-up-https.md#with-rauthy) (Englisch). Dafür kommen
+`-f compose.https.yaml -f compose.rauthy-https.yaml` ans Ende von `tc`, und Rauthy braucht die neuen
+Adressen. Ohne die zwei Dateien läuft alles wieder wie hier beschrieben.
+
 ## 5. Vorführen
 
 Chrome, <http://localhost:8848>. Für jede Person ein eigenes Fenster im

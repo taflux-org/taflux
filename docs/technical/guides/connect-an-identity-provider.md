@@ -107,11 +107,37 @@ curl -si -X POST <address of the endpoint>/mcp | head -5
 Expected: `401` and a line `WWW-Authenticate`. [Try out sign-in and the encrypted log](../quality/try-out-an-agent.md)
 contains a small program that signs in and reads, for the demo with Rauthy.
 
+## An identity provider outside Docker
+
+The demo files start Rauthy or Keycloak in the same Docker networks as taflux. If a company already has an
+identity provider, `compose.idp.yaml` alone is not enough: **`taflux-editor`, `taflux-local` and `taflux-cloud`
+have [no way out of their networks](../deployment/services-and-networks.md#why-it-is-built-this-way)**, but they
+must reach the identity provider. Which way fits depends on the company, so taflux contains no ready file for it.
+
+The three services call the identity provider, never the other way round. They need:
+
+- **its address, exactly as it stands in the tokens** (`iss`), at the port of HTTPS. The browser uses the same
+  address.
+- **a way there**, and if possible to nothing else.
+- **trust in its certificate.** For the authority of the company, mount its certificate into the three services
+  and set `NODE_EXTRA_CA_CERTS`, as `compose.rauthy-https.yaml` does.
+
+| Where taflux runs | What to adapt |
+| --- | --- |
+| Docker Compose | Give the three services an additional network that has a way out, in a Compose file of your own. They can then reach **everything** the computer can reach, so limit it to the identity provider in the firewall of the computer or the network. |
+| Kubernetes | A rule for outgoing connections (`NetworkPolicy`) that allows only the identity provider. taflux contains no files for Kubernetes. |
+
+None of this has been tested. After the change, check the separation again: `taflux-cloud` must still
+[reach nothing on the inside](run-with-docker-compose.md#4-check).
+
+With an identity provider, use [HTTPS for the gateways](set-up-https.md) as soon as other computers have access.
+
 ## If something does not work
 
 | Problem | Likely cause |
 | --- | --- |
 | The editor server does not start | A value is missing. The message names it. |
+| `taflux-editor` starts again and again and cannot reach the address of the identity provider | The identity provider runs [outside Docker](#an-identity-provider-outside-docker), or its certificate is not trusted. |
 | Someone is signed in but finds nothing | Her groups are missing in the ID token, or no bundle names them as readers. |
 | Everyone is signed out after 10 minutes | The client gets no refresh token. |
 | An agent is refused with 401 although the sign-in worked | The audience in the token is not exactly the address of the endpoint with `/mcp`. |
@@ -135,3 +161,5 @@ contains a small program that signs in and reads, for the demo with Rauthy.
 - [Set up taflux for development](development-setup.md)
 - [Run taflux with Docker Compose](run-with-docker-compose.md)
 - [Manage bundles](../ux/user-flows/manage-bundles.md): how a group gets a role
+- [Set up HTTPS](set-up-https.md)
+- [Services and networks](../deployment/services-and-networks.md)

@@ -9,6 +9,7 @@ x-doc-code:
   - .env.example
   - compose.yaml
   - compose.idp.yaml
+  - compose.https.yaml
   - compose.llm-external.yaml
   - packages/mcp-server/src/server.ts
   - packages/mcp-server/src/delivery-log.ts
@@ -84,6 +85,7 @@ identity provider.
 | [Cloud endpoint](../ux/usage-contexts/one-person-several-models.md) | `TAFLUX_CLOUD_PROFILE`, `TAFLUX_CLOUD_PG_URL` | writes only, does not search |
 | [Backup](backup-and-restore.md) | `BACKUP_TARGET`, `BACKUP_PROFILE`, `RESTIC_REPOSITORY`, `AWS_*` | to a folder |
 | [Review cycle](../runtime/review-cycle.md) | `TAFLUX_REVIEW_CYCLE*` | daily at 03:00 |
+| [HTTPS](../guides/set-up-https.md) | `TAFLUX_HTTPS_*` | off; only with `compose.https.yaml` |
 | Language of the word search | `TAFLUX_FTS_*` | German |
 | Agents with a person of their own | `TAFLUX_AGENT_PERSON_*` | the agents act for the single person; only without an identity provider |
 | [Git tidies up at night](../runtime/write-path.md#git-settings-in-the-knowledge-base) | `TAFLUX_GIT_MAINTENANCE_AT` | after commits |
@@ -203,5 +205,6 @@ Compose starts the affected services again. Some values need more:
 - [Models](../crosscutting/models.md)
 - [Connect an identity provider](../guides/connect-an-identity-provider.md)
 - [Run taflux with Docker Compose](../guides/run-with-docker-compose.md)
+- [Set up HTTPS](../guides/set-up-https.md)
 - [Set up taflux for development](../guides/development-setup.md)
 - [Change the code](../guides/change-the-code.md)

@@ -16,6 +16,7 @@ x-doc-code:
   - docker/rpxy/local.toml
   - docker/rpxy/cloud.toml
   - compose.yaml
+  - compose.https.yaml
 ---
 
 # HTTP
@@ -45,15 +46,10 @@ requests never leave the computer:
 As soon as other computers need access, HTTPS is **required**. Otherwise, anyone in between
 can read texts and tokens, and use a token to sign in as someone else.
 
-No additional reverse proxy is needed for this. The gateways are already one: rpxy. It can
-handle HTTPS, but taflux does not contain a ready configuration, and this has not been tested
-yet. The following is needed:
-
-1. a certificate that the other computers trust,
-2. `listen_port_tls` and the certificate in the file of the gateway in `docker/rpxy/`,
-3. a port in `compose.yaml` that other computers can reach,
-4. `TAFLUX_PUBLIC_URL` with the `https://` address, and the same address at the identity
-   provider. The identity provider needs HTTPS too.
+`compose.https.yaml` switches all three gateways to HTTPS. They then no longer answer without
+encryption, and they stay at `127.0.0.1` until you open them. [Set up HTTPS](../guides/set-up-https.md)
+describes the certificate, the start and the choice between HTTP/2 and HTTP/3. The identity provider
+needs HTTPS too.
 
 A company that already has a reverse proxy with HTTPS can place it in front of the gateways.
 If it runs on another computer, the connection from there to the gateway needs HTTPS too.
@@ -126,6 +122,7 @@ about a new commit (`/changed`), ask it to read a bundle again (`/reindex`) or t
 - [ADR 0011](../../adr/0011-anmeldung-beim-idp-agent-im-auftrag.md): sign-in
 - [ADR 0012](../../adr/0012-agenten-tokens-des-idp-direkt-pruefen.md): tokens of agents
 - [ADR 0083](../../adr/0083-cloud-endpoint-on-a-host-of-its-own-inside-fetches-over-https.md): the connections to the cloud endpoint
+- [ADR 0115](../../adr/0115-https-for-the-gateways-in-a-compose-file-of-its-own.md): HTTPS for the gateways
 
 ## See also
 
@@ -134,3 +131,4 @@ about a new commit (`/changed`), ask it to read a bundle again (`/reindex`) or t
 - [mcp-server](../building-blocks/mcp-server.md)
 - [Sign-in](../runtime/sign-in.md)
 - [Services and networks](../deployment/services-and-networks.md)
+- [Set up HTTPS](../guides/set-up-https.md)

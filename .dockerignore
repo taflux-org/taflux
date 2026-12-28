@@ -15,6 +15,10 @@ backups
 .env
 
 # Rest: nur Ballast im Kontext.
+# daten/: die Wissensbasen und Sicherungen der Demos. Weder Bau noch Tests
+# brauchen sie; ohne diese Zeile kopiert Docker sie zweimal und baut nach
+# jeder Aenderung darin alles neu, samt Tests.
+daten
 .git
 .idea
 .DS_Store

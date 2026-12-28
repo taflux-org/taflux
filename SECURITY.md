@@ -56,9 +56,11 @@ documented on purpose, so nobody mistakes them for guarantees.
   [Quarantine](docs/technical/runtime/quarantine.md#limits)). Without Docker Compose,
   schedule `taflux-expire-quarantine --root <knowledge base> --commit`
   yourself, for example daily with cron.
-- **The development and demo setups have no TLS, and some sign in only by
-  Dev-Login or single-person mode.** Their ports listen on `127.0.0.1`
-  only. The index service uses one shared
+- **The development and demo setups start without TLS, and some sign in only
+  by Dev-Login or single-person mode.** Their ports listen on `127.0.0.1`
+  only. `compose.https.yaml` adds HTTPS to the setups with Docker Compose
+  ([Set up HTTPS](docs/technical/guides/set-up-https.md)); it encrypts, but it
+  does not ask who somebody is. The index service uses one shared
   token for all endpoints. Do not expose these setups beyond the machine or
   an internal network.
 - **Restoring from backup has been rehearsed only once,** with a small demo

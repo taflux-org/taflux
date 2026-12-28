@@ -8,6 +8,7 @@ generated: { by: "claude/opus-5.6", at: "2026-12-25T23:00:00Z" }
 x-doc-code:
   - compose.yaml
   - compose.llm-external.yaml
+  - compose.https.yaml
   - Dockerfile
   - docker/check-separation.sh
   - docker/rpxy/editor.toml
@@ -44,7 +45,7 @@ Three services are in both internal networks:
 
 | Service | Task | Network |
 | --- | --- | --- |
-| `gateway-editor`, `gateway-local`, `gateway-cloud` | the only ones with a port, and only on `127.0.0.1` | `edge` and the network of their endpoint |
+| `gateway-editor`, `gateway-local`, `gateway-cloud` | the only ones with a port, on `127.0.0.1` unless [you open them](../guides/set-up-https.md#open-a-gateway-for-other-computers) | `edge` and the network of their endpoint |
 | `editor-ui` | delivers the files of the editor; does not know the knowledge base | `taflux` |
 | `taflux-editor`, `taflux-local` | endpoints with access to the knowledge base | `taflux` |
 | `taflux-cloud` | endpoint for cloud models, without the folder of the knowledge base | `dmz` |
@@ -94,5 +95,7 @@ separation.
 
 - [One server or several](one-or-several-servers.md)
 - [Run taflux with Docker Compose](../guides/run-with-docker-compose.md)
+- [Set up HTTPS](../guides/set-up-https.md)
+- [Connect an identity provider](../guides/connect-an-identity-provider.md)
 - [Confidentiality](../crosscutting/confidentiality.md)
 - [HTTP](../interfaces/http.md): addresses and encryption

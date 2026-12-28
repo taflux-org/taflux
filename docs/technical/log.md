@@ -1,6 +1,7 @@
 # Change log
 
 ## 2026-12-27
+* **Update**: A new guide describes how to [set up HTTPS](guides/set-up-https.md). The guide about the identity provider now says what to adapt if it runs outside Docker.
 * **Update**: The agent at the cloud endpoint learns that a rule has an exception or a contradiction this endpoint does not have.
 * **Update**: The answer to an agent now says whether a left-out section is too confidential or only not confirmed yet.
 * **Update**: The number of left-out sections no longer includes bundles the person may not read.
