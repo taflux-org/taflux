@@ -29,9 +29,9 @@ const run = promisify(execFile);
  * `docker/auth/rauthy/fill-demo.mjs --ids <file>`.
  *
  * `--size small|medium|large`: the small demo (about 40 short notes, what the
- * tests build), the medium one (four bundles, about 100 notes; for trying out
- * a new installation, demo/fixture-medium.ts) or the large one
- * (docs/graveyard/entwurf/demo-ausbau.md), the default
+ * tests build), the medium one (four bundles and the general inbox, about
+ * 100 notes; for trying out a new installation, demo/fixture-medium.ts) or
+ * the large one (docs/graveyard/entwurf/demo-ausbau.md), the default
  * (docs/graveyard/entwurf/demo-ausbau.md#tfx-2e9b7f0, point 3). Tests ask for
  * `small` by name.
  *

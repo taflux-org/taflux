@@ -29,7 +29,7 @@ import {
 import { loadBundleMap } from "../bundle-registry.js";
 import type { Directory } from "../directory.js";
 import { enumerateQuarantined, UNKNOWN_TYPE } from "../operations/create-section.js";
-import { isInboxFile } from "../operations/inbox.js";
+import { takeoverPath } from "../operations/inbox.js";
 import { parseForWrite } from "../operations/notes.js";
 import { withUniqueIds } from "../operations/unique-ids.js";
 import { finalizeWrite, loadVocabulary } from "../operations/write-path.js";
@@ -61,7 +61,8 @@ const run = promisify(execFile);
  *    quota), arrival time set here, unconfirmed, human_only. Only text,
  *    title, type (if in the vocabulary), classification, the quarantine
  *    token (for the receipt link) and the proposed location are kept.
- *  - Only files in an inbox folder are taken; over the quota nothing is
+ *  - Only files in an inbox folder are taken, into the inbox of the bundle
+ *    the note is meant for (`takeoverPath`, ADR 0118); over the quota nothing is
  *    taken (the file waits in the inbox, where the endpoint counts it).
  *
  * The commit carries `Taflux-Inbox: <name>:<path> <blob>`. That is how a
@@ -339,14 +340,22 @@ export class InboxTakeover {
     });
     const fs = this.opts.fs;
     const bundles = await loadBundleMap(fs);
-    if (!isRemovablePath(path) || !isInboxFile(path, bundles)) {
-      return refused("not a note in an inbox folder");
-    }
+    if (!isRemovablePath(path)) return refused("not a note in an inbox folder");
     const { stdout: size } = await this.copyGit(src.name, ["cat-file", "-s", blob]);
     if (Number(size.trim()) > (this.opts.maxBytes ?? 256 * 1024)) {
       return refused("too large");
     }
     const { stdout: md } = await this.copyGit(src.name, ["cat-file", "blob", blob], 2 * 1024 * 1024);
+    let target: string | undefined;
+    try {
+      target = takeoverPath(path, proposedLocation(noteStateOf(parseDocument(md))), bundles);
+    } catch (err) {
+      return refused((err as Error).message.slice(0, 200));
+    }
+    if (target === undefined) {
+      return refused("not in an inbox folder, or without a target and the knowledge base has no bundle `inbox`");
+    }
+    const wanted = target;
 
     const write = async (): Promise<TakeoverItem> => {
       // Quota per inbox, counted in the main repository (§3.5).
@@ -360,7 +369,7 @@ export class InboxTakeover {
       ).filter((q) => q.state.quarantine?.by === src.name).length;
       if (open >= limit) return { ...base, outcome: "over_quota" };
 
-      const file = await freePath(fs, path);
+      const file = await freePath(fs, wanted);
       let built: { doc: ReturnType<typeof parseDocument>; note: NoteState };
       try {
         built = await this.rebuild(src.name, md, file);
@@ -416,10 +425,7 @@ export class InboxTakeover {
     const fm = theirs.frontmatter;
     const type = (t: unknown): string => (typeof t === "string" && canonicalizeTerm(vocab, "type", t)) || UNKNOWN_TYPE;
     const title = typeof fm.title === "string" ? fm.title.slice(0, 300) : "";
-    const proposed =
-      typeof theirNote.proposed_location === "string" && theirNote.proposed_location.length <= 300
-        ? theirNote.proposed_location
-        : undefined;
+    const proposed = proposedLocation(theirNote);
     let doc = parseForWrite(
       createFile({
         type: type(fm.type),
@@ -473,6 +479,12 @@ export class InboxTakeover {
     }
     return { doc, note };
   }
+}
+
+/** The target the note names, if it is plausible: the note comes from outside. */
+function proposedLocation(note: NoteState): string | undefined {
+  const at: unknown = note.proposed_location;
+  return typeof at === "string" && at.length <= 300 ? at : undefined;
 }
 
 /** The path, or `<name>-2.md`, `-3`, … when it is taken in the main repository. */

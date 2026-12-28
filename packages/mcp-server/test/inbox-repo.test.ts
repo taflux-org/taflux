@@ -201,6 +201,50 @@ describe("the editor backend takes files over", () => {
     expect(await t.once()).toEqual([]);
   });
 
+  async function withBundles(...bundles: [path: string, id: string, readers: string][]) {
+    for (const [path, id, readers] of bundles) {
+      await bundle.write(`${path}/.taflux.yaml`, `bundle_id: ${id}\nreaders: [${readers}]\nmaintainers: [admins]\n`);
+    }
+    await bundle.git(["add", "-A"]);
+    await bundle.git(["commit", "-q", "-m", "bundles"]);
+  }
+
+  /** The agent delivers one note, then one round of the takeover. */
+  async function deliver(args: Record<string, unknown>) {
+    const c = await cloudClient();
+    try {
+      const res = await create(c.client, args);
+      expect(res.isError, JSON.stringify(res)).not.toBe(true);
+    } finally {
+      await c.close();
+    }
+    const [item] = await takeover().once();
+    return item!;
+  }
+
+  // The endpoint stores every note as inbox/<name> (ADR 0118); the target
+  // decides who may see it while it waits.
+  it("a note with a target waits in the inbox of that bundle, with and without a general inbox", async () => {
+    await withBundles(["projekte/a", "bnd_1c0001", "team-a"], ["projekte/b", "bnd_1c0002", "team-b"]);
+    const first = await deliver({ target_bundle: "projekte/b" });
+    expect(first).toMatchObject({ outcome: "taken", file: "projekte/b/inbox/research.md" });
+    expect(await bundle.read(first.file!)).toContain("quarantine");
+
+    await withBundles(["inbox", "bnd_1c0003", "admins"]);
+    const second = await deliver({ file: "notes/second.md", target_bundle: "projekte/b/plans" });
+    expect(second).toMatchObject({ outcome: "taken", file: "projekte/b/inbox/second.md" });
+  });
+
+  it("without a usable target it waits in the general inbox; where there is none it is refused, not lost", async () => {
+    await withBundles(["projekte/a", "bnd_1c0001", "everyone"]);
+    expect((await deliver({})).outcome).toBe("refused");
+    await withBundles(["inbox", "bnd_1c0003", "admins"]);
+    expect(await takeover().once()).toMatchObject([{ outcome: "taken", file: "inbox/research.md" }]);
+
+    const gone = await deliver({ file: "notes/gone.md", target_bundle: "projekte/gone" });
+    expect(gone).toMatchObject({ outcome: "taken", file: "inbox/gone.md" });
+  });
+
   it("believes nothing of the file's state", async () => {
     await mkdir(join(inboxDir, "inbox"), { recursive: true });
     await run("git", ["init", "-q", inboxDir]);

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Creates an empty knowledge base for taflux: a git repository with the
-# four schema files and a first commit. For the guides 02-einzelperson.md
+# four schema files, the general inbox and a first commit. For the guides 02-einzelperson.md
 # and 03-mini-firma-rauthy.md.
 #
 # Run in the project folder:
@@ -15,6 +15,9 @@
 #   schema/trust-spaces.md  two spaces: local (everything), cloud (up to
 #                           internal, confirmed only)
 #   schema/vocabulary.md    three types: policy, guideline, concept
+#   inbox/.taflux.yaml      the general inbox, a bundle only <admin-gruppe>
+#                           reads: for imports and agents' notes without a
+#                           target (ADR 0118)
 #
 # The folder must not exist yet. The commit is written by «taflux setup».
 set -euo pipefail
@@ -129,6 +132,15 @@ vocabulary:
 
 Die erlaubten Werte für `type`, Schlagworte und Kantentypen. Erweitern im
 Editor unter «Einstellungen».
+EOF
+
+# The id is random, as for every bundle taflux creates.
+mkdir "$ziel/inbox"
+cat > "$ziel/inbox/.taflux.yaml" <<EOF
+bundle_id: bnd_$(od -An -N3 -tx1 /dev/urandom | tr -d ' \n')
+readers: [$admin]
+maintainers: [$admin]
+scope: local
 EOF
 
 git -C "$ziel" add -A

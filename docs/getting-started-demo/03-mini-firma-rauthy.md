@@ -101,7 +101,8 @@ bash docs/getting-started-demo/neue-wissensbasis.sh \
 ```
 
 Erwartet: «Angelegt: daten/mini/bundle». `admins: [admin]`, Gruppen
-`admin` und `team`. Kein Bundle: Die legt Petra im Editor an.
+`admin` und `team`. Nur ein Bundle, der allgemeine Eingang `inbox`; die
+anderen legt Petra im Editor an.
 
 ## 3. Rauthy starten und einrichten
 
@@ -231,7 +232,7 @@ Inkognito-Modus (oder nacheinander abmelden: «Einstellungen» → «Konto» →
 
 **5.1 Petra legt die Bundles an.** «Anmelden» → bei Rauthy
 `petra.schmid@ingenieurbuero.test`, `Test-1234!!!!!`. Zurück im Editor:
-«Einstellungen» → «Bundles» → «Das erste Bundle anlegen»:
+«Einstellungen» → «Bundles» → «+ Neues Bundle»:
 
 | «Ordnername» | Leserkreis ändert sich | «Lesergruppen» | Gruppen, die ändern dürfen |
 | --- | --- | --- | --- |

@@ -103,7 +103,8 @@ Erwartet: «Angelegt: daten/einzelperson/bundle» und ein Commit
 «taflux: leere Wissensbasis (inhaber)». Das Skript legt die vier
 Schema-Dateien an: `admins: [inhaber]`, die Gruppe `inhaber`, die zwei
 Vertrauensräume `local` und `cloud`, drei Typen (`policy`, `guideline`,
-`concept`). Mehr nicht: keine Notiz, kein Bundle.
+`concept`). Dazu den allgemeinen Eingang, das Bundle `inbox`: Dort warten
+Notizen ohne Ziel. Mehr nicht: keine Notiz, kein weiteres Bundle.
 
 ## 2b. Oder: mit Demo-Material starten
 
@@ -324,7 +325,7 @@ Erwartet: Schnappschüsse mit den Pfaden `/bundle` und `/backups/pgbackrest`.
 
 ## 7. Die Vorführ-Daten löschen: zurück zum sauberen Anfang
 
-Ziel: dieselbe Lage wie nach Schritt 2. Keine Notiz, kein Bundle, keine
+Ziel: dieselbe Lage wie nach Schritt 2. Keine Notiz, nur das Bundle `inbox`, keine
 Geschichte, ein leerer Suchindex. Die Umgebungsdatei bleibt.
 
 Warum `.git` mit muss: In der Geschichte des Repositorys stehen die
@@ -360,8 +361,8 @@ tc exec postgres psql -U postgres -d taflux_cloud -tAc "SELECT count(*) FROM doc
 node docs/getting-started-demo/mcp-aufruf.mjs http://127.0.0.1:8849/mcp list_bundles
 ```
 
-Erwartet: zweimal `0`, und keine Bundles. Im Editor (Seite neu laden):
-«Das erste Bundle anlegen».
+Erwartet: zweimal `0`, und nur das Bundle `inbox`. Im Editor (Seite neu
+laden) steht unter «Einstellungen» → «Bundles» ebenso nur `inbox`.
 
 **Die Sicherungen behalten die Vorführ-Daten.** Sie sollen ja jeden Stand
 zurückholen können. Wer sie auch loswerden will, bevor es in Betrieb

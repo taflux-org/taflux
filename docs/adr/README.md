@@ -208,6 +208,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0115](0115-https-for-the-gateways-in-a-compose-file-of-its-own.md) | HTTPS for the gateways in a Compose file of its own, with the certificate from files | Accepted |
 | [0116](0116-compose-files-for-the-cloud-endpoint-on-a-server-of-its-own.md) | Compose files for the cloud endpoint on a server of its own, with two ways to use it | Accepted |
 | [0117](0117-identity-provider-on-a-server-of-its-own-reached-through-a-forwarder.md) | The identity provider has a server of its own; each taflux server reaches it through a forwarder with one fixed address | Accepted |
+| [0118](0118-a-note-from-a-cloud-endpoint-waits-in-the-inbox-of-its-target-bundle.md) | A note from a cloud endpoint waits in the inbox of its target bundle; the takeover chooses the place, not the endpoint | Accepted |
 
 ## Quellen zur Form
 

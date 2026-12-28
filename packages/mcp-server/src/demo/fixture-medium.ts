@@ -1,6 +1,6 @@
 /**
  * Demo «Ingenieurbüro», medium size (`taflux demo init --size medium`): four
- * bundles of the large size, about 100 notes. For trying out a new
+ * bundles of the large size and its general inbox, about 100 notes. For trying out a new
  * installation: with a model on the processor or at a provider, reading in
  * the large size (1700 articles) takes long, and the small one has too
  * little to search in.
@@ -13,6 +13,8 @@
  *    reach the cloud endpoint. Rietli contradicts a rule of `brandschutz`,
  *    and that contradiction is still open.
  *  - `fachwissen`: part of the Wikipedia articles, for the search.
+ * And `inbox`, the general inbox: a note from a cloud endpoint that names no
+ * target is taken over only where this bundle exists (ADR 0118).
  *
  * The texts, persons and steps are those of the large size; nothing is
  * written twice. Edges to a bundle that is not here are left out.
@@ -26,6 +28,7 @@ export const MEDIUM_BUNDLES: readonly string[] = [
   LARGE_BUNDLES.sonnenhalde.path,
   LARGE_BUNDLES.rietli.path,
   LARGE_BUNDLES.fachwissen.path,
+  LARGE_BUNDLES.inbox.path,
 ];
 
 /** The folders of `fachwissen` whose articles are taken, without folders below them. */

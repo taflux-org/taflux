@@ -53,7 +53,7 @@ unsicher sind, tragen den Hinweis **Noch nie gelaufen**.
 
 | Datei | wozu |
 | --- | --- |
-| `neue-wissensbasis.sh` | legt eine leere Wissensbasis an (git, vier Schema-Dateien) — 02, 03 |
+| `neue-wissensbasis.sh` | legt eine leere Wissensbasis an (git, vier Schema-Dateien, allgemeiner Eingang) — 02, 03 |
 | `beispiel-markdown/` | vier erfundene Notizen eines Beratungsbüros zum Importieren — 02, 03 |
 | `mcp-aufruf.mjs` | ruft ein Werkzeug eines Endpunkts auf, wie ein Agent — 02, 04 |
 | `portal-notiz.mjs` | liefert eine Notiz ab wie ein Kundenportal (Quarantäne) — 04 |

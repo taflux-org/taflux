@@ -23,9 +23,9 @@ for (const s of steps) {
 }
 
 describe("the medium demo", () => {
-  it("has four bundles, about 100 notes and 300 to 500 sections", () => {
-    expect(Object.values(scenario.bundles).map((b) => b.path)).toHaveLength(4);
-    expect(Object.keys(scenario.scaffold).filter((f) => f.endsWith(".taflux.yaml"))).toHaveLength(4);
+  it("has four bundles and the general inbox, about 100 notes and 300 to 500 sections", () => {
+    expect(Object.values(scenario.bundles).map((b) => b.path)).toHaveLength(5);
+    expect(Object.keys(scenario.scaffold).filter((f) => f.endsWith(".taflux.yaml"))).toHaveLength(5);
     const notes = of("note").length + articles.length;
     expect(notes).toBeGreaterThanOrEqual(90);
     expect(notes).toBeLessThanOrEqual(110);

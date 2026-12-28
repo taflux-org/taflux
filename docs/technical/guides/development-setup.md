@@ -76,7 +76,7 @@ an earlier demo in this folder.
 | `--size` | Bundles | Notes | For |
 | --- | --- | --- | --- |
 | `small` | 17 | about 40 | development and tests |
-| `medium` | 4 | about 100 | trying out a new installation |
+| `medium` | 5 | about 100 | trying out a new installation |
 | `large`, the default | 19 | about 1,900 | showing every scenario |
 
 For an **empty** knowledge base, use this script. It needs a folder that does not exist yet, the
