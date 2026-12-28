@@ -79,6 +79,7 @@ license: Apache-2.0
 # Guides
 
 * [Run taflux with Docker Compose](guides/run-with-docker-compose.md) - How to set up, check, update and look after an installation with Docker Compose.
+* [Install taflux for production](guides/install-for-production.md) - The order of the steps for an installation on three servers, with demo data to check it or empty for real use, and how to get from one to the other.
 * [Set up HTTPS](guides/set-up-https.md) - How to encrypt the connections to the gateways, open them for other computers, and switch between HTTP/2 and HTTP/3.
 * [Run the cloud endpoint on its own server](guides/run-the-cloud-endpoint-on-its-own-server.md) - How to set up the endpoint for cloud models on a second server that knows nothing of the inside, only for writing or also for reading.
 * [Sign in with two servers](guides/sign-in-with-two-servers.md) - How agents and people sign in when the cloud endpoint and the identity provider each have a server of their own.
