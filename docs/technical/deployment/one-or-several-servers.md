@@ -56,13 +56,14 @@ server.
 
 ## Current state
 
-The code for the two-server setup exists. Ready-made Compose files for it do not
-exist yet. ADR 0084 describes how the servers are to be set up.
+The Compose files for two servers exist, and [a guide](../guides/run-the-cloud-endpoint-on-its-own-server.md)
+describes them. Both ways, only writing and also reading, have been tried on two servers. ADR 0084 describes how
+the servers are to be set up in operation; the files for that do not exist yet.
 
 ### Settings for two servers
 
 On one server, the services exchange new notes and requests through shared folders. With two servers, an
-`https://` address takes the place of the folder:
+`https://` address takes the place of the folder. `compose.cloud-host.yaml` and `compose.inside-host.yaml` set these values:
 
 | Setting | Service | Value |
 | --- | --- | --- |
@@ -86,9 +87,11 @@ On one server, the services exchange new notes and requests through shared folde
 
 - [ADR 0083](../../adr/0083-cloud-endpoint-on-a-host-of-its-own-inside-fetches-over-https.md): the cloud endpoint on a server of its own
 - [ADR 0084](../../adr/0084-hosts-set-up-with-compose-cloud-init-and-scripts.md): how the servers are set up
+- [ADR 0116](../../adr/0116-compose-files-for-the-cloud-endpoint-on-a-server-of-its-own.md): the Compose files for two servers
 
 ## See also
 
+- [Run the cloud endpoint on its own server](../guides/run-the-cloud-endpoint-on-its-own-server.md)
 - [Storage, index and endpoints](../building-blocks/storage-index-endpoints.md)
 - [Trust space](../glossary/trust-space.md)
 - [HTTP](../interfaces/http.md): addresses and encryption

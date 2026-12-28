@@ -104,4 +104,50 @@ describe("built dist/server.js boots as a program (main-guard regression)", () =
     },
     15000,
   );
+
+  // main() ran before a `const` further down in server.ts existed: this one
+  // kind of endpoint stopped with «Cannot access 'metas' before
+  // initialization», and no test started it as a program.
+  it.skipIf(!existsSync(DIST))(
+    "a read-write endpoint without the knowledge base gets as far as asking its database",
+    async () => {
+      const scratch = await mkdtemp(join(tmpdir(), "taflux-smoke-rw-"));
+      const empty = await freshTestDatabase("smoke_rw");
+      try {
+        const child = spawn(process.execPath, [DIST], {
+          env: {
+            ...process.env,
+            TAFLUX_TRANSPORT: "http",
+            TAFLUX_ACTOR: "agent",
+            TAFLUX_SINGLE_PERSON_ID: "tester",
+            TAFLUX_SINGLE_PERSON_NAME: "Tester",
+            TAFLUX_SINGLE_PERSON_GROUPS: "everyone",
+            TAFLUX_HTTP_PORT: "0",
+            TAFLUX_GIT_AUTHOR_NAME: "taflux-agent",
+            TAFLUX_GIT_AUTHOR_EMAIL: "agent@taflux.ch",
+            TAFLUX_EMBEDDER: "hashing",
+            TAFLUX_TRUST_SPACE: "cloud",
+            TAFLUX_PROFILE: "read-write",
+            TAFLUX_INDEX: "postgres",
+            TAFLUX_PG_URL: empty.url,
+            TAFLUX_STATE_DIR: join(scratch, "state"),
+            TAFLUX_INBOX_DIR: join(scratch, "inbox"),
+            TAFLUX_INBOX_TOKEN: "0123456789abcdef0123",
+          },
+          stdio: "pipe",
+        });
+        children.push(child);
+        let output = "";
+        child.stderr?.on("data", (d) => (output += String(d)));
+        const code = await new Promise<number | null>((r) => child.once("close", r));
+        // The database is empty: refused, with the reason a person can act on.
+        expect(code).toBe(1);
+        expect(output).toMatch(/holds no trust spaces|meta_files/);
+      } finally {
+        await empty.drop();
+        await rm(scratch, { recursive: true, force: true });
+      }
+    },
+    15000,
+  );
 });

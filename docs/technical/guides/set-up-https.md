@@ -269,3 +269,4 @@ Rauthy, and an agent that signs in at Rauthy and reads. HTTP/3, long answers, th
 - [HTTP](../interfaces/http.md): addresses and encryption
 - [Settings of the services (.env)](../deployment/settings.md)
 - [Services and networks](../deployment/services-and-networks.md)
+- [Run the cloud endpoint on its own server](run-the-cloud-endpoint-on-its-own-server.md)

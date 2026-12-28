@@ -29,8 +29,8 @@ newer() { say "newer  $1" "       $2"; [ "$result" = 2 ] || result=1; }
 silent() { say "?      $1" "       no answer for $2"; result=2; }
 say() { printf '%s\n' "$@"; }
 
-# Node.js and PostgreSQL: the newest of the same major version. A new major
-# version is a decision of its own.
+# Node.js, PostgreSQL and HAProxy: the newest of the same line (HAProxy: 3.4,
+# which gets updates for years). A new line is a decision of its own.
 follow() {
   local pinned=$1 moving=$2 variable=$3 now number
   if ! now=$(digest "$moving"); then
@@ -51,21 +51,35 @@ release() {
     grep -oE '"tag_name": *"[^"]+"' | head -n1 | cut -d'"' -f4 | sed 's/^v//'
 }
 
+# llama.cpp has several releases a day, and an image for only some of them: the
+# newest one with an image, from the latest release back to the version in use.
+with_image() {
+  local oldest=${2#b} number=${3#b} tries=0
+  while [ "$number" -gt "$oldest" ] && [ "$tries" -lt 50 ]; do
+    if digest "$1b$number" >/dev/null; then break; fi
+    number=$((number - 1)) tries=$((tries + 1))
+  done
+  echo "b$number"
+}
+
 # The others: is there a later release, or was the same version built again?
 compare() {
   local name=${1%@*} pinned=${1#*@} repository=${1#*/} latest now
   repository=${repository%%:*}
-  local version=${name##*:}
+  local version=${name##*:} prefix=
+  # llama.cpp: the release «b123» is the image «server-b123», if there is one.
+  case "$version" in server-*) prefix=server- version=${version#server-} ;; esac
   if ! latest=$(release "$repository") || [ -z "$latest" ]; then
     silent "$name" "the releases of $repository"
     return
   fi
   # The project may mark an update of an older line as the latest.
   latest=$(printf '%s\n' "$version" "$latest" | sort -V | tail -n1)
-  if ! now=$(digest "${name%:*}:$latest"); then
-    silent "$name" "${name%:*}:$latest"
+  [ -z "$prefix" ] || latest=$(with_image "${name%:*}:$prefix" "$version" "$latest")
+  if ! now=$(digest "${name%:*}:$prefix$latest"); then
+    silent "$name" "${name%:*}:$prefix$latest"
   elif [ "$latest" != "$version" ]; then
-    newer "$name" "${name%:*}:$latest@$now"
+    newer "$name" "${name%:*}:$prefix$latest@$now"
   elif [ "$now" != "$pinned" ]; then
     newer "$name" "$name@$now  (the same version, built again)"
   else
@@ -80,6 +94,7 @@ for image in $(grep -hoE '[a-z0-9./-]+:[A-Za-z0-9._-]+@sha256:[0-9a-f]{64}' \
   case "$image" in
     node:*) follow "$image" node:26-bookworm-slim NODE_VERSION ;;
     postgres:*) follow "$image" postgres:18-trixie PG_VERSION ;;
+    haproxy:*) follow "$image" haproxy:3.4-trixie HAPROXY_VERSION ;;
     *) compare "$image" ;;
   esac
 done

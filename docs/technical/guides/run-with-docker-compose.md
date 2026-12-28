@@ -200,3 +200,4 @@ updates do not arrive by themselves**. Once a month, look for newer ones with `b
 - [Update the dependencies](update-the-dependencies.md)
 - [Connect an identity provider](connect-an-identity-provider.md)
 - [Set up HTTPS](set-up-https.md)
+- [Run the cloud endpoint on its own server](run-the-cloud-endpoint-on-its-own-server.md)

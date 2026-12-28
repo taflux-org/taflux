@@ -1,5 +1,9 @@
 # Change log
 
+## 2026-12-28
+* **Update**: A new guide describes how to [run the cloud endpoint on its own server](guides/run-the-cloud-endpoint-on-its-own-server.md), only for writing or also for reading.
+* **Update**: Corrected: a cloud endpoint on its own server now follows the disclosure level of its trust space. Before, it always used `L2`.
+
 ## 2026-12-27
 * **Update**: A new guide describes how to [set up HTTPS](guides/set-up-https.md). The guide about the identity provider now says what to adapt if it runs outside Docker.
 * **Update**: The agent at the cloud endpoint learns that a rule has an exception or a contradiction this endpoint does not have.

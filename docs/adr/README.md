@@ -206,6 +206,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0113](0113-encrypted-log-of-the-sections-an-agent-received.md) | An encrypted log records which sections an agent received; taflux can write it but not read it | Accepted |
 | [0114](0114-the-cloud-agent-learns-that-a-rule-has-an-exception-it-cannot-see.md) | The cloud agent learns that a rule has an exception or contradiction it cannot see; the index service writes a number next to the rule | Accepted |
 | [0115](0115-https-for-the-gateways-in-a-compose-file-of-its-own.md) | HTTPS for the gateways in a Compose file of its own, with the certificate from files | Accepted |
+| [0116](0116-compose-files-for-the-cloud-endpoint-on-a-server-of-its-own.md) | Compose files for the cloud endpoint on a server of its own, with two ways to use it | Accepted |
 
 ## Quellen zur Form
 

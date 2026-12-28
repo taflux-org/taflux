@@ -853,19 +853,6 @@ async function main(): Promise<void> {
   await server.connect(transport);
 }
 
-// Start only when run directly, not when imported by tests. Paths are compared
-// after resolving because import.meta.url percent-encodes characters such as
-// spaces.
-const entryPath = process.argv[1] ? resolve(process.argv[1]) : "";
-const selfPath = fileURLToPath(import.meta.url);
-const isMain = entryPath !== "" && entryPath === selfPath;
-if (isMain) {
-  main().catch((err) => {
-    console.error(err instanceof Error ? err.message : String(err));
-    process.exit(1);
-  });
-}
-
 /** One inbox repository per folder and process (every HTTP session shares it). */
 const inboxRepos = new Map<string, InboxRepo>();
 export function inboxRepoFor(dir: string, meta: FileSystemPort): InboxRepo {
@@ -968,4 +955,21 @@ export function lazyDirectory(
       }
     },
   };
+}
+
+// Stays the last statement of this file: main() runs at once, and a `const`
+// further down would not exist yet (a read-write endpoint without the
+// knowledge base then stopped with "Cannot access 'metas'").
+//
+// Start only when run directly, not when imported by tests. Paths are compared
+// after resolving because import.meta.url percent-encodes characters such as
+// spaces.
+const entryPath = process.argv[1] ? resolve(process.argv[1]) : "";
+const selfPath = fileURLToPath(import.meta.url);
+const isMain = entryPath !== "" && entryPath === selfPath;
+if (isMain) {
+  main().catch((err) => {
+    console.error(err instanceof Error ? err.message : String(err));
+    process.exit(1);
+  });
 }

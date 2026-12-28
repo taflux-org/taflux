@@ -3,14 +3,22 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import type { FileSystemPort } from "@taflux/knowledge-store";
 import { freshTestDatabase, type TestDatabase } from "@taflux/retrieval/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SystemGit } from "../src/git-adapter.js";
 import { createHttpApp } from "../src/http.js";
-import { assertCloudAccessMatches, DbMetaFileSystem, EmptyFileSystem } from "../src/inbox/cloud-endpoint.js";
+import {
+  assertCloudAccessMatches,
+  DbMetaFileSystem,
+  EmptyFileSystem,
+  inboxEndpointSpace,
+} from "../src/inbox/cloud-endpoint.js";
 import { Indexer } from "../src/indexer/indexer.js";
 import { buildEmbedder, configuredVectorTuning } from "../src/operations.js";
 import { buildServer, readConfig } from "../src/server.js";
+import type { ToolContext } from "../src/tools/context.js";
+import { resolveDisclosure } from "../src/tools/delivery-finding.js";
 import { actorAsPerson, type Bundle, confirmedBy, makeBundle, noteText } from "./helpers.js";
 
 /**
@@ -205,6 +213,10 @@ describe("read_write", () => {
     await bundle.git(["commit", "-q", "-m", "seed"]);
     local = await freshTestDatabase("f_local");
     cloud = await freshTestDatabase("f_cloud");
+    await index();
+  });
+
+  async function index(): Promise<void> {
     const indexer = new Indexer({
       git: new SystemGit(bundle.root),
       // The same embedder the endpoint builds from the environment.
@@ -222,7 +234,14 @@ describe("read_write", () => {
     } finally {
       await indexer.close();
     }
-  });
+  }
+
+  async function setDisclosure(level: string): Promise<void> {
+    await bundle.write("schema/trust-spaces.md", policy(`    cloud_access: read_write\n    disclosure: ${level}\n`));
+    await bundle.git(["add", "-A"]);
+    await bundle.git(["commit", "-q", "-m", `disclosure ${level}`]);
+    await index();
+  }
 
   afterEach(async () => {
     await local.drop();
@@ -238,6 +257,48 @@ describe("read_write", () => {
       await meta.close();
     }
     await expect(assertCloudAccessMatches(new EmptyFileSystem(), "cloud")).rejects.toThrow(/holds no trust spaces/);
+  });
+
+  it("takes the disclosure level of its trust space from its database, for every answer anew", async () => {
+    const meta = new DbMetaFileSystem(cloud.url, 0);
+    const endpoint = (fs: FileSystemPort) =>
+      ({ fs, trustSpace: inboxEndpointSpace("cloud") }) as unknown as ToolContext;
+    const level = () => resolveDisclosure(endpoint(meta));
+    try {
+      expect(await level()).toBe("L2");
+      await setDisclosure("L1");
+      expect(await level()).toBe("L1");
+      await setDisclosure("L0");
+      expect(await level()).toBe("L0");
+    } finally {
+      await meta.close();
+    }
+    // Without its trust space or without its database: nothing is said.
+    expect(await resolveDisclosure(endpoint(new EmptyFileSystem()))).toBe("L0");
+    const broken = new EmptyFileSystem();
+    broken.readFile = async () => {
+      throw new Error("database gone");
+    };
+    expect(await resolveDisclosure(endpoint(broken))).toBe("L0");
+  });
+
+  it("says nothing about left-out sections with L0", async () => {
+    const search = async () => {
+      const c = await connect("read-write", { TAFLUX_PG_URL: cloud.url });
+      try {
+        return (await c.client.callTool({
+          name: "search_knowledge",
+          arguments: { query: "Reisekosten Beleg Pauschale Franken" },
+        })) as { isError?: boolean; structuredContent?: Record<string, unknown> };
+      } finally {
+        await c.close();
+      }
+    };
+    await setDisclosure("L0");
+    const res = await search();
+    expect(res.isError, JSON.stringify(res)).not.toBe(true);
+    expect(res.structuredContent).not.toHaveProperty("omissions_checked");
+    expect(res.structuredContent).not.toHaveProperty("possible_omissions");
   });
 
   it("reads metadata and sections from its database, and nothing else", async () => {

@@ -71,3 +71,4 @@ Choose `L0` where even the existence of something is secret, for example the nam
 - [Confidentiality](../crosscutting/confidentiality.md)
 - [Settings in the knowledge base](../interfaces/settings-files.md)
 - [Connect an agent app safely](../guides/connect-an-agent-app.md)
+- [Run the cloud endpoint on its own server](../guides/run-the-cloud-endpoint-on-its-own-server.md)
