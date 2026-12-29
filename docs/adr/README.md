@@ -210,6 +210,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0117](0117-identity-provider-on-a-server-of-its-own-reached-through-a-forwarder.md) | The identity provider has a server of its own; each taflux server reaches it through a forwarder with one fixed address | Accepted |
 | [0118](0118-a-note-from-a-cloud-endpoint-waits-in-the-inbox-of-its-target-bundle.md) | A note from a cloud endpoint waits in the inbox of its target bundle; the takeover chooses the place, not the endpoint | Accepted |
 | [0119](0119-the-explorer-docks-beside-the-list-in-l-too.md) | The explorer docks beside the list in L too | Accepted |
+| [0120](0120-embedding-model-at-a-provider-needs-a-consent-and-local-refuses-the-internet.md) | An embedding model at a provider needs a consent in the knowledge base, and «local» refuses an address on the internet | Accepted |
 
 ## Quellen zur Form
 
