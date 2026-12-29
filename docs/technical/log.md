@@ -1,6 +1,7 @@
 # Change log
 
 ## 2026-12-29
+* **Update**: The taflux image builds on Debian trixie. The guide about the dependencies and the list of decisions say so.
 * **Update**: The guide about the production installation describes the inside server at Infomaniak: creating, starting and stopping it, only for a private demo.
 * **Update**: The guide about the dependencies describes how the PostgreSQL image for a server with another processor is kept, and how a new version is noticed.
 * **Update**: The guide about the production installation describes how to set up the identity provider at Infomaniak. The guide about signing in with two servers describes port 443.

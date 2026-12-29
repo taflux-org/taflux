@@ -179,7 +179,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0086](0086-between-two-local-bundles-only-related-and-terms-with-a-role-are-protected.md) | Between two bundles with scope local only the type with the role `related`; a term with a role is protected | Accepted |
 | [0087](0087-edge-suggestions-every-type-either-direction-what-set-relation-takes-best-five.md) | Edge suggestions: every type, either direction, only what `set_relation` takes, the best five per section | Accepted; point 8 superseded by 0112 |
 | [0088](0088-notes-move-within-a-bundle-bundles-renamed-and-deleted-by-admins.md) | Notes move within their bundle in one commit, with a preview; bundles are renamed and deleted by admins | Accepted; point 9 changed by 0101, point 8 superseded by 0112 |
-| [0089](0089-node-26-pnpm-installed-by-npm-on-debian-bookworm.md) | taflux runs on Node 26; the image installs pnpm with npm in the version `packageManager` names, on Debian bookworm | Accepted |
+| [0089](0089-node-26-pnpm-installed-by-npm-on-debian-bookworm.md) | taflux runs on Node 26; the image installs pnpm with npm in the version `packageManager` names, on Debian bookworm | Accepted; point 2 replaced by 0123 |
 | [0090](0090-tsdown-builds-the-packages-instead-of-tsup.md) | tsdown builds knowledge-store, retrieval and mcp-server instead of tsup | Accepted |
 | [0091](0091-biome-lints-instead-of-eslint-no-formatter-yet-typescript-7-only.md) | Biome lints instead of ESLint; no formatter yet; TypeScript 7 is the only TypeScript | Accepted; point 6 superseded by 0092 |
 | [0092](0092-biome-formats-the-code-two-spaces-width-120-imports-sorted.md) | Biome formats the code: Biome's defaults with 2 spaces and width 120, imports sorted | Accepted |
@@ -213,6 +213,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0120](0120-embedding-model-at-a-provider-needs-a-consent-and-local-refuses-the-internet.md) | An embedding model at a provider needs a consent in the knowledge base, and «local» refuses an address on the internet | Accepted |
 | [0121](0121-the-server-of-the-identity-provider-is-replaced-its-accounts-are-on-a-volume.md) | The server of the identity provider is replaced, not changed; its accounts and keys are on a volume of their own | Accepted |
 | [0122](0122-the-inside-server-at-infomaniak-gets-new-addresses-and-ready-images.md) | The inside server at Infomaniak gets ready images over SSH; for a private demo, it gets a new address at every start | Accepted |
+| [0123](0123-the-taflux-image-builds-on-debian-trixie.md) | The taflux image builds on Debian trixie, like the PostgreSQL image | Accepted |
 
 ## Quellen zur Form
 

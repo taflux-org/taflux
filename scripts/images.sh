@@ -92,7 +92,7 @@ compare() {
 for image in $(grep -hoE '[a-z0-9./-]+:[A-Za-z0-9._-]+@sha256:[0-9a-f]{64}' \
   Dockerfile docker/*/Dockerfile compose*.yaml | sort -u); do
   case "$image" in
-    node:*) follow "$image" node:26-bookworm-slim NODE_VERSION ;;
+    node:*) follow "$image" node:26-trixie-slim NODE_VERSION ;;
     postgres:*) follow "$image" postgres:18-trixie PG_VERSION ;;
     haproxy:*) follow "$image" haproxy:3.4-trixie HAPROXY_VERSION ;;
     *) compare "$image" ;;

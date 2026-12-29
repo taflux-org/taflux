@@ -27,7 +27,9 @@
 # With the checksum behind it, a build next month uses the same image as
 # today's; the version before it is only for people. Security updates no
 # longer arrive by themselves: `bash scripts/images.sh` names newer images.
-ARG NODE_IMAGE=node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214
+# The same Debian as docker/postgres, on which stage 3 runs the tests: so they
+# use the git that the finished image has, too (ADR 0123).
+ARG NODE_IMAGE=node:26.15.1-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e
 
 # ---- Stage 1: dependencies --------------------------------------------------
 # Tool chain for native extensions of npm packages; it stays as long as a

@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted and decided by the user, 2026-12-15.
+Accepted and decided by the user, 2026-12-15. Point 2 replaced by
+[ADR 0123](0123-the-taflux-image-builds-on-debian-trixie.md): Debian trixie.
 
 ## Context
 

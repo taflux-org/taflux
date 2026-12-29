@@ -48,6 +48,12 @@ describe("the images of other projects", () => {
     const names = new Set(all.map((i) => i.split(":")[0]));
     expect(new Set(all).size, [...new Set(all)].join("\n")).toBe(names.size);
   });
+
+  it("Node.js and PostgreSQL stand on the same Debian: the tests in the build use the git of the image (ADR 0123)", () => {
+    const debian = (name: string) => all.find((i) => i.startsWith(`${name}:`))?.match(/^[^:]+:[\d.]+-([a-z]+)/)?.[1];
+    expect(debian("node")).toMatch(/^[a-z]+$/);
+    expect(debian("node")).toBe(debian("postgres"));
+  });
 });
 
 describe("scripts/images.sh", () => {
@@ -79,7 +85,7 @@ describe("scripts/images.sh", () => {
     const out: Record<string, string> = {};
     for (const image of [...DOCKERFILES.flatMap(basesOf), ...COMPOSE.flatMap(imagesOf)]) {
       const [name, digest] = image.split("@") as [string, string];
-      if (name.startsWith("node:")) out["node:26-bookworm-slim --format {{.Manifest"] = digest;
+      if (name.startsWith("node:")) out["node:26-trixie-slim --format {{.Manifest"] = digest;
       else if (name.startsWith("postgres:")) out["postgres:18-trixie --format {{.Manifest"] = digest;
       else if (name.startsWith("haproxy:")) out["haproxy:3.4-trixie --format {{.Manifest"] = digest;
       else {
@@ -102,11 +108,11 @@ describe("scripts/images.sh", () => {
   it("a newer Node.js: names the line to put into the Dockerfile", () => {
     const r = run({
       ...current(),
-      "node:26-bookworm-slim --format {{.Manifest": OTHER,
-      "node:26-bookworm-slim --format {{json": '{"Env":["PATH=/bin","NODE_VERSION=26.99.1"]}',
+      "node:26-trixie-slim --format {{.Manifest": OTHER,
+      "node:26-trixie-slim --format {{json": '{"Env":["PATH=/bin","NODE_VERSION=26.99.1"]}',
     });
     expect(r.code).toBe(1);
-    expect(r.out).toContain(`node:26.99.1-bookworm-slim@${OTHER}`);
+    expect(r.out).toContain(`node:26.99.1-trixie-slim@${OTHER}`);
   });
 
   it("tells a later release from the same version built again", () => {

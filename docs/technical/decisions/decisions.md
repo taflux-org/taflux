@@ -191,6 +191,7 @@ People judge; taflux only points something out.
 | [0065](../../adr/0065-betriebsmeldungen-mit-bericht.md) | Messages for administrators. |
 | [0052](../../adr/0052-apache-2-0-fuer-das-ganze-repository.md) | Apache License 2.0. |
 | [0089](../../adr/0089-node-26-pnpm-installed-by-npm-on-debian-bookworm.md) | Node.js 26. |
+| [0123](../../adr/0123-the-taflux-image-builds-on-debian-trixie.md) | The taflux image builds on Debian trixie. |
 | [0090](../../adr/0090-tsdown-builds-the-packages-instead-of-tsup.md) | tsdown builds the packages. |
 | [0091](../../adr/0091-biome-lints-instead-of-eslint-no-formatter-yet-typescript-7-only.md) | Biome checks the code. |
 | [0092](../../adr/0092-biome-formats-the-code-two-spaces-width-120-imports-sorted.md) | Biome formats the code. |

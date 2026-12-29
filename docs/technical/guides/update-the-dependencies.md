@@ -94,7 +94,7 @@ shows it):
 ```bash
 docker stop $(docker ps -q --filter label=com.docker.compose.project=taflux-mini \
   --filter label=com.docker.compose.service=rauthy)
-docker run --rm -v taflux-mini_rauthy-data:/data:ro -v "$HOME:/backup" node:26-bookworm-slim \
+docker run --rm -v taflux-mini_rauthy-data:/data:ro -v "$HOME:/backup" node:26-trixie-slim \
   tar -czf /backup/rauthy-data.tgz -C /data .
 ```
 
