@@ -196,6 +196,13 @@ export const ERROR_REASONS = {
   area_exists: ["path"],
   area_needs_person: [],
   area_folder_taken: ["path"],
+  // Deleting it with its notes (ADR 0124).
+  area_delete_needs_person: [],
+  area_missing: [],
+  area_changed: ["count"],
+  area_referenced: ["count", "refs"],
+  area_referenced_partly_hidden: ["count", "refs", "hidden"],
+  area_referenced_hidden: ["count"],
   // Edge suggestions by a language model (ADR 0085).
   suggestion_not_open: [],
   suggestion_policy_invalid: ["detail"],

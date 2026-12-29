@@ -10,13 +10,15 @@ import { DeleteBundleForm, NewBundleDialog, RenameBundleForm, type TreeFinding, 
 import { type BundleCheckShown, BundleMaintenance, checkLine } from "./BundleMaintenance.js";
 import { BundleRolesForm } from "./BundleRoles.js";
 import { type MoreItem, MoreMenu } from "./MoreMenu.js";
+import { DeleteMyAreaForm } from "./MyArea.js";
 
 /**
  * «Settings → Bundles and roles» (ADR 0102): one row per bundle with who may
  * read, change and confirm there, how many notes it holds and, for an admin,
  * when it was last checked and the menu to change it. Every person sees the
  * bundles they may read; only an admin (ADR 0014) changes one, and sees also
- * those they may not read, to manage them (ADR 0088).
+ * those they may not read, to manage them (ADR 0088). The own area is the
+ * exception: the person it belongs to deletes it here (ADR 0124).
  *
  * No tree: bundles never lie in one another, and folders and notes are the
  * explorer's (ADR 0101). The folders above the bundles are rows only for an
@@ -163,7 +165,8 @@ export function BundleTable(props: {
       // unless it holds none at all: then its row is the way to a first one.
       (admin && n.kind === "container" && (q === "" || hits.some((h) => h.path.startsWith(`${n.path}/`)))),
   );
-  const columns = admin ? 7 : 5;
+  const withMenu = admin || bundles.some((b) => b.my_area);
+  const columns = (admin ? 6 : 5) + (withMenu ? 1 : 0);
 
   /**
    * After a write: the table and the counts read again. Closes only what
@@ -191,17 +194,20 @@ export function BundleTable(props: {
     }
     const bundle = n.bundle as BundleNode;
     const holds = bundle.notes_in_subtree;
+    const remove = { label: t("ft.delete"), danger: true, run: open("delete") };
+    if (!admin) return bundle.my_area ? [remove] : [];
     return [
       // A bundle the admin may not read shows its roles, without a way to
       // change them here.
       ...(bundle.readable !== false ? [{ label: t("ft.roles"), run: open("roles") }] : []),
-      ...(n.path !== "" && !bundle.general_inbox ? [{ label: t("ft.rename"), run: open("rename") }] : []),
+      // The place of the own area is set by taflux (ADR 0088, point 6).
+      ...(n.path !== "" && !bundle.general_inbox && !bundle.my_area
+        ? [{ label: t("ft.rename"), run: open("rename") }]
+        : []),
       { label: t("bm.open"), run: open("maintain") },
       {
-        label: t("ft.delete"),
-        danger: true,
-        run: open("delete"),
-        ...(holds !== undefined && holds > 0 ? { disabled: t("ft.deleteNotEmpty") } : {}),
+        ...remove,
+        ...(holds !== undefined && holds > 0 && !bundle.my_area ? { disabled: t("ft.deleteNotEmpty") } : {}),
         ...(bundle.general_inbox ? { disabled: t("ft.deleteInbox") } : {}),
       },
     ];
@@ -245,6 +251,17 @@ export function BundleTable(props: {
     }
     const bundle = n.bundle as BundleNode | undefined;
     if (!bundle) return null;
+    if (panel.kind === "delete" && bundle.my_area) {
+      return (
+        <DeleteMyAreaForm
+          key={n.path}
+          adapter={adapter}
+          notes={bundle.notes_in_subtree ?? 0}
+          onDone={done}
+          onClose={close}
+        />
+      );
+    }
     if (panel.kind === "delete") {
       return <DeleteBundleForm key={n.path} adapter={adapter} node={n} onDone={done} onClose={close} />;
     }
@@ -325,7 +342,7 @@ export function BundleTable(props: {
             )}
           </td>
         )}
-        {admin && menu(n)}
+        {withMenu && (admin || b.my_area ? menu(n) : <td />)}
       </tr>
     );
   };
@@ -386,7 +403,7 @@ export function BundleTable(props: {
               <th scope="col">{t("roles.th.confirmers")}</th>
               <th scope="col">{t("ex.notes")}</th>
               {admin && <th scope="col">{t("bt.checked")}</th>}
-              {admin && <td />}
+              {withMenu && <td />}
             </tr>
           </thead>
           <tbody>

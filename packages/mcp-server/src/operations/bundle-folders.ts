@@ -8,17 +8,23 @@ import {
   type GitAuthor,
   type GitPort,
   isWithinPath,
+  listSections,
   MANIFEST_FILENAME,
   normalizeBundlePath,
   noteStateOf,
+  type Person,
+  parseBundleAddress,
   parseEdgeSuggestionPolicy,
   REFERRER_FILENAME,
+  sectionLinkTargets,
   serializeEdgeSuggestionPolicy,
+  TafluxError,
   WriteRuleError,
 } from "@taflux/knowledge-store";
 
 import { loadBundleMap } from "../bundle-registry.js";
-import { AREAS_DIR } from "./bundles.js";
+import { actingRights, splitByReadable } from "./acting-rights.js";
+import { AREAS_DIR, areaOf } from "./bundles.js";
 import { inboxRoot } from "./inbox.js";
 import { assertNewFolderNames } from "./names.js";
 import { isKnowledgeFile, parseForWrite } from "./notes.js";
@@ -279,4 +285,124 @@ export async function deleteBundleOp(
   if (policy !== null) await overlay.writeFile(EDGE_SUGGESTIONS_PATH, policy);
   const commit = await writeOverlay(fs, git, author, overlay, `taflux: delete_bundle ${b.path} (${b.bundle_id})`);
   return { bundle_id: b.bundle_id, path: b.path, commit, policy_changed: policy !== null };
+}
+
+export interface DeleteMyAreaResult {
+  bundle_id: string;
+  path: string;
+  commit: string;
+  /** How many notes went with it. */
+  notes: number;
+}
+
+/**
+ * Deletes the asker's own area with every note in it (ADR 0124). Only she
+ * reads it, so nobody else loses anything they could see; the text stays in
+ * git's history. An admin's `delete_bundle` still takes only an empty one.
+ *
+ * `notes` is the number she was shown before she confirmed: an agent may
+ * have put a note there since, and she would delete one she never saw.
+ */
+export async function deleteMyAreaOp(
+  fs: FileSystemPort,
+  git: GitPort,
+  author: GitAuthor,
+  actor: Actor,
+  person: Person | undefined,
+  args: { notes: number },
+): Promise<DeleteMyAreaResult> {
+  if (actor !== "human" || !person) {
+    throw new WriteRuleError("«My area» is deleted by the person it belongs to, not by an agent", {
+      reason: "area_delete_needs_person",
+    });
+  }
+  const bundles = await loadBundleMap(fs);
+  const area = areaOf(bundles, person);
+  // Fail-closed: a bundle elsewhere that only she reads is no area taflux
+  // made; an admin set it up, and it is not hers to delete.
+  if (!area || area.path === AREAS_DIR || !isWithinPath(AREAS_DIR, area.path)) {
+    throw new WriteRuleError("you have no area", { reason: "area_missing" });
+  }
+  const files = await filesUnder(fs, git, area.path);
+  // Fail-closed: a file git does not hold would be gone for good, without a
+  // history to bring it back.
+  const tracked = new Set(files);
+  const stray = (await fs.listFiles(area.path)).find((p) => !tracked.has(p));
+  if (stray !== undefined) {
+    throw new TafluxError(
+      "uncommitted_change",
+      `${stray} was put there outside taflux and not committed. Nothing was ` +
+        `deleted. Commit or remove that file first, then try again.`,
+      { reason: "uncommitted_change", params: { file: stray } },
+    );
+  }
+  const notes = files.filter((p) => isKnowledgeFile(p)).length;
+  if (notes !== args.notes) {
+    throw new WriteRuleError(`your area holds ${notes} note(s), not ${args.notes}; nothing was deleted`, {
+      reason: "area_changed",
+      params: { count: notes },
+    });
+  }
+  const places = await placesPointingInto(fs, bundles, area);
+  if (places.length > 0) {
+    const { named, hidden } = splitByReadable(places, (await actingRights(fs, actor)).mayRead);
+    const shown = named.slice(0, 3).join(", ") + (named.length > 3 ? ", …" : "");
+    throw new WriteRuleError(
+      `${places.length} place(s) outside your area point at its notes` +
+        (named.length > 0 ? ` (${shown})` : "") +
+        (hidden > 0 ? `, ${hidden} of them in bundles you may not read` : "") +
+        `; nothing was deleted. Remove those references first.`,
+      named.length === 0
+        ? { reason: "area_referenced_hidden", params: { count: hidden } }
+        : hidden === 0
+          ? { reason: "area_referenced", params: { count: named.length, refs: shown } }
+          : { reason: "area_referenced_partly_hidden", params: { count: places.length, refs: shown, hidden } },
+    );
+  }
+  const overlay = new OverlayFs(fs);
+  for (const p of files) await overlay.deleteFile(p);
+  const after = await loadBundleMap(overlay);
+  const policy = await policyAfter(overlay, after, area.bundle_id);
+  if (policy !== null) await overlay.writeFile(EDGE_SUGGESTIONS_PATH, policy);
+  const commit = await writeOverlay(
+    fs,
+    git,
+    author,
+    overlay,
+    `taflux: delete_my_area ${area.path} (${area.bundle_id})`,
+  );
+  return { bundle_id: area.bundle_id, path: area.path, commit, notes };
+}
+
+/**
+ * The sections outside a bundle that point into it (`path#sec-…`): by an
+ * edge, a link in the text or as the section that replaced them. All three
+ * name the bundle's id, so one search over the files finds the candidates;
+ * the directory does not list the third kind.
+ */
+async function placesPointingInto(
+  fs: FileSystemPort,
+  bundles: BundleMap,
+  into: { path: string; bundle_id: string },
+): Promise<string[]> {
+  const candidates = fs.findFixed
+    ? ((await fs.findFixed([into.bundle_id])).get(into.bundle_id) ?? [])
+    : await fs.listFiles(".");
+  const points = (to: string | undefined): boolean =>
+    to !== undefined && parseBundleAddress(to)?.bundleId === into.bundle_id.toLowerCase();
+  const places = new Set<string>();
+  for (const p of candidates) {
+    if (!isKnowledgeFile(p) || bundles.bundlePathOf(p) === into.path) continue;
+    const text = await fs.readFile(p);
+    if (text === null) continue;
+    const doc = parseForWrite(text, p);
+    for (const s of noteStateOf(doc).sections) {
+      if (points(s.superseded_by) || (s.edges ?? []).some((e) => points(e.to))) places.add(`${p}#${s.id}`);
+    }
+    for (const s of listSections(doc)) {
+      const body = doc.sections.find((x) => x.id === s.id)?.body ?? "";
+      if (s.id && sectionLinkTargets(body).some(points)) places.add(`${p}#${s.id}`);
+    }
+  }
+  return [...places].sort();
 }

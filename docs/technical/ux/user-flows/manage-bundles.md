@@ -21,7 +21,8 @@ x-doc-code:
 and confirm in it.
 
 **Requirement:** The person is an administrator (`admins` in `schema/repo.md`). Everyone else sees the bundles
-they may read, but cannot change them.
+they may read, but cannot change them. The only exception is her own «[My area](../../glossary/my-area.md)», which every person
+deletes herself.
 
 Everything happens in «Settings» → «Bundles and roles». The table shows one row per bundle. An
 administrator also sees bundles she may not read, but not how many notes they hold. The menu at the end of
@@ -86,6 +87,12 @@ chooses «Delete» in the menu and confirms.
 
 The history stays in Git. The general inbox cannot be deleted.
 
+### Delete «My area»
+
+Every person can delete her own area, also with notes in it. She chooses «Delete» in the menu of the row «My area».
+taflux says how many notes go, and she confirms. If a section outside the area points to one of these notes, taflux
+refuses and names the places she may read.
+
 ## Good to know
 
 - Every change is a commit. It is visible who changed which role, and when.
@@ -99,6 +106,7 @@ The history stays in Git. The general inbox cannot be deleted.
 - [ADR 0063](../../../adr/0063-regel-fuer-neue-namen.md): the rule for new names
 - [ADR 0088](../../../adr/0088-notes-move-within-a-bundle-bundles-renamed-and-deleted-by-admins.md): renaming and deleting bundles
 - [ADR 0102](../../../adr/0102-explorer-with-favourites-and-a-list-view-bundles-and-roles-in-one-table.md): bundles and roles in one table
+- [ADR 0124](../../../adr/0124-my-area-is-chosen-among-the-bundles-and-deleted-by-its-person.md): deleting «My area»
 
 ## See also
 

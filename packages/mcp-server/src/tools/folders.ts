@@ -1,14 +1,14 @@
 import { z } from "zod";
 
-import { deleteBundleOp, renameBundleFolderOp } from "../operations/bundle-folders.js";
+import { deleteBundleOp, deleteMyAreaOp, renameBundleFolderOp } from "../operations/bundle-folders.js";
 import { moveNotesOp } from "../operations/move-notes.js";
 import type { ToolContext } from "./context.js";
 import { fail, ok, type RegisterTool } from "./result.js";
 
 /**
  * Managing folders and bundles in the settings (ADR 0088): moving notes
- * within a bundle, renaming a bundle and deleting an empty one. People
- * only; who acts and when is the server's, in no input schema.
+ * within a bundle, renaming a bundle and deleting an empty one, and deleting
+ * one's own area (ADR 0124). People only; who acts and when is the server's, in no input schema.
  */
 export function registerFolderTools(reg: RegisterTool, ctx: ToolContext): void {
   reg(
@@ -125,6 +125,31 @@ export function registerFolderTools(reg: RegisterTool, ctx: ToolContext): void {
           bundle_id: args.bundle_id,
         });
         return ok(`Deleted ${result.path} (commit ${result.commit}).`, { ...result });
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
+
+  reg(
+    "delete_my_area",
+    {
+      title: "Delete my own area with its notes",
+      description:
+        "Deletes the asker's personal area (ADR 0124) with every note in " +
+        "it, its inbox included, in one commit. Only her own; no admin role " +
+        "needed. `notes` is the number of notes she was shown: refused when " +
+        "the area holds another number now. Refused while a section outside " +
+        "the area points into it. The text stays in git's history. She may " +
+        "make a new, empty area afterwards. Human-only.",
+      inputSchema: {
+        notes: z.number().int().min(0).describe("How many notes she was told would be deleted"),
+      },
+    },
+    async (args) => {
+      try {
+        const result = await deleteMyAreaOp(ctx.fs, ctx.git, ctx.author, ctx.actor, ctx.person, { notes: args.notes });
+        return ok(`Deleted your area with ${result.notes} note(s) (commit ${result.commit}).`, { ...result });
       } catch (err) {
         return fail(err);
       }

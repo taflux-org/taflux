@@ -1,9 +1,11 @@
 import { type JSX, useCallback, useEffect, useId, useState } from "react";
 import { type Adapter, errorReason, errorText } from "../lib/adapter.js";
+import { forgetBundleRights } from "../lib/bundle-rights.js";
 import { CLASSIFICATION_ORDER } from "../lib/classification.js";
 import { isInboxFolder, ownerOf } from "../lib/folder-tree.js";
 import { useI18n } from "../lib/i18n.js";
 import { suggestFileName } from "../lib/names.js";
+import { MY_AREA } from "../lib/query.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
 import { type BundleOption, BundlePicker } from "./BundlePicker.js";
@@ -56,6 +58,8 @@ export function NewNote(props: NewNoteProps): JSX.Element {
   const [classification, setClassification] = useState("internal");
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
+  /** Counts up once an area was made: the picker reads the bundles again. */
+  const [areasMade, setAreasMade] = useState(0);
 
   const reset = (): void => {
     setTarget("");
@@ -104,6 +108,32 @@ export function NewNote(props: NewNoteProps): JSX.Element {
         ? t("nn.needBody")
         : null;
 
+  const inArea = target === MY_AREA || offered?.find((b) => b.path === target)?.my_area === true;
+
+  /**
+   * The person's own area, made now (ADR 0124); null when refused. One made
+   * meanwhile in another window is as good: the server names its path.
+   */
+  const makeArea = async (): Promise<string | null> => {
+    const res = await adapter.callTool("create_my_area", {});
+    const error = res.structuredContent?.error as { params?: { path?: unknown } } | undefined;
+    const path =
+      res.isError && errorReason(res) === "area_exists"
+        ? error?.params?.path
+        : res.isError
+          ? undefined
+          : res.structuredContent?.path;
+    if (typeof path !== "string") {
+      setRefusal(serverMessage(res, t("area.failed")));
+      return null;
+    }
+    // It stays, even if the note is refused below: then it is simply chosen.
+    forgetBundleRights(adapter);
+    setTarget(path);
+    setAreasMade((n) => n + 1);
+    return path;
+  };
+
   const create = async (): Promise<void> => {
     if (missing) {
       setRefusal(missing);
@@ -112,11 +142,13 @@ export function NewNote(props: NewNoteProps): JSX.Element {
     setBusy(true);
     setRefusal(null);
     try {
+      const bundle = target === MY_AREA ? await makeArea() : target;
+      if (bundle === null) return;
       const write = (file: string) =>
         adapter.callTool("create_section", {
           file,
           // A folder in a bundle is taken as the proposed place (ADR 0013).
-          target_bundle: place || target,
+          target_bundle: place || bundle,
           // "" is the decision «no title of its own» (create_section).
           note_title: noteTitle.trim(),
           title: heading.trim(),
@@ -140,7 +172,7 @@ export function NewNote(props: NewNoteProps): JSX.Element {
       }
       const out = res.structuredContent ?? {};
       const file = String(out.file);
-      onToast(offered?.find((b) => b.path === target)?.my_area ? t("nn.createdArea") : t("nn.created", { file }));
+      onToast(inArea ? t("nn.createdArea") : t("nn.created", { file }));
       reset();
       props.onCreated(file, String(out.section_id));
     } catch (e) {
@@ -160,7 +192,14 @@ export function NewNote(props: NewNoteProps): JSX.Element {
         <div className="dialog-title" id={titleId}>
           {t("nn.title")}
         </div>
-        <BundlePicker adapter={adapter} value={target} onChange={takeTarget} onLoaded={onLoaded} offerMyArea />
+        <BundlePicker
+          adapter={adapter}
+          value={target}
+          onChange={takeTarget}
+          onLoaded={onLoaded}
+          offerMyArea
+          reloadKey={areasMade}
+        />
         {inTarget.length > 0 && (
           <label className="axis">
             <span>{t("nn.place")}</span>
@@ -188,9 +227,10 @@ export function NewNote(props: NewNoteProps): JSX.Element {
           <span>{t("nn.heading")}</span>
           <input className="search-box" value={heading} onChange={(e) => setHeading(e.target.value)} />
         </label>
-        <label className="axis">
+        {/* Its rows are the most it takes: in a low window it gives way first (styles.css). */}
+        <label className="axis nn-text">
           <span>{t("nn.body")}</span>
-          <textarea className="search-box" rows={8} value={body} onChange={(e) => setBody(e.target.value)} />
+          <textarea className="search-box" rows={14} value={body} onChange={(e) => setBody(e.target.value)} />
         </label>
         <label className="axis">
           <span>{t("ba.classification")}</span>
@@ -206,7 +246,7 @@ export function NewNote(props: NewNoteProps): JSX.Element {
             ))}
           </select>
         </label>
-        <p className="rel-hint">{offered?.find((b) => b.path === target)?.my_area ? t("nn.hintArea") : t("nn.hint")}</p>
+        <p className="rel-hint">{inArea ? t("nn.hintArea") : t("nn.hint")}</p>
         {refusal && (
           <p className="meta warn" role="alert">
             {refusal}

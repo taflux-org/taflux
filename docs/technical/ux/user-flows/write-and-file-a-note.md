@@ -27,7 +27,9 @@ else gives the note its place later, or she does it herself.
    optional.
 3. She chooses «Create». The note now waits in the inbox of this bundle.
 
-In «My area», the note is stored at once. There is no inbox.
+«My area – only for you» stands first in the list of bundles. It is a bundle of its own beside the others. If the
+person has none yet, it is created together with the note. A note she writes there is stored at once and does not
+wait in an inbox.
 
 **Good to know**
 
@@ -57,6 +59,7 @@ unconfirmed.
 - [ADR 0013](../../../adr/0013-eingang-je-bundle.md): one inbox per bundle
 - [ADR 0019](../../../adr/0019-schreiben-im-team-direkt-auf-main.md): what happens if two people change the same section
 - [ADR 0078](../../../adr/0078-my-area-a-bundle-read-by-one-person.md): «My area»
+- [ADR 0124](../../../adr/0124-my-area-is-chosen-among-the-bundles-and-deleted-by-its-person.md): «My area» in the list of bundles
 
 ## See also
 

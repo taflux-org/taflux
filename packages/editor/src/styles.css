@@ -4698,6 +4698,33 @@ button.rplace-part:hover {
   margin: 0;
   background: none;
 }
+/* «New note»: the text gives way in a low window, down to about four lines,
+   so that «Create» stays in sight; only below that the window scrolls. */
+.action-modal:has(> .new-note) {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+.action-modal > .new-note {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.new-note > * {
+  flex: none;
+}
+.new-note > .nn-text {
+  flex: 0 1 auto;
+  min-height: 8.5em;
+}
+.new-note > .nn-text > textarea {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.new-note > .dialog-actions {
+  padding-bottom: 16px;
+}
 .action-modal .dialog-title {
   font-size: 15px;
 }
@@ -5051,22 +5078,6 @@ button.rplace-part:hover {
 .relfoot .exc-secret {
   margin-left: 8px;
   font-size: 12px;
-}
-
-/* «Create my area» in «New note» (ADR 0078). */
-.my-area-offer {
-  display: block;
-  margin: 0 0 8px;
-}
-.my-area-create {
-  margin-top: 8px;
-  padding: 10px 12px;
-  border: 1px solid var(--edge-2);
-  border-radius: 9px;
-  background: var(--paper);
-}
-.my-area-create p {
-  margin: 6px 0;
 }
 
 /* The policy of edge suggestions in the settings (ADR 0085): one row per

@@ -600,6 +600,13 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
     { reads: true, writes: true, worktree: true, human_only: true },
   ),
   cap("delete_bundle", { args: [], output: "structure" }, { writes: true, worktree: true, human_only: true }),
+  // ADR 0124: the person's own area with its notes; a refusal may name
+  // sections she may read, so it reads.
+  cap(
+    "delete_my_area",
+    { args: [], output: "structure" },
+    { reads: true, writes: true, worktree: true, human_only: true },
+  ),
   cap(
     "file_note",
     {

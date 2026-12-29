@@ -83,7 +83,10 @@
   "src.footnote": "Source",
   "src.change": "Change source",
   "src.changeTitle": "Change source \"{id}\"",
-  "src.changeWarn": {"one": "{count} section cites this source. Its text changes, and its confirmation lapses.", "other": "{count} sections cite this source. Their text changes, and their confirmation lapses."},
+  "src.changeWarn": {
+    "one": "{count} section cites this source. Its text changes, and its confirmation lapses.",
+    "other": "{count} sections cite this source. Their text changes, and their confirmation lapses."
+  },
   "src.changeWarnNone": "No section cites this source with a footnote. Sections that name it as their origin are reopened for review.",
   "src.save": "Save source",
   "src.saveFirst": "Save the text first.",
@@ -95,8 +98,14 @@
   "src.remove": "Remove",
   "src.removed": "Source removed",
   "src.removeFailed": "Could not remove the source",
-  "src.importedTitle": {"one": "{count} source of the imported document", "other": "{count} sources of the imported document"},
-  "src.otherTitle": {"one": "{count} further source of the note", "other": "{count} further sources of the note"},
+  "src.importedTitle": {
+    "one": "{count} source of the imported document",
+    "other": "{count} sources of the imported document"
+  },
+  "src.otherTitle": {
+    "one": "{count} further source of the note",
+    "other": "{count} further sources of the note"
+  },
   "src.removeImportedWarn": "This source came with the imported document. Once removed, it is gone from this note.",
   "tb.tableInsert": "Insert table (3 × 3)",
   "tb.rowAbove": "Row above",
@@ -237,6 +246,7 @@
   "bp.root": "(bundle root)",
   "bp.waits": "Waits in the general inbox. Only a few read it: {readers}.",
   "bp.readBy": "Readable by {readers}. Waits in this bundle's inbox until someone files it.",
+  "bp.readByYou": "Only you see it in taflux. Whoever looks after taflux technically can still read it.",
   "mg.label": "Merge the agent's proposal",
   "mg.hint": "The agent replaced this text. Take what is right from either side; only the result is saved.",
   "mg.original": "Original",
@@ -1076,6 +1086,24 @@
   "srv.area_exists": "You already have an area: \"{path}\".",
   "srv.area_needs_person": "Only a signed-in person makes her own area, not an agent.",
   "srv.area_folder_taken": "\"{path}\" cannot become your area: the name is taken or empty. Ask the person who runs taflux.",
+  "srv.area_delete_needs_person": "Only the person it belongs to deletes an area, not an agent.",
+  "srv.area_missing": "You have no area (any more).",
+  "srv.area_changed": {
+    "one": "Your area now holds {count} note. Nothing was deleted; check the number and confirm again.",
+    "other": "Your area now holds {count} notes. Nothing was deleted; check the number and confirm again."
+  },
+  "srv.area_referenced": {
+    "one": "{count} place outside your area points at its notes ({refs}). Nothing was deleted; remove that reference first.",
+    "other": "{count} places outside your area point at its notes ({refs}). Nothing was deleted; remove those references first."
+  },
+  "srv.area_referenced_partly_hidden": {
+    "one": "{count} place outside your area points at its notes: {refs}, and {hidden} in bundles you may not read. Nothing was deleted; ask the person who runs taflux.",
+    "other": "{count} places outside your area point at its notes: {refs}, and {hidden} in bundles you may not read. Nothing was deleted; ask the person who runs taflux."
+  },
+  "srv.area_referenced_hidden": {
+    "one": "{count} place in a bundle you may not read points at your notes. Nothing was deleted; ask the person who runs taflux.",
+    "other": "{count} places in bundles you may not read point at your notes. Nothing was deleted; ask the person who runs taflux."
+  },
   "srv.bundle_not_readable": "You may not read \"{path}\": it lies in no bundle whose reader groups include you.",
   "srv.bundle_unknown": "“{path}” is not a bundle.",
   "srv.directory_unavailable": "The list is not ready yet: the server has not yet read the knowledge base into its directory. The editor will ask again shortly.",
@@ -1589,14 +1617,16 @@
     "other": "Show {count} more"
   },
   "lex.close": "Close",
-  "area.title": "Create my area",
-  "area.offer": "Create my area…",
-  "area.lead": "A folder for notes that only you see in taflux: drafts, thoughts, what is not meant for others yet. It is created once and stays yours.",
-  "area.notProtected": "Visible only to you, but not protected: whoever may clone the repository can read it, history included.",
-  "area.share": "Sharing means moving the note into a bundle with wider reader groups.",
-  "area.cancel": "Cancel",
-  "area.create": "Create",
+  "area.option": "My area – only for you",
   "area.failed": "Your area could not be created.",
+  "area.deleteAsk": "Delete “My area”?",
+  "area.deleteEmpty": "It holds no notes.",
+  "area.deleteNotes": {
+    "one": "{count} note is deleted with it, its inbox included.",
+    "other": "{count} notes are deleted with it, its inbox included."
+  },
+  "area.deleteHistory": "The notes disappear from taflux. Older versions keep them; whoever looks after taflux technically can still read them there.",
+  "area.deleteFailed": "Your area could not be deleted.",
   "area.unusedTitle": "Areas without a sign-in for {days} days",
   "area.unusedLead": "Personal areas whose only reader has not signed in for that long. The list only shows them; what happens to them, you decide. The period is area_unused_days in schema/repo.md.",
   "area.unusedUnknown": "No identity provider is connected here: when someone signed in is not known. So every area is in the list.",

@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted, 2026-12-11, decided by the user (roadmap 2026-12, step 5). The
+Accepted, 2026-12-11, decided by the user (roadmap 2026-12, step 5);
+point 8 changed by [ADR 0124](0124-my-area-is-chosen-among-the-bundles-and-deleted-by-its-person.md). The
 change to the check of who may read was presented on its own before
 building and approved («Freigeben»), together with a strict `covers`, the
 folder `bereiche/<id>/` and the list of unused areas in the same step.

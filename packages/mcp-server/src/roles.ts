@@ -218,6 +218,8 @@ export const ROLE_RULES: Readonly<Record<string, RoleRule>> = {
   // Anyone signed in makes her own area (ADR 0078); the operation itself
   // refuses without a person.
   create_my_area: { need: "none" },
+  // Her own area only, found by her id (ADR 0124); no input names a bundle.
+  delete_my_area: { need: "none" },
   // Names persons by their id: admins only (ADR 0078).
   list_unused_areas: { need: "admin" },
   // Edge suggestions (ADR 0085): the list filters by reader groups, role
