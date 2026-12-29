@@ -2,6 +2,7 @@
 
 ## 2026-12-29
 * **Update**: The guide about the production installation describes how to set up the identity provider at Infomaniak. The guide about signing in with two servers describes port 443.
+* **Update**: The embedding model and the reranker can run at a provider. The page about the models says how to set it up, and which consent it needs.
 
 ## 2026-12-28
 * **Update**: A new guide describes how to [sign in with two servers](guides/sign-in-with-two-servers.md), with the identity provider on a third one.

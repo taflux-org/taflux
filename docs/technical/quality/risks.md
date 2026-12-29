@@ -32,7 +32,7 @@ to be done first.
 | --- | --- | --- |
 | Someone connects a cloud model to `taflux-local` | Closed knowledge reaches the provider. taflux does not notice. | [Set up the agent apps](../guides/connect-an-agent-app.md) so that nobody can do this |
 | An agent with closed knowledge has access to the internet | It can pass on what it reads. | [No way out](../crosscutting/confidentiality.md) for such agents |
-| The embedding model can be at a provider without consent | All knowledge reaches a provider without a decision in Git. With Docker Compose, a changed address is not enough: the services have no way to the internet. | Without Docker Compose, check `TAFLUX_EMBED_URL` |
+| taflux judges an address only by how it is written | If a name of the own network leads to a provider, a model declared as local receives texts there, without a consent. With Docker Compose, this is not enough: the services have no way to the internet. | Without Docker Compose, check where the names of the model servers lead |
 | taflux does not report an agent that probes for closed knowledge | The attempt stays unnoticed. The agent gets no text, but learns from the numbers that something exists. | `L0` as the [disclosure level](../glossary/disclosure-level.md) |
 | The encrypted log of what agents received is switched off by default. | Without it, a leak through an agent cannot be reconstructed. | [Switch it on](../guides/record-what-agents-receive.md) before real use, after informing the staff. What somebody searched for is [never recorded](../../adr/0112-the-audit-log-records-no-searches-and-nothing-git-already-holds.md). |
 | Deleted text stays in the Git history | Personal data cannot be removed completely. | Do not store personal data in taflux |

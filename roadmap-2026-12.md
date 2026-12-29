@@ -69,6 +69,7 @@ The numbers are not used again.
 | # | What was missing | How it is now | Why so |
 | --- | --- | --- | --- |
 | S1 | Example: the rule «keep documents for ten years» is internal, its exception for one client is secret. The cloud agent found the rule and answered «ten years». Neither the agent nor the person learned that an exception exists. | The answer says at the rule: «1 exception to this rule that this endpoint does not have. Ask under the local profile.» With `L1` it says only that there may be one, with `L0` nothing. The cloud database never holds which one ([ADR 0114](docs/adr/0114-the-cloud-agent-learns-that-a-rule-has-an-exception-it-cannot-see.md)). | The hint appears also for a person who may not read the exception, as at the local endpoint; otherwise it would be missing in the typical case |
+| S2 | Whoever entered the address of a provider for the embedding model sent all knowledge there, also secret sections. Git did not show who had decided it. | taflux sends nothing to a provider without `embedder: external` in the knowledge base, and asks before every request. A model declared as local cannot have an address on the internet ([Models](docs/technical/crosscutting/models.md#consent)). | [ADR 0120](docs/adr/0120-embedding-model-at-a-provider-needs-a-consent-and-local-refuses-the-internet.md) |
 | S3 | The index service asks the cloud endpoint to delete notes that were taken over. For this address (`TAFLUX_INBOX_REMOVE_<NAME>`), taflux did not insist on HTTPS. With two servers, the secret token could cross the network in readable form. | With `http://` to another computer, the index service does not start, and says so before it reads the knowledge base; the address for the count requests is now checked that early too. `http://` stays allowed to the same computer and to a name without a dot ([One server or several](docs/technical/deployment/one-or-several-servers.md#settings-for-two-servers)). | `compose.yaml` calls the service `taflux-cloud` with `http://` in the same Docker network |
 | S4 | The gateway rpxy was included, but only set up for `http://` on the same computer. Everybody had to work out HTTPS alone, and a mistake would have made texts and tokens readable on the way. | `compose.https.yaml` switches the three gateways to HTTPS, `compose.rauthy-https.yaml` also Rauthy. `.env` chooses HTTP/2 or HTTP/3 and opens each gateway for other computers ([Set up HTTPS](docs/technical/guides/set-up-https.md), [ADR 0115](docs/adr/0115-https-for-the-gateways-in-a-compose-file-of-its-own.md)). Tried out on a Mac with Docker, for one person and with Rauthy. | It also works for one person without an identity provider. An identity provider outside Docker needs [a way of its own](docs/technical/guides/connect-an-identity-provider.md#an-identity-provider-outside-docker), which depends on the company |
 | O1 | The model servers were started by hand in a terminal. After a restart of the computer, agents found nothing until somebody did that. A guide for Linux was missing. | `scripts/models.sh install` starts all three models now and after every restart, with `launchd` on macOS and `systemd` on Linux; `stop` frees their memory in between ([Mac](docs/technical/guides/run-the-models-on-a-mac.md#automatically), [Linux](docs/technical/guides/run-the-models-on-linux.md)). **The part for Linux has not been tested.** | A container on a Mac cannot use the graphics processor, so the models run outside Docker |
@@ -104,9 +105,8 @@ The letters and numbers in brackets, for example (B3), refer to the tables in
 3. **Compose files for two servers** are [built](#built) and tried out.
 4. **Agents that sign in** at the other server are [built](#built) and tried out.
 5. **Servers at Infomaniak**, with cloud-init, Docker without root and a firewall: the one for the identity provider is
-   [built](#built). Missing are the cloud endpoint and the inside, and before that the consent for an embedding model at a
-   provider ([S2](#gaps-in-security-and-privacy), decided in
-   [ADR 0120](docs/adr/0120-embedding-model-at-a-provider-needs-a-consent-and-local-refuses-the-internet.md)).
+   [built](#built). Missing are the cloud endpoint and the inside. The models of Infomaniak are
+   [ready for them](docs/technical/crosscutting/models.md#set-up-a-provider).
 
 When the endpoint may search, look again at whether it should record what agents receive
 ([ADR 0113](docs/adr/0113-encrypted-log-of-the-sections-an-agent-received.md), point 1).
@@ -133,7 +133,6 @@ The details are in the [design](docs/entwurf/separate-repositories-joint-queries
 
 | Occasion | What is due then |
 | --- | --- |
-| An embedding model at a provider is planned | consent in the knowledge base (S2) |
 | A larger import is planned | a list of its own for imported sections (B5) |
 | A team wants the four-eyes principle for edges and retiring | decide and build it (S5) |
 | The size of the knowledge base is known | limits for memory and processor (O2) |
@@ -171,7 +170,6 @@ What these gaps mean for someone who runs taflux today is in
 
 | # | What is missing | What happens | How to fix it | Step |
 | --- | --- | --- | --- | --- |
-| S2 | **Consent for an embedding model at a provider.** This model reads every section, also secret ones. For the other two models, the knowledge base must allow a provider; for this one, a changed address is enough. | Somebody enters the address of a provider, and all knowledge leaves the house. Git does not show who decided it. In Docker Compose, the services have no way to the internet, which prevents it. | As for the other two: whoever starts taflux says whether the model is in the house or at a provider (`TAFLUX_EMBED_LOCATION`). For a provider, `schema/trust-spaces.md` must contain `embedder: external`, otherwise taflux refuses to start ([note](docs/further_dev/zustimmung-fuer-externes-embedding.md)). | [4](#4-only-when-needed) |
 | S5 | **Four-eyes principle for edges and retiring.** With `four_eyes: true`, nobody can confirm her own text. She can still accept her own edge or retire a section alone. | One person alone can take a rule out of force. | Edges: store who proposed the edge; the same person cannot accept it ([note](docs/further_dev/vier-augen-fuer-kanten.md)). Retiring: one person asks, another one agrees, as with exceptions today. Needs a decision first. | [4](#4-only-when-needed) |
 
 ### Gaps in operation
@@ -190,7 +188,7 @@ What these gaps mean for someone who runs taflux today is in
 | The models on Linux ([guide](docs/technical/guides/run-the-models-on-linux.md), `compose.linux.yaml`) | when taflux moves to the private cloud |
 | Restoring from S3, and the backup of the encrypted log there; from a folder, restoring was practiced once | [4](#4-only-when-needed): before real use with a backup on S3 |
 | Many people at the same time, many connections to PostgreSQL | [4](#4-only-when-needed): before a larger team |
-| A model at a provider, for all three kinds of models | [4](#4-only-when-needed): before using one |
+| A language model at a provider. Embedding model and reranker were [tried](docs/technical/crosscutting/models.md#set-up-a-provider) without Docker | [4](#4-only-when-needed): before using one |
 | The endpoint for a customer portal (`compose.portal.yaml`) | [4](#4-only-when-needed): before using it |
 | The editor with a screen reader | [4](#4-only-when-needed): before somebody needs it |
 | 100 bundles × 10 000 notes, next to the measurement with 1 000 000 notes (about 46 GB of disk) | [4](#4-only-when-needed): before a very large knowledge base goes live |

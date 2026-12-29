@@ -31,8 +31,8 @@ The first two need about 10 GB of memory together (estimated). The third one is 
 
 **Not enough memory?** A model can also run at a provider in the cloud that your company trusts, for example
 Infomaniak or Cohere. The provider then reads your texts, so read
-[In-house or at a provider](../crosscutting/models.md#in-house-or-at-a-provider) first. This page does not describe
-how to set it up.
+[In-house or at a provider](../crosscutting/models.md#in-house-or-at-a-provider) first. It also says
+[how to set it up](../crosscutting/models.md#set-up-a-provider).
 
 ## 1. Prepare once
 

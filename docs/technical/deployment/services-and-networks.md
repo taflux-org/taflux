@@ -8,6 +8,7 @@ generated: { by: "claude/opus-5.6", at: "2026-12-25T23:00:00Z" }
 x-doc-code:
   - compose.yaml
   - compose.llm-external.yaml
+  - compose.models-external.yaml
   - compose.https.yaml
   - compose.cloud-host.yaml
   - compose.cloud-host-search.yaml
@@ -64,6 +65,8 @@ Three services are in both internal networks:
 | `quarantine-expiry` | deletes expired texts from quarantine | none |
 
 With `compose.llm-external.yaml`, there is also `llm-egress`. It passes on one path to one provider.
+With `compose.models-external.yaml`, `models-egress` takes the place of `models`. It passes on two paths to one
+provider, for the embedding model and the reranker. Its networks are `taflux`, `dmz` and one of its own, which leads out.
 
 ## With the cloud endpoint on its own server
 

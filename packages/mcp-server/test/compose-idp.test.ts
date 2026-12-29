@@ -42,7 +42,7 @@ const yaml = async (p: string): Promise<ComposeFile> => parse(await readFile(roo
 
 /** As `yaml`, with the merge keys (`<<: *anchor`) resolved as Compose does. */
 const yamlMerged = async (p: string): Promise<ComposeFile> =>
-  parse(await readFile(root(p), "utf8"), { merge: true }) as ComposeFile;
+  parse(await readFile(root(p), "utf8"), { merge: true, logLevel: "error" }) as ComposeFile;
 
 /** A service of a Compose file; one that is missing fails the test by name. */
 const serviceOf = (c: ComposeFile, name: string): ComposeService => {
@@ -345,5 +345,47 @@ describe("compose.yaml: the suggestion process and its LLM bridge (ADR 0085)", (
     expect(toml.match(/^\s*path = "/gm)).toHaveLength(1);
     expect(toml.match(/location = "/g)).toHaveLength(1);
     expect(toml).toContain("tls = true");
+  });
+
+  it("compose.models-external.yaml: embedding model and reranker at a provider only with this file; no service gets a way out (ADR 0120)", async () => {
+    const names = ["taflux-cloud", "taflux-editor", "taflux-indexer", "taflux-local", "taflux-suggester"];
+    const file = "compose.models-external.yaml";
+    const base = await yamlMerged("compose.yaml");
+    const add = await yamlMerged(file);
+    expect(Object.keys(add.services).sort()).toEqual(["models", "models-egress", ...names]);
+    // Every service that calls the embedding model is switched over, or its
+    // vectors would not match those of the index service.
+    const calls = Object.entries(base.services).filter(([, s]) => s.environment?.TAFLUX_EMBED_URL);
+    expect(calls.map(([n]) => n).sort()).toEqual(names);
+    for (const n of names) {
+      const { networks, environment } = serviceOf(add, n);
+      expect(networks, n).toBeUndefined();
+      expect(environment.TAFLUX_EMBED_LOCATION, n).toBe("external");
+      for (const key of ["TAFLUX_EMBED_URL", "TAFLUX_RERANK_URL"]) {
+        expect(new URL(environment[key]!).hostname, n).toBe("models-egress");
+      }
+      // The key of the own models must not go to the provider.
+      for (const key of ["TAFLUX_EMBED_API_KEY", "TAFLUX_RERANK_API_KEY"]) {
+        expect(environment[key], n).toMatch(/^\$\{TAFLUX_MODELS_EXTERNAL_API_KEY[:}]/);
+      }
+    }
+    expect(serviceOf(add, "taflux-cloud").environment.TAFLUX_RERANKER).toBe("none");
+
+    const egress = serviceOf(add, "models-egress");
+    expect(egress.networks).toEqual(["taflux", "dmz", "models-egress"]);
+    expect(egress.ports).toBeUndefined();
+    expect(egress.cap_drop).toEqual(["ALL"]);
+    // Two paths to the one host named in .env, over TLS.
+    const text = await readFile(root(file), "utf8");
+    expect(text.match(/^ *path = "/gm)).toHaveLength(2);
+    const upstreams = text.match(/upstream = .*/g)!;
+    expect(upstreams).toHaveLength(2);
+    for (const u of upstreams) expect(u).toMatch(/location = "\$\{TAFLUX_MODELS_EXTERNAL_HOST[:}].*tls = true/);
+
+    // Nothing else in Compose names a way to such a model, and .env.example
+    // names every value.
+    const example = await readFile(root(".env.example"), "utf8");
+    for (const m of text.matchAll(/\$\{([A-Z0-9_]+)/g)) expect(example, m[1]).toMatch(new RegExp(`^#?${m[1]}=`, "m"));
+    expect(await readFile(root("compose.yaml"), "utf8")).not.toContain("TAFLUX_EMBED_LOCATION");
   });
 });

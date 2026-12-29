@@ -11,6 +11,7 @@ x-doc-code:
   - compose.idp.yaml
   - compose.https.yaml
   - compose.llm-external.yaml
+  - compose.models-external.yaml
   - packages/mcp-server/src/server.ts
   - packages/mcp-server/src/delivery-log.ts
   - packages/mcp-server/src/auth/protected-resource.ts
@@ -97,6 +98,7 @@ identity provider.
 | [Encrypted log of what agents received](../guides/record-what-agents-receive.md) | `TAFLUX_DELIVERY_LOG_KEYS`, `TAFLUX_DELIVERY_LOG_DAYS` | off; 90 days |
 | Duration of each step of a tool call in the log | `TAFLUX_TIMING` | off |
 | Memory of the databases | `TAFLUX_PG_SHARED_BUFFERS`, `TAFLUX_PG_CLOUD_SHARED_BUFFERS` | 1 GB and 256 MB |
+| [Embedding model and reranker at a provider](../crosscutting/models.md#set-up-a-provider) | `TAFLUX_MODELS_EXTERNAL_*`, `TAFLUX_EMBED_EXTERNAL_*`, `TAFLUX_RERANK_EXTERNAL_*` | off; only with `compose.models-external.yaml` |
 | [Suggester](../building-blocks/suggester.md) with a model at a provider | `TAFLUX_LLM_EGRESS_TOML`, `TAFLUX_LLM_EXTERNAL_MODEL`, `TAFLUX_LLM_EXTERNAL_API_KEY` | not used |
 
 For knowledge in another language, set `TAFLUX_FTS_*` before the first start. A later change
@@ -121,7 +123,7 @@ complete, but slower.
 Higher values for the memory of the databases can make the search faster. Docker must give the container
 more memory than this value. The defaults have not been measured.
 
-The three values for a model at a provider only work together with `compose.llm-external.yaml`
+The three values for the suggester with a model at a provider only work together with `compose.llm-external.yaml`
 and a [setting of the trust space](../interfaces/settings-files.md). Texts of every
 classification then go to the provider, also `secret`.
 
