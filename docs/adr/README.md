@@ -212,6 +212,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0119](0119-the-explorer-docks-beside-the-list-in-l-too.md) | The explorer docks beside the list in L too | Accepted |
 | [0120](0120-embedding-model-at-a-provider-needs-a-consent-and-local-refuses-the-internet.md) | An embedding model at a provider needs a consent in the knowledge base, and «local» refuses an address on the internet | Accepted |
 | [0121](0121-the-server-of-the-identity-provider-is-replaced-its-accounts-are-on-a-volume.md) | The server of the identity provider is replaced, not changed; its accounts and keys are on a volume of their own | Accepted |
+| [0122](0122-the-inside-server-at-infomaniak-gets-new-addresses-and-ready-images.md) | The inside server at Infomaniak gets ready images over SSH; for a private demo, it gets a new address at every start | Accepted |
 
 ## Quellen zur Form
 

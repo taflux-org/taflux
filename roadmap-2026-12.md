@@ -34,6 +34,7 @@ missing before real use, in [Risks and open points](docs/technical/quality/risks
 | Compose files for the cloud endpoint on a server of its own, only for writing or also for reading. [Guide](docs/technical/guides/run-the-cloud-endpoint-on-its-own-server.md); tried out between a Mac and a virtual machine | [ADR 0116](docs/adr/0116-compose-files-for-the-cloud-endpoint-on-a-server-of-its-own.md) | part of 2 in this roadmap |
 | Agents that sign in at the cloud endpoint on its own server, with the identity provider on a third one. [Guide](docs/technical/guides/sign-in-with-two-servers.md); [tried out](docs/technical/guides/run-the-cloud-endpoint-on-its-own-server.md#what-has-been-tested) with Rauthy on three separate machines on one Mac | [ADR 0117](docs/adr/0117-identity-provider-on-a-server-of-its-own-reached-through-a-forwarder.md) | part of 2 in this roadmap |
 | A server for the identity provider at Infomaniak, set up by one script: cloud-init, Docker without root, a firewall and a certificate from Let's Encrypt. [Guide](docs/technical/guides/install-for-production.md#at-infomaniak); tried out up to the sign-in of the administrator | [ADR 0121](docs/adr/0121-the-server-of-the-identity-provider-is-replaced-its-accounts-are-on-a-volume.md) | part of 2 in this roadmap |
+| Scripts for the inside server at Infomaniak: build the images, create, start, extend, stop, and bring a new version. Only for a private demo, because its address changes. [Guide](docs/technical/guides/install-for-production.md#the-inside-server-for-a-private-demo); tried out at Infomaniak: creating, signing in, searching, stopping, starting | [ADR 0122](docs/adr/0122-the-inside-server-at-infomaniak-gets-new-addresses-and-ready-images.md) | part of 2 in this roadmap |
 | Edge suggestions by a language model | [ADR 0085](docs/adr/0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md) | 7 |
 | Encrypted log of what an agent has received: off by default, only at the local endpoint, never the query, deleted after 90 days, with a backup of its own. [How to switch it on and open it](docs/technical/guides/record-what-agents-receive.md); [tried out](docs/technical/quality/try-out-an-agent.md) with Docker Compose, not with a backup on S3 | [ADR 0113](docs/adr/0113-encrypted-log-of-the-sections-an-agent-received.md) | 1 in this roadmap |
 
@@ -90,7 +91,7 @@ Step 1, the encrypted log, is [built](#built). The other numbers stay as they ar
 
 | # | Step | Why at this position |
 | --- | --- | --- |
-| 2 | Make the cloud endpoint ready: hosts of its own | The honest answers, HTTPS and the Compose files are built and tried out, also with agents that sign in. The identity provider runs at Infomaniak. Missing there: the two other servers. |
+| 2 | Make the cloud endpoint ready: hosts of its own | The honest answers, HTTPS and the Compose files are built and tried out, also with agents that sign in. The identity provider runs at Infomaniak. The inside server runs there too, as a private demo. Missing: the cloud endpoint. |
 | 3 | Protection zones: joint queries over separate knowledge bases | Decided in large part. It reuses the HTTPS transfers of ADR 0083. Medium. |
 | 4 | Only when needed | These gaps harm nobody today. Each one has an occasion that makes it due. |
 
@@ -104,15 +105,15 @@ The letters and numbers in brackets, for example (B3), refer to the tables in
 2. **HTTPS** as a ready configuration is [built](#gaps-closed) (S4).
 3. **Compose files for two servers** are [built](#built) and tried out.
 4. **Agents that sign in** at the other server are [built](#built) and tried out.
-5. **Servers at Infomaniak**, with cloud-init, Docker without root and a firewall: the one for the identity provider is
-   [built](#built). Missing are the cloud endpoint and the inside. The models of Infomaniak are
-   [ready for them](docs/technical/crosscutting/models.md#set-up-a-provider).
+5. **Servers at Infomaniak**, with cloud-init, Docker without root and a firewall: those for the identity provider
+   and the inside server are [built](#built). Missing are the cloud endpoint, a fixed address for production, and the
+   backups on S3.
 
 When the endpoint may search, look again at whether it should record what agents receive
 ([ADR 0113](docs/adr/0113-encrypted-log-of-the-sections-an-agent-received.md), point 1).
 
 The hosts are decided in [ADR 0084](docs/adr/0084-hosts-set-up-with-compose-cloud-init-and-scripts.md): one hardened Compose file
-per host, cloud-init files and scripts. The Compose files exist; the scripts exist only for the identity provider.
+per host, cloud-init files and scripts. The Compose files exist; the scripts exist for the identity provider and the inside server.
 Described in [One server or several](docs/technical/deployment/one-or-several-servers.md).
 
 ### 3. Protection zones: separate knowledge bases, joint queries

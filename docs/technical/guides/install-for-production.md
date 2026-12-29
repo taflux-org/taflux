@@ -12,6 +12,12 @@ x-doc-code:
   - docker/auth/rauthy/fill-demo.mjs
   - deploy/infomaniak/create-idp.sh
   - deploy/infomaniak/idp/setup.sh
+  - deploy/infomaniak/create-app.sh
+  - deploy/infomaniak/deploy-app.sh
+  - deploy/infomaniak/start-app.sh
+  - deploy/infomaniak/stop-app.sh
+  - deploy/infomaniak/extend-app.sh
+  - deploy/infomaniak/app/server.sh
   - docs/getting-started-demo/neue-wissensbasis.sh
   - packages/mcp-server/src/bin/demo.ts
 ---
@@ -186,14 +192,12 @@ backups, and the demo persons could still sign in.
 
 ## At Infomaniak
 
-The identity provider can be set up with one script. **For the two other servers, there is no script yet.** Planned are
-also the models of Infomaniak and backups on its S3 storage. An embedding model at a provider needs a consent in the
-knowledge base that taflux does not have yet
-([ADR 0120](../../adr/0120-embedding-model-at-a-provider-needs-a-consent-and-local-refuses-the-internet.md)).
+There are scripts for the identity provider and for the inside server. **For the cloud endpoint, there is no script yet.**
+Backups on the S3 storage of Infomaniak are planned.
 
 > [!NOTE]
-> On 29 December 2026, the identity provider was set up in this way, up to the sign-in of the administrator. Not tried
-> yet: replacing the server, renewing the certificate, and the start after it has switched itself off.
+> On 29 December 2026, the identity provider was set up in this way, filled with the demo, and started again after it had
+> switched itself off. Not tried yet: replacing the server and renewing the certificate.
 
 ### The identity provider
 
@@ -249,14 +253,88 @@ bash deploy/infomaniak/create-idp.sh idp.example.com
 > Never delete the volume `taflux-idp`. It contains the only copy of the accounts and their keys, until you have a
 > [backup](#6-back-up-and-restore-once).
 
-On the two other servers, enter `TAFLUX_IDP_PORT=443` and `TAFLUX_IDP_ISSUER=idp.example.com/auth/v1`
-([Sign in with two servers](sign-in-with-two-servers.md)).
+On a server you set up yourself, enter `TAFLUX_IDP_PORT=443` and `TAFLUX_IDP_ISSUER=idp.example.com/auth/v1`
+([Sign in with two servers](sign-in-with-two-servers.md)). The scripts below do it by themselves.
+
+### The inside server, for a private demo
+
+> [!CAUTION]
+> **Only for a private demo. Never use this in production.**
+>
+> - The scripts need an API token with `dns:write`. **It can change the DNS of every domain in your account at
+>   Infomaniak.** Whoever steals it can redirect your websites and your e-mail, and obtain valid certificates for them.
+> - The server gets another IP address at every start. This saves the price of a reserved address, but the server is not
+>   reachable for everybody at once.
+>
+> In production, reserve a fixed IPv4 address, enter it into the DNS by hand, and do not create such a token.
+
+> [!NOTE]
+> On 29 December 2026, the inside server was created in this way, stopped, and started with a new address. The sign-in and
+> the search by meaning worked before and after. Starting took 3 minutes, stopping 2.5. Not tried yet: letting it run
+> longer, switching itself off, replacing the server, bringing a new version there, and the endpoint for agents.
+
+The server runs the medium demo with the [models of Infomaniak](../crosscutting/models.md#set-up-a-provider), without a
+cloud endpoint. Everybody reaches the editor and must sign in. Only your computer reaches SSH and the endpoint for agents.
+
+**You need:**
+
+- the identity provider from above, filled [with the demo](#with-the-demo). `TAFLUX_EDITOR_URL` is the address without a
+  port, for example `https://app.example.com`;
+- the file with the IDs of the persons (`demo-ids.yaml`), and the secret of the client `taflux-editor`;
+- the number of your product «AI Services», and its key;
+- an API token from the Infomaniak Manager with `dns:read` and `dns:write`, nothing else, that expires soon. Keep it in a
+  password manager. The scripts ask for it and do not store it;
+- Docker and Node.js 26 on your computer.
+
+1. Build the images. This runs all tests:
+
+   ```bash
+   bash deploy/infomaniak/build-images.sh
+   ```
+
+2. Sign in to OpenStack as [above](#the-identity-provider), and create the server:
+
+   ```bash
+   bash deploy/infomaniak/create-app.sh app.example.com idp.example.com --ids demo-ids.yaml
+   ```
+
+   At the end, it says `OK` and the address of the editor. The first time, it also creates a key for SSH in
+   `~/.ssh/taflux-app`.
+
+**Every day:**
+
+| What | Command |
+| --- | --- |
+| Start it, and the identity provider with it | `bash deploy/infomaniak/start-app.sh` |
+| Let it run two hours longer. Works while it is running, and several times | `bash deploy/infomaniak/extend-app.sh 2` |
+| Stop both, and give the address back | `bash deploy/infomaniak/stop-app.sh` |
+| Bring the last commit there, after building the images | `bash deploy/infomaniak/deploy-app.sh` |
+
+**It switches itself off** 175 minutes after every start. If you stop it yourself to save the next hour, begin 10 minutes
+before the hour is over. After it has switched itself off, its address stays reserved and costs something until you run
+`stop-app.sh`. While both servers are off, the volumes and the address of the identity provider still cost something.
+
+If you change your internet connection, run `start-app.sh` again: it opens the firewall for your new address.
+
+> [!CAUTION]
+> Never delete the volume `taflux-app`. It contains the knowledge base, and the passwords of the database and of the
+> backups. There is no copy anywhere else yet.
+
+**To look at it from the inside,** for example at the log of the editor:
+
+```bash
+ssh -i ~/.ssh/taflux-app -o UserKnownHostsFile=~/.ssh/taflux-app-known_hosts -o HostKeyAlias=taflux-app \
+  debian@app.example.com sudo taflux-app compose logs --tail 50 taflux-editor
+```
+
+When the demo is over, delete the API token in the Infomaniak Manager.
 
 ## Decisions
 
 - [ADR 0116](../../adr/0116-compose-files-for-the-cloud-endpoint-on-a-server-of-its-own.md): the cloud endpoint on a server of its own
 - [ADR 0117](../../adr/0117-identity-provider-on-a-server-of-its-own-reached-through-a-forwarder.md): the identity provider on a server of its own
 - [ADR 0121](../../adr/0121-the-server-of-the-identity-provider-is-replaced-its-accounts-are-on-a-volume.md): the server of the identity provider is replaced, not changed
+- [ADR 0122](../../adr/0122-the-inside-server-at-infomaniak-gets-new-addresses-and-ready-images.md): the inside server at Infomaniak
 - [ADR 0118](../../adr/0118-a-note-from-a-cloud-endpoint-waits-in-the-inbox-of-its-target-bundle.md): a new knowledge base has the bundle `inbox`
 
 ## See also

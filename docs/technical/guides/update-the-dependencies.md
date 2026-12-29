@@ -7,6 +7,8 @@ status: draft
 generated: { by: "claude/opus-5.6", at: "2026-12-26T14:30:00Z" }
 x-doc-code:
   - scripts/images.sh
+  - deploy/infomaniak/build-images.sh
+  - deploy/infomaniak/app/postgres-ready.Dockerfile
   - Dockerfile
   - docker/postgres/Dockerfile
   - docker/backup/Dockerfile
@@ -76,7 +78,7 @@ Some images need more:
 
 | Image | What to consider |
 | --- | --- |
-| PostgreSQL, within version 18 | `pg_search` is compiled again, which takes 10 to 30 minutes. |
+| PostgreSQL, within version 18 | `pg_search` is compiled again, which takes 10 to 30 minutes. For a server with another processor, see [below](#the-kept-postgresql-image). |
 | PostgreSQL, a new major version | It cannot open the old data folder, and `pg_search` must support it. The search index is built again. This is a decision of its own. |
 | Node.js, a new major version | Also change `engines` in `package.json`, `.nvmrc` and `ci.yml`. |
 | Rauthy | Some versions change the format of the database, and there is no way back without a backup. From 0.37 to 0.38 this is the case. |
@@ -124,6 +126,32 @@ Then run the [five checks](run-tests.md). After a new version of Playwright, the
   practiced. The safe way is to let the index service build the databases again from Git.
 - `pg_search` is under the AGPL: the image contains its source code. If you pass the image on, your own mirror needs the
   new version too.
+
+### The kept PostgreSQL image
+
+`deploy/infomaniak/build-images.sh` builds the images for a server with an Intel or AMD processor. On a Mac with an Apple
+processor, compiling `pg_search` for it takes long. So the script keeps the finished PostgreSQL image as a file in
+`../taflux-docker`, next to the project folder, and takes both extensions out of it at the next build.
+
+The file name contains the three versions, for example `taflux-pg-amd64-18.7-0.8.7-0.26.6.tar.gz`: PostgreSQL,
+`pgvector`, `pg_search`. At every start, the script reads the versions wanted from `docker/postgres/Dockerfile`:
+
+| Version | Line in `docker/postgres/Dockerfile` |
+| --- | --- |
+| PostgreSQL | `ARG PG_IMAGE=postgres:18.7-trixie@sha256:…` |
+| `pgvector` | `ARG PGVECTOR_VERSION=v0.8.7` |
+| `pg_search` | `ARG PG_SEARCH_VERSION=0.26.6` |
+
+- **A file with these versions exists:** the script uses it, after checking the versions inside the image too.
+- **No file fits,** for example after an update: it builds the extensions once and keeps a new file. It creates the folder
+  if it is missing. You need to do nothing.
+- **It cannot write into the folder:** it stops before the long build and says so. `TAFLUX_IMAGE_STORE` names another
+  folder.
+
+The script never changes or deletes an existing file. Delete those of old versions yourself.
+
+A change of anything else, such as the packages of Debian or `PGRX_VERSION`, does not change the name. To build the
+extensions again, move the file away.
 
 ## Model servers
 

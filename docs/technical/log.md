@@ -1,6 +1,8 @@
 # Change log
 
 ## 2026-12-29
+* **Update**: The guide about the production installation describes the inside server at Infomaniak: creating, starting and stopping it, only for a private demo.
+* **Update**: The guide about the dependencies describes how the PostgreSQL image for a server with another processor is kept, and how a new version is noticed.
 * **Update**: The guide about the production installation describes how to set up the identity provider at Infomaniak. The guide about signing in with two servers describes port 443.
 * **Update**: The embedding model and the reranker can run at a provider. The page about the models says how to set it up, and which consent it needs.
 
