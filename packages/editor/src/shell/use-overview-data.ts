@@ -55,6 +55,7 @@ export function useOverviewData(
     overview,
     folders,
     kinds: overview?.kinds ?? [],
+    /** What this person can settle (ADR 0125). */
     pendingReview: overview?.review.waiting ?? 0,
     withheldImports: overview?.review.withheld_imports ?? 0,
     inboxCount: overview?.review.inbox ?? 0,

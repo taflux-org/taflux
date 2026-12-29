@@ -55,6 +55,8 @@ export interface ResultListProps {
   /** Active `key:value` tokens, each removable. */
   tokens: string[];
   onRemoveToken: (token: string) => void;
+  /** «To review»: whose tasks these are (ResultsPage). */
+  whose?: ReactNode;
   withheld: number;
   /** Set when the view is scoped to one receipt token. */
   receipt: boolean;
@@ -207,6 +209,7 @@ export function ResultList(props: ResultListProps): JSX.Element {
             )}
           </div>
         )}
+        {props.whose}
         {props.ctx === "review" && props.withheld > 0 && (
           <div className="ctx note">{t("list.withheld", { count: props.withheld })}</div>
         )}

@@ -591,7 +591,7 @@ describe("the waiting sections, from their indexes", () => {
       (await cat.findSections({ readable: ["bnd_w"], roles, waiting: { since } })).rows.map((r) => r.section_id).sort();
     expect(await ids()).toEqual(["sec-w00001", "sec-w00002"]);
     expect(await ids("2026-06-01")).toEqual(["sec-w00001", "sec-w00002", "sec-w00003", "sec-w00004"]);
-    expect(await cat.reviewCounts(["bnd_w"], [], "2026-06-01")).toEqual({ waiting: 4, imports: 0 });
+    expect(await cat.reviewCounts(["bnd_w"], [], "2026-06-01")).toEqual({ waiting: 4, others: 0, imports: 0 });
 
     const db = new pg.Client({ connectionString: urlFor(null, DB) });
     await db.connect();

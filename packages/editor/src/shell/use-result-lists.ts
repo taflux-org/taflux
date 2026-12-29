@@ -27,10 +27,13 @@ export function useResultLists(
     listReload: number;
     listAfterOwnWrite: boolean;
     quarantine: QuarantineItem[];
+    /** «To review»: also what only others can settle (ADR 0125). */
+    reviewAll: boolean;
     onError: (message: string) => void;
   },
 ) {
-  const { ctx, q, listQ, parsed, listParsed, locale, listReload, listAfterOwnWrite, quarantine, onError } = opts;
+  const { ctx, q, listQ, parsed, listParsed, locale, listReload, listAfterOwnWrite, quarantine, reviewAll, onError } =
+    opts;
   const found: FoundRows = useFoundRows(adapter, {
     view: ctx,
     parsed: listParsed,
@@ -40,6 +43,7 @@ export function useResultLists(
     ownWrite: listAfterOwnWrite,
     enabled: ctx !== "quarantine",
     rank: "meaning",
+    mine: !reviewAll,
     onError,
   });
   const typedFound = useFoundRows(adapter, {
@@ -51,6 +55,7 @@ export function useResultLists(
     ownWrite: listAfterOwnWrite,
     enabled: ctx !== "quarantine",
     rank: "words",
+    mine: !reviewAll,
     onError,
   });
   const typedRows: Row[] = useMemo(() => typedFound.rows ?? [], [typedFound.rows]);

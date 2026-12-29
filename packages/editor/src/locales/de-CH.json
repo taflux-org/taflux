@@ -565,6 +565,13 @@
     "one": "{count} importierter Abschnitt ist hier nicht aufgeführt. Bestätigen kannst du ihn an der Notiz.",
     "other": "{count} importierte Abschnitte sind hier nicht aufgeführt. Bestätigen kannst du sie an der Notiz."
   },
+  "list.reviewMine": {
+    "one": "Hier steht nur, was du erledigen kannst. {count} weiterer Abschnitt wartet auf andere Personen.",
+    "other": "Hier steht nur, was du erledigen kannst. {count} weitere Abschnitte warten auf andere Personen."
+  },
+  "list.reviewAll": "Hier steht auch, was nur andere erledigen können.",
+  "list.reviewShowAll": "Alle anzeigen",
+  "list.reviewShowMine": "Nur meine anzeigen",
   "list.receipt": "Ein Abschnitt aus einer Schreibquittung.",
   "list.receiptAll": "Alle in Quarantäne zeigen",
   "detail.title": "Anzeige der Liste",
@@ -607,6 +614,7 @@
   "dash.recent": "Zuletzt geprüft",
   "blank.review": "Keine Notiz mehr im Prüfstapel.",
   "blank.reviewSub": "Alles, was vorlag, ist gelesen und bestätigt.",
+  "blank.reviewMineSub": "Alles, was du erledigen kannst, ist erledigt.",
   "blank.quar": "Keine Dokumente mehr in Quarantäne.",
   "blank.quarSub": "Alles Blindgeschriebene ist freigegeben oder verworfen.",
   "blank.none": "Kein Abschnitt passt auf diese Eingrenzung.",
@@ -1400,8 +1408,8 @@
   "roles.cancel": "Abbrechen",
   "sec.mayNotConfirm": "Du darfst hier nicht bestätigen: Dafür braucht es die Rolle confirmer in diesem Bundle.",
   "set.notSignedIn": "Nicht angemeldet. Ohne Anmeldung gibt es keine Rollen, und bestätigen geht nicht.",
-  "rb.howtoChange": "Zum Korrigieren «Bearbeiten». Bestätigen dürfen hier: {groups}.",
-  "rb.howtoChangeNoSignIn": "Zum Korrigieren «Bearbeiten». Bestätigen geht nur angemeldet.",
+  "rb.howtoChange": "Zum Korrigieren auf den Stift neben dem Titel klicken. Bestätigen dürfen hier: {groups}.",
+  "rb.howtoChangeNoSignIn": "Zum Korrigieren auf den Stift neben dem Titel klicken. Bestätigen geht nur angemeldet.",
   "rb.howtoConfirm": "Lesen, dann «Bestätigen». Ändern dürfen hier: {groups}.",
   "rb.contra.blocked": "Dieser Abschnitt widerspricht «{title}» ({bundle}). Bestätigen geht erst nach dem Auflösen.",
   "rb.contra.mayHow": "Auflösen: unten auf «Auflösen…»; danach lassen sich beide Abschnitte bestätigen.",

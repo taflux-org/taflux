@@ -24,7 +24,7 @@ const FILE = "brandschutz/entrauchung.md";
 const DONE = "sec-a00001";
 const WAIT = "sec-a00002";
 
-function world(rights: { may_change: boolean; may_confirm: boolean; signed_in?: boolean }) {
+function world(rights: { may_change: boolean; may_confirm: boolean; signed_in?: boolean }, proposal = false) {
   const sections = [
     {
       id: DONE,
@@ -44,6 +44,7 @@ function world(rights: { may_change: boolean; may_confirm: boolean; signed_in?: 
         validity: "current",
         curation: "human_only",
         classification: "internal",
+        ...(proposal ? { proposed_changes: [{ key: "tier", to: "binding", at: "2026-12-01T00:00:00Z" }] } : {}),
       },
       derived: { trust: "unconfirmed", okf: "unverified", hash: "sha256:0" },
     },
@@ -134,7 +135,7 @@ const card = (id: string) => document.querySelector<HTMLElement>(`#sec-card-${id
 const hint = () => document.querySelector(".nwait")?.textContent ?? "";
 
 describe("a reader without roles gets a reading page", () => {
-  it("nothing that changes, «Confirm» greyed out, and the hint names who does it", async () => {
+  it("nothing that changes, no «Confirm», and the hint names who does it", async () => {
     const w = world({ may_change: false, may_confirm: false });
     await openNote(w.adapter);
     await waitFor(() =>
@@ -155,15 +156,33 @@ describe("a reader without roles gets a reading page", () => {
     expect(screen.queryByRole("button", { name: "Verschieben…" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Titel und Vorgaben der Datei…" })).toBeNull();
     expect(screen.queryByText("Ganzer Zusammenhang…")).toBeNull();
-    const confirm = within(card(WAIT)).getByRole("button", {
-      name: "Bestätigen",
-    });
-    expect(confirm).toHaveProperty("disabled", true);
+    expect(within(card(WAIT)).queryByRole("button", { name: "Bestätigen" })).toBeNull();
+    // Nothing to settle: closed, with its label (ADR 0125).
+    await waitFor(() => expect(card(WAIT).classList.contains("rblock")).toBe(false));
+    expect(card(WAIT).querySelector(".rdetails")).toBeNull();
+    expect(card(WAIT).querySelector(".rtag")!.textContent).toBe("Nie geprüft");
+    // «Details» still opens it, without an empty row for buttons.
+    fireEvent.click(within(card(WAIT)).getByRole("button", { name: /^Details/ }));
+    expect(card(WAIT).querySelector(".rdetails")).not.toBeNull();
+    expect(card(WAIT).querySelector(".rb-act")).toBeNull();
     // A click in the text is reading: no «Edit» floats up.
     fireEvent.click(within(card(WAIT)).getByText("Mit Rauchversuch."));
     expect(document.querySelector(".float-edit")).toBeNull();
     // Nothing was written.
     expect(w.calls.filter((c) => ["write_section", "confirm_section", "create_section"].includes(c.name))).toEqual([]);
+  });
+
+  it("in a review run too her entry stays closed, until she opens it", async () => {
+    const w = world({ may_change: false, may_confirm: false });
+    render(<App adapter={withFindSections(w.adapter)} initialLocale="de-CH" />);
+    await screen.findByTestId("inbox-line");
+    fireEvent.click(screen.getByRole("button", { name: /^Zur Prüfung/ }));
+    fireEvent.keyDown(searchBox(), { key: "Enter" });
+    fireEvent.click(await screen.findByText("Prüfung", { selector: "h4" }));
+    await waitFor(() => expect(hint()).toContain("Du kannst hier nur lesen."));
+    await waitFor(() => expect(card(WAIT).querySelector(".rdetails")).toBeNull());
+    fireEvent.click(within(card(WAIT)).getByRole("button", { name: /^Details/ }));
+    expect(card(WAIT).querySelector(".rdetails")).not.toBeNull();
   });
 
   it("the start page offers no «New note» to someone who may change nowhere", async () => {
@@ -180,6 +199,8 @@ describe("a confirmer who may not change", () => {
     await openNote(w.adapter);
     await waitFor(() => expect(hint()).toContain("Lesen, dann «Bestätigen». Ändern dürfen hier: sicherheit."));
     expect(within(card(WAIT)).queryByRole("button", { name: "Bearbeiten" })).toBeNull();
+    // What she confirms is on screen: button and details go together.
+    expect(card(WAIT).querySelector('.rdetails .rmeta [data-axis="classification"]')).not.toBeNull();
     const confirm = within(card(WAIT)).getByRole("button", {
       name: "Bestätigen",
     });
@@ -190,18 +211,18 @@ describe("a confirmer who may not change", () => {
 });
 
 describe("a maintainer who may not confirm", () => {
-  it("works on the section; «Confirm» is greyed out; the hint names who confirms", async () => {
+  it("works on the section; there is no «Confirm»; the hint names who confirms", async () => {
     const w = world({ may_change: true, may_confirm: false });
     await openNote(w.adapter);
     await waitFor(() =>
-      expect(hint()).toContain("Zum Korrigieren «Bearbeiten». Bestätigen dürfen hier: sicherheit, geschaeftsleitung."),
+      expect(hint()).toContain(
+        "Zum Korrigieren auf den Stift neben dem Titel klicken. Bestätigen dürfen hier: sicherheit, geschaeftsleitung.",
+      ),
     );
     expect(screen.getByText("+ Neuer Abschnitt")).toBeTruthy();
-    const confirm = within(card(WAIT)).getByRole("button", {
-      name: "Bestätigen",
-    });
-    await waitFor(() => expect(confirm.getAttribute("title")).toMatch(/nicht bestätigen/));
-    expect(confirm).toHaveProperty("disabled", true);
+    expect(within(card(WAIT)).queryByRole("button", { name: "Bestätigen" })).toBeNull();
+    expect(within(card(WAIT)).queryByRole("button", { name: "Bearbeiten" })).toBeNull();
+    expect(card(WAIT).querySelector(".rdetails")).toBeNull();
     // The pen takes it into work, as before.
     fireEvent.click(
       within(card(WAIT)).getByRole("button", {
@@ -209,12 +230,26 @@ describe("a maintainer who may not confirm", () => {
       }),
     );
     await waitFor(() => expect(document.querySelector(`#sec-card-${WAIT}.focus`)).not.toBeNull());
+    expect(within(card(WAIT)).queryByRole("button", { name: "Bestätigen" })).toBeNull();
+  });
+
+  it("a section with an agent's proposal stands open for her, with «Edit»", async () => {
+    const w = world({ may_change: true, may_confirm: false }, true);
+    await openNote(w.adapter);
+    await waitFor(() => expect(hint()).toContain("Bestätigen dürfen hier: sicherheit"));
+    expect(card(WAIT).querySelector(".rdetails .proposed-changes")).not.toBeNull();
+    expect(within(card(WAIT)).getByRole("button", { name: "Bearbeiten" })).toBeTruthy();
+    expect(within(card(WAIT)).queryByRole("button", { name: "Bestätigen" })).toBeNull();
   });
 
   it("without sign-in the hint says confirming needs one", async () => {
     const w = world({ may_change: true, may_confirm: false, signed_in: false });
     await openNote(w.adapter);
-    await waitFor(() => expect(hint()).toContain("Zum Korrigieren «Bearbeiten». Bestätigen geht nur angemeldet."));
+    await waitFor(() =>
+      expect(hint()).toContain(
+        "Zum Korrigieren auf den Stift neben dem Titel klicken. Bestätigen geht nur angemeldet.",
+      ),
+    );
   });
 });
 

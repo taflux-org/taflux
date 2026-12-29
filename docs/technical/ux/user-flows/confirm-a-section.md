@@ -27,9 +27,12 @@ text, she also needs the role maintainer.
 ## Steps
 
 1. **Open the review queue.** On the start page, the person chooses «Review» and
-   opens a section.
+   opens a section. The queue holds what she can settle: sections she may confirm, and an agent's
+   proposals where she may change. It says how many more wait for others.
 2. **Read.** The section is shown within its note, together with its
-   classification and its edges to other sections.
+   classification. For whoever may confirm, «Details» is open from the start. It shows what she
+   vouches for: the classification, how binding the section is, its edges to other sections and an
+   agent's proposals. Closing «Details» takes the button away as well.
 3. **Resolve a contradiction, if there is one.** Two sections that contradict
    each other cannot be confirmed. Instead of «Confirm», the editor shows
    «Resolve…».
@@ -52,7 +55,7 @@ text, she also needs the role maintainer.
 
 | Situation | What the person sees |
 | --- | --- |
-| She lacks the role confirmer. | The button is disabled, with the reason. |
+| She lacks the role confirmer. | There is no button. The top of the note names who may confirm. |
 | Somebody changed the title or the text after she opened the note. | The server refuses. The editor shows the new version, and she reads it first. |
 | The four-eyes principle applies, and she changed the section last. | The server refuses; another person must confirm. |
 | The section contradicts a section she may not read. | A note says so and names the groups of the administrators. It does not reveal the other section. |
@@ -63,6 +66,7 @@ There is no button that confirms several sections at once.
 
 - [ADR 0014](../../../adr/0014-rollen-je-bundle.md): reading, changing and confirming are separate rights
 - [ADR 0020](../../../adr/0020-vier-augen-prinzip-zuletzt-geaendert-von.md): four-eyes principle
+- [ADR 0125](../../../adr/0125-to-review-holds-what-the-person-can-settle.md): what the review queue holds
 - [ADR 0037](../../../adr/0037-verborgene-widersprueche-sichtbar-machen.md): contradictions with sections a person may not read
 
 ## See also

@@ -471,6 +471,10 @@ export type Key =
   | "list.emptyQuar"
   | "list.searchAll"
   | "list.withheld"
+  | "list.reviewMine"
+  | "list.reviewAll"
+  | "list.reviewShowAll"
+  | "list.reviewShowMine"
   | "list.receipt"
   | "list.receiptAll"
   | "detail.title"
@@ -510,6 +514,7 @@ export type Key =
   | "dash.recent"
   | "blank.review"
   | "blank.reviewSub"
+  | "blank.reviewMineSub"
   | "blank.quar"
   | "blank.quarSub"
   | "blank.none"
@@ -1781,6 +1786,7 @@ export interface ParamMap {
   "sug.moreFolders": { count: number };
   "foot.cmdk": { key: string | number };
   "list.withheld": { count: number };
+  "list.reviewMine": { count: number };
   "list.loadMore": { count: number };
   "blank.filtered": { view: string | number };
   "blank.filteredSub": { count: number };

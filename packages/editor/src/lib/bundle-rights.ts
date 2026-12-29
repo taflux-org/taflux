@@ -8,8 +8,8 @@ import { CLASSIFICATION_ORDER, type Classification } from "./classification.js";
  * roles, so a hint can say whom to ask.
  *
  * What the person may not do is not offered: actions
- * that change are hidden without the role maintainer, «Confirm» is greyed
- * out without the role confirmer. The server checks every call again.
+ * that change are hidden without the role maintainer, «Confirm» without the
+ * role confirmer (ADR 0125). The server checks every call again.
  *
  * Read once per adapter and kept: roles change only through
  * `set_bundle_roles`, and the roles view forgets the copy after saving.

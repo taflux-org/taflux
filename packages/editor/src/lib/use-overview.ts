@@ -33,7 +33,7 @@ export interface Overview {
    * The review counts of the start page (Schritt 10): sections waiting
    * (without held-back imports), imports held back, notes in an inbox.
    */
-  review: { waiting: number; withheld_imports: number; inbox: number };
+  review: { waiting: number; others?: number; withheld_imports: number; inbox: number };
 }
 
 const RETRY_MS = 5000;

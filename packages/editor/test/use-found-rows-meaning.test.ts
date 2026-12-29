@@ -64,6 +64,7 @@ function setup(
         ownWrite: false,
         enabled: true,
         rank: opts.rank ?? "meaning",
+        mine: false,
         onError: () => undefined,
       }),
     { initialProps: { terms } as Props },

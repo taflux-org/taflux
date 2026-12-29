@@ -565,6 +565,13 @@
     "one": "{count} imported section is not listed here. You can confirm it at the note.",
     "other": "{count} imported sections are not listed here. You can confirm them at the note."
   },
+  "list.reviewMine": {
+    "one": "Only what you can settle is listed here. {count} more section waits for someone else.",
+    "other": "Only what you can settle is listed here. {count} more sections wait for others."
+  },
+  "list.reviewAll": "What only others can settle is listed here too.",
+  "list.reviewShowAll": "Show all",
+  "list.reviewShowMine": "Show only mine",
   "list.receipt": "One section from a write receipt.",
   "list.receiptAll": "Show everything in quarantine",
   "detail.title": "What the list shows",
@@ -607,6 +614,7 @@
   "dash.recent": "Last reviewed",
   "blank.review": "Nothing left in the review stack.",
   "blank.reviewSub": "Everything that was waiting has been read and confirmed.",
+  "blank.reviewMineSub": "Everything you can settle is done.",
   "blank.quar": "Nothing left in quarantine.",
   "blank.quarSub": "Everything written blind has been released or discarded.",
   "blank.none": "No section matches this narrowing.",
@@ -1400,8 +1408,8 @@
   "roles.cancel": "Cancel",
   "sec.mayNotConfirm": "You may not confirm here: that needs the confirmer role in this bundle.",
   "set.notSignedIn": "Not signed in. Without sign-in there are no roles, and confirming is not possible.",
-  "rb.howtoChange": "To correct, «Edit». Who may confirm here: {groups}.",
-  "rb.howtoChangeNoSignIn": "To correct, «Edit». Confirming needs a sign-in.",
+  "rb.howtoChange": "To correct, click the pen beside the title. Who may confirm here: {groups}.",
+  "rb.howtoChangeNoSignIn": "To correct, click the pen beside the title. Confirming needs a sign-in.",
   "rb.howtoConfirm": "Read, then «Confirm». Who may change here: {groups}.",
   "rb.contra.blocked": "This section contradicts “{title}” ({bundle}). Confirming waits for the resolution.",
   "rb.contra.mayHow": "To resolve: “Resolve…” below; afterwards both sections can be confirmed.",

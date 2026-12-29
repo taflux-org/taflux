@@ -565,6 +565,13 @@
     "one": "{count} sezione importata non è elencata qui. Puoi confermarla nella nota.",
     "other": "{count} sezioni importate non sono elencate qui. Puoi confermarle nella nota."
   },
+  "list.reviewMine": {
+    "one": "Qui c’è solo ciò che puoi sbrigare tu. {count} altra sezione attende qualcun altro.",
+    "other": "Qui c’è solo ciò che puoi sbrigare tu. {count} altre sezioni attendono altre persone."
+  },
+  "list.reviewAll": "Qui c’è anche ciò che solo altri possono sbrigare.",
+  "list.reviewShowAll": "Mostra tutto",
+  "list.reviewShowMine": "Mostra solo le mie",
   "list.receipt": "Una sezione da una ricevuta di scrittura.",
   "list.receiptAll": "Mostra tutto ciò che è in quarantena",
   "detail.title": "Visualizzazione dell’elenco",
@@ -607,6 +614,7 @@
   "dash.recent": "Verificati di recente",
   "blank.review": "Non resta più nulla da verificare.",
   "blank.reviewSub": "Tutto ciò che era in attesa è stato letto e confermato.",
+  "blank.reviewMineSub": "Tutto ciò che puoi sbrigare tu è fatto.",
   "blank.quar": "Non resta più nulla in quarantena.",
   "blank.quarSub": "Tutto ciò che è stato scritto alla cieca è stato rilasciato o scartato.",
   "blank.none": "Nessuna sezione corrisponde a questa restrizione.",
@@ -1402,8 +1410,8 @@
   "roles.cancel": "Annulla",
   "sec.mayNotConfirm": "Non puoi confermare qui: serve il ruolo confirmer in questo bundle.",
   "set.notSignedIn": "Non connesso. Senza accesso non ci sono ruoli e non è possibile confermare.",
-  "rb.howtoChange": "Per correggere, «Modifica». Possono confermare qui: {groups}.",
-  "rb.howtoChangeNoSignIn": "Per correggere, «Modifica». Per confermare bisogna essere connessi.",
+  "rb.howtoChange": "Per correggere, fai clic sulla matita accanto al titolo. Possono confermare qui: {groups}.",
+  "rb.howtoChangeNoSignIn": "Per correggere, fai clic sulla matita accanto al titolo. Per confermare bisogna essere connessi.",
   "rb.howtoConfirm": "Leggere, poi «Conferma». Possono modificare qui: {groups}.",
   "rb.contra.blocked": "Questa sezione contraddice «{title}» ({bundle}). Si può confermare solo dopo la risoluzione.",
   "rb.contra.mayHow": "Per risolvere: «Risolvi…» qui sotto; dopo si possono confermare entrambe le sezioni.",

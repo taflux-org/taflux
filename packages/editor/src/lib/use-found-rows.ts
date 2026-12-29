@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { type Adapter, errorReason } from "./adapter.js";
 import type { PrecedenceBrief, Row } from "./corpus.js";
@@ -47,6 +47,11 @@ export interface FoundRows {
   total: number;
   /** Rows of this view without any word or filter. */
   unfilteredTotal: number;
+  /**
+   * The review list with `mine`: how many more match and wait for someone
+   * else (ADR 0125). 0 in every other list.
+   */
+  others: number;
   precedence: Map<string, PrecedenceBrief>;
   /** The directory has not read the newest changes yet. */
   behind: boolean;
@@ -89,6 +94,7 @@ export interface FoundRows {
 interface Page {
   rows: Row[];
   total: number;
+  others?: number;
   precedence: Record<string, PrecedenceBrief>;
   behind?: boolean;
   ranked_by_meaning?: boolean;
@@ -118,13 +124,16 @@ export function useFoundRows(
      * search panel).
      */
     rank: "meaning" | "words";
+    /** The review view: only what the person can settle (ADR 0125). */
+    mine: boolean;
     onError: (message: string) => void;
   },
 ): FoundRows {
-  const { view, parsed, cutoff, locale, reload, ownWrite, enabled, rank, onError } = opts;
+  const { view, parsed, cutoff, locale, reload, ownWrite, enabled, rank, mine: onlyMine, onError } = opts;
   const [rows, setRows] = useState<Row[] | null>(null);
   const [total, setTotal] = useState(0);
   const [unfilteredTotal, setUnfilteredTotal] = useState(0);
+  const [others, setOthers] = useState(0);
   const [precedence, setPrecedence] = useState<Map<string, PrecedenceBrief>>(new Map());
   const [behind, setBehind] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
@@ -143,6 +152,10 @@ export function useFoundRows(
 
   const filters = JSON.stringify(parsed.filters);
   const words = JSON.stringify(parsed.terms);
+  const reviewArgs = useMemo(
+    () => (view === "review" ? { since: `${cutoff}T00:00:00Z`, ...(onlyMine ? { mine: true } : {}) } : {}),
+    [view, cutoff, onlyMine],
+  );
   const args = useCallback(
     (offset: number, extra: Record<string, unknown> = {}) => ({
       words: JSON.parse(words) as string[],
@@ -152,14 +165,14 @@ export function useFoundRows(
       offset,
       limit: PAGE_SIZE,
       locale,
-      ...(view === "review" ? { since: `${cutoff}T00:00:00Z` } : {}),
+      ...reviewArgs,
       ...extra,
     }),
-    [words, filters, view, locale, cutoff],
+    [words, filters, view, locale, reviewArgs],
   );
 
   const byMeaning = rank === "meaning" && words !== "[]" && (view === "all" || view === "current" || view === "mine");
-  const baseKey = JSON.stringify([view, words, filters, cutoff, locale, byMeaning]);
+  const baseKey = JSON.stringify([view, words, filters, reviewArgs, cutoff, locale, byMeaning]);
   // «Gründlicher suchen» holds for the query it was asked for only: a new
   // word or filter searches the usual way again. Kept as the query it
   // belongs to, so no effect has to reset it (which would ask twice).
@@ -196,6 +209,7 @@ export function useFoundRows(
       setRows(page.rows);
       setAnswered(queryKey);
       setTotal(page.total);
+      setOthers(page.others ?? 0);
       setPrecedence(new Map(Object.entries(page.precedence ?? {})));
       setBehind(page.behind === true);
       setUnfilteredTotal(bare);
@@ -223,9 +237,7 @@ export function useFoundRows(
       };
       const [page, bare] = await Promise.all([
         ask(args(0, extra)),
-        hasQuery
-          ? ask({ view, limit: 1, locale, ...(view === "review" ? { since: `${cutoff}T00:00:00Z` } : {}) })
-          : null,
+        hasQuery ? ask({ view, limit: 1, locale, ...reviewArgs }) : null,
       ]);
       if (mine !== seq.current) return;
       if (page === "unavailable") {
@@ -238,6 +250,7 @@ export function useFoundRows(
         setRows([]);
         setAnswered(queryKey);
         setTotal(0);
+        setOthers(0);
         setRankedByMeaning(false);
         setMeaningUnavailable(false);
         setMeaningIncomplete(false);
@@ -261,7 +274,22 @@ export function useFoundRows(
     // `parsed` is read through `args` (`words` and `filters` stand for it,
     // as text, so a new object with the same content asks nothing new).
     // `ownWrite` and `onError` change with `reload` or not at all.
-  }, [enabled, adapter, args, ask, reload, retry, words, filters, view, locale, cutoff, queryKey, byMeaning, thorough]);
+  }, [
+    enabled,
+    adapter,
+    args,
+    ask,
+    reload,
+    retry,
+    words,
+    filters,
+    view,
+    locale,
+    reviewArgs,
+    queryKey,
+    byMeaning,
+    thorough,
+  ]);
 
   const loadMore = useCallback(() => {
     if (!rows || rows.length >= total || loadingMore) return;
@@ -301,6 +329,7 @@ export function useFoundRows(
     current: answered === queryKey,
     total,
     unfilteredTotal,
+    others,
     precedence,
     behind,
     unavailable,

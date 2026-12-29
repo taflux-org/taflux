@@ -333,6 +333,15 @@ function Shell(props: {
   // the list does not filter by it, and it is not kept as a recent search.
   const parsed = useMemo(() => parseQuery(q.startsWith("/") ? "" : q), [q]);
   const listParsed = useMemo(() => parseQuery(listQ.startsWith("/") ? "" : listQ), [listQ]);
+  /**
+   * «To review» shows what this person can settle (ADR 0125); «Show all»
+   * adds what waits for others. Kept while the view stays, a note opened
+   * from it included; the next visit starts with her own again.
+   */
+  const [reviewAll, setReviewAll] = useState(false);
+  useEffect(() => {
+    if (ctx !== "review") setReviewAll(false);
+  }, [ctx]);
   const lists = useResultLists(adapter, {
     ctx,
     q,
@@ -343,6 +352,7 @@ function Shell(props: {
     listReload,
     listAfterOwnWrite,
     quarantine,
+    reviewAll,
     onError: showError,
   });
   const { found, rows, similarRows, typedRows, qrows, typedQrows } = lists;
@@ -519,6 +529,7 @@ function Shell(props: {
     rows,
     quarantine,
     reviewSince,
+    reviewAll,
     listParsed,
     locale: props.locale,
     listReload,
@@ -903,6 +914,8 @@ function Shell(props: {
           onChooseFolder={() => setFolderRequest((n) => n + 1)}
           onRemoveToken={removeToken}
           withheldImports={counts.withheldImports}
+          reviewAll={reviewAll}
+          onReviewAll={setReviewAll}
           receipt={Boolean(token)}
           unaddressed={token ? [] : foreignRows}
           onSelect={(file, id) => jump(file, id, "open-hit", hitsFor(file), reviewSession())}

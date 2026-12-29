@@ -215,6 +215,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0122](0122-the-inside-server-at-infomaniak-gets-new-addresses-and-ready-images.md) | The inside server at Infomaniak gets ready images over SSH; for a private demo, it gets a new address at every start | Accepted |
 | [0123](0123-the-taflux-image-builds-on-debian-trixie.md) | The taflux image builds on Debian trixie, like the PostgreSQL image | Accepted |
 | [0124](0124-my-area-is-chosen-among-the-bundles-and-deleted-by-its-person.md) | «My area» is chosen among the bundles and deleted by the person it belongs to | Accepted |
+| [0125](0125-to-review-holds-what-the-person-can-settle.md) | «To review» holds what the person can settle; a waiting section opens for whoever can settle it | Accepted |
 
 ## Quellen zur Form
 
