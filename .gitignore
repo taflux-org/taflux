@@ -37,3 +37,4 @@ dist/
 /packages/*/.vitest/
 # Projektdateien der IDE (IntelliJ, WebStorm)
 *.iml
+/QUICK_CHANGE.md
