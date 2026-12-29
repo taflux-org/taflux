@@ -6,7 +6,7 @@ import { promisify } from "node:util";
 import { isKnowledgePath } from "../bundle-registry.js";
 import { ExcludeBundlesError, excludeBundles } from "../demo/exclude.js";
 import { KGI_SCENARIO } from "../demo/fixture-ingenieurbuero.js";
-import { DEFAULT_SINGLE_PERSON, largeScenario, type SinglePerson } from "../demo/fixture-large.js";
+import { DEFAULT_SINGLE_PERSON, LARGE_PEOPLE, largeScenario, type SinglePerson } from "../demo/fixture-large.js";
 import { mediumScenario } from "../demo/fixture-medium.js";
 import { generateDemo, removeDemo } from "../demo/generate.js";
 import { readPersonIds } from "../demo/person-ids.js";
@@ -173,7 +173,7 @@ export async function main(argv: string[]): Promise<number> {
     try {
       scenario = {
         ...scenario,
-        personIds: readPersonIds(await readFile(idsFile, "utf8"), scenario.people),
+        personIds: readPersonIds(await readFile(idsFile, "utf8"), scenario.people, LARGE_PEOPLE),
       };
     } catch (e) {
       process.stderr.write(`${idsFile}: ${(e as Error).message}\n`);

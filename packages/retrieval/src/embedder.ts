@@ -30,6 +30,8 @@ export class OllamaEmbedder implements EmbedderPort {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ model: this.model, prompt: text }),
+        // The check of the address (ADR 0120) holds only for this address.
+        redirect: "error",
       });
       if (!res.ok) {
         throw new Error(`Ollama embeddings failed (${res.status}): ${await res.text()}`);
@@ -119,6 +121,11 @@ export interface LlamaServerEmbedderOptions {
    * web page via DNS rebinding.
    */
   apiKey?: string;
+  /**
+   * Asked before every request; if it throws, nothing is sent. For a model at
+   * a provider: the consent of the knowledge base (ADR 0120).
+   */
+  beforeRequest?: () => Promise<void>;
 }
 
 /**
@@ -143,6 +150,7 @@ export class LlamaServerEmbedder implements EmbedderPort {
   private readonly queryInstruction: string;
   private readonly batchSize: number;
   private readonly apiKey: string | undefined;
+  private readonly beforeRequest: (() => Promise<void>) | undefined;
 
   constructor(opts: LlamaServerEmbedderOptions) {
     this.url = opts.url;
@@ -152,6 +160,7 @@ export class LlamaServerEmbedder implements EmbedderPort {
     this.queryInstruction = opts.queryInstruction ?? DEFAULT_QUERY_INSTRUCTION;
     this.batchSize = opts.batchSize ?? 16;
     this.apiKey = opts.apiKey;
+    this.beforeRequest = opts.beforeRequest;
     // The instruction is not part of the identity: it only shapes requests,
     // never the stored section vectors.
     this.identity = `openai-embeddings:${this.model}:doc-v1`;
@@ -173,10 +182,13 @@ export class LlamaServerEmbedder implements EmbedderPort {
         "content-type": "application/json",
       };
       if (this.apiKey) headers.authorization = `Bearer ${this.apiKey}`;
+      await this.beforeRequest?.();
       const res = await fetch(this.url, {
         method: "POST",
         headers,
         body: JSON.stringify({ model: this.model, input: batch }),
+        // The check of the address (ADR 0120) holds only for this address.
+        redirect: "error",
       });
       if (!res.ok) {
         throw new Error(`Embedding service failed (${res.status}): ${(await res.text()).slice(0, 300)}`);

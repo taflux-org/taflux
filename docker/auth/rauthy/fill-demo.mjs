@@ -11,6 +11,9 @@
 //   RAUTHY_API_KEY       default: the demo key from compose.auth.yaml
 //   DEMO_USERS_PASSWORD  a password of your own for all persons
 //   TAFLUX_EDITOR_URL    address of the editor, e.g. https://app.example.com:8848
+//   --size medium        only the persons and groups the medium demo needs (nine
+//                        and six); default: those of every size. What is there
+//                        already is never deleted
 //   --dry-run            send nothing, only print the requests as JSON
 //   --ids <file>         write the ID of every person in Rauthy into this file,
 //                        for `taflux demo init --ids <file>`
@@ -37,6 +40,34 @@ const DEMO_API_KEY = "taflux_demo$tafluxDemoNurLokalNieImBetrieb0123456789abcdef
 const DRY = process.argv.includes("--dry-run");
 const IDS_AT = process.argv.indexOf("--ids");
 const IDS_FILE = IDS_AT >= 0 ? process.argv[IDS_AT + 1] : undefined;
+
+/** The groups of the medium demo, `mediumGroups()` in src/demo/fixture-medium.ts; a test compares them. */
+const MEDIUM_GROUPS = [
+  "administration",
+  "geschaeftsleitung",
+  "redaktion-fachwissen",
+  "sicherheit",
+  "team-rietli",
+  "team-sonnenhalde",
+];
+
+/** The value of `--size`: undefined means every size. */
+export function sizeOf(argv) {
+  const at = argv.indexOf("--size");
+  if (at < 0) return undefined;
+  if (argv[at + 1] !== "medium") {
+    throw new Error("--size knows only medium; without it, the persons of every size are created");
+  }
+  return "medium";
+}
+
+/** The persons one size of the demo needs, each with the groups it needs. */
+export function peopleFor(people, size) {
+  if (size !== "medium") return people;
+  return people
+    .map((p) => ({ ...p, groups: p.groups.filter((g) => MEDIUM_GROUPS.includes(g)) }))
+    .filter((p) => p.groups.length > 0);
+}
 
 /** Demo password of all persons (meets the rules of Rauthy). */
 export const DEMO_PASSWORD = "Test-1234!!!!!";
@@ -252,7 +283,8 @@ async function call(method, path, body) {
 async function main() {
   const file = fileURLToPath(new URL("../../dev/personen.yaml", import.meta.url));
   target = settingsOf(process.env);
-  const p = plan(readPeople(readFileSync(file, "utf8")), target);
+  const size = sizeOf(process.argv);
+  const p = plan(peopleFor(readPeople(readFileSync(file, "utf8")), size), target);
   const say = (s) => console.error(s);
 
   say(`Rauthy: ${target.base}${DRY ? " (only shown)" : ""}`);

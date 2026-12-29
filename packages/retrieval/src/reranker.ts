@@ -59,6 +59,8 @@ export class HttpReranker implements RerankerPort {
         top_n: documents.length,
       }),
       signal: AbortSignal.timeout(this.timeoutMs),
+      // The check of the address (ADR 0120) holds only for this address.
+      redirect: "error",
     });
     if (!res.ok) {
       throw new Error(`Rerank service failed (${res.status}): ${(await res.text()).slice(0, 300)}`);

@@ -33,6 +33,7 @@ import {
   type RerankWhen,
 } from "@taflux/retrieval";
 import { DEFAULT_MEANING_LAYOUT, type MeaningLayout } from "./find-sections.js";
+import { assertLocalAddress, embedLocation, externalEmbedderRefusal } from "./model-access.js";
 import { isKnowledgeFile } from "./notes.js";
 
 /**
@@ -118,20 +119,37 @@ export async function sectionLocator(
  *    TAFLUX_EMBED_API_KEY (sent as bearer token; llama-server `--api-key`).
  *  - `hashing`: deterministic, offline, not semantic (tests).
  *
+ * `TAFLUX_EMBED_LOCATION` says where the model stands (ADR 0120): `local`
+ * (default) refuses an address on the internet; `external`, only with
+ * `llama`, asks `consent` before every request.
+ *
  * Any other value throws: with two real embedders a typo would otherwise
  * pick the wrong model and
  * fill the index with vectors nobody asked for.
  */
-export function buildEmbedder(env: NodeJS.ProcessEnv = process.env): EmbedderPort {
+export function buildEmbedder(
+  env: NodeJS.ProcessEnv = process.env,
+  /** Where schema/trust-spaces.md is read; without it, nothing goes to a provider. */
+  consent?: Pick<FileSystemPort, "readFile">,
+): EmbedderPort {
   const kind = env.TAFLUX_EMBEDDER ?? "ollama";
+  const location = embedLocation(env);
   if (kind === "hashing") return new HashingEmbedder(256);
-  if (kind === "ollama") return new OllamaEmbedder();
+  if (location === "external" && kind !== "llama") {
+    throw new Error("TAFLUX_EMBED_LOCATION=external needs TAFLUX_EMBEDDER=llama. Refusing to start.");
+  }
+  if (kind === "ollama") {
+    const host = env.OLLAMA_HOST;
+    if (host) assertLocalAddress("OLLAMA_HOST", host, EXTERNAL_EMBEDDER);
+    return new OllamaEmbedder(host ? { host } : {});
+  }
   if (kind === "llama") {
     const url = required(env, "TAFLUX_EMBED_URL", "TAFLUX_EMBEDDER=llama");
     const dimension = positiveInt(
       required(env, "TAFLUX_EMBED_DIMENSION", "TAFLUX_EMBEDDER=llama"),
       "TAFLUX_EMBED_DIMENSION",
     );
+    if (location === "local") assertLocalAddress("TAFLUX_EMBED_URL", url, EXTERNAL_EMBEDDER);
     const instruction = env.TAFLUX_EMBED_QUERY_INSTRUCTION;
     const apiKey = env.TAFLUX_EMBED_API_KEY;
     return new LlamaServerEmbedder({
@@ -141,9 +159,17 @@ export function buildEmbedder(env: NodeJS.ProcessEnv = process.env): EmbedderPor
       truncatable: flag(env, "TAFLUX_EMBED_TRUNCATABLE"),
       ...(instruction !== undefined ? { queryInstruction: instruction } : {}),
       ...(apiKey ? { apiKey } : {}),
+      ...(location === "external" ? { beforeRequest: () => assertConsent(consent) } : {}),
     });
   }
   throw new Error(`Unknown TAFLUX_EMBEDDER "${kind}" — use "ollama" (default), "llama" or "hashing"`);
+}
+
+const EXTERNAL_EMBEDDER = "TAFLUX_EMBED_LOCATION=external and `embedder: external` in schema/trust-spaces.md";
+
+async function assertConsent(fs: Pick<FileSystemPort, "readFile"> | undefined): Promise<void> {
+  const refusal = await externalEmbedderRefusal(fs ?? { readFile: async () => null });
+  if (refusal) throw new Error(refusal);
 }
 
 /** The vector layout of every index this process builds. */
@@ -244,10 +270,10 @@ export function configuredFts(env: NodeJS.ProcessEnv = process.env): FtsSettings
  * TAFLUX_RERANK_API_KEY (bearer token — the provider's key, or the key of
  * the local llama-server, `--api-key`). See ADR 0041.
  *
- * `local` and `external` are the operator's declaration, not something the
- * server can verify from a URL. What keeps a "local" one local in Compose
- * is the internal network: the taflux containers have no route outside,
- * and the only way to the models is the bridge to this machine.
+ * `local` and `external` are the operator's declaration. A "local" address
+ * that leads to the internet is refused (ADR 0120). In Compose, the internal
+ * network keeps it local besides: the taflux containers have no route
+ * outside, and the only way to the models is the bridge to this machine.
  */
 export function rerankSettingsFor(
   space: TrustSpace | undefined,
@@ -267,9 +293,11 @@ export function rerankSettingsFor(
         "set `reranker: external` for that space in schema/trust-spaces.md, or use a local reranker",
     );
   }
+  const url = required(env, "TAFLUX_RERANK_URL", `TAFLUX_RERANKER=${kind}`);
+  if (kind === "local") assertLocalAddress("TAFLUX_RERANK_URL", url, "TAFLUX_RERANKER=external");
   const apiKey = env.TAFLUX_RERANK_API_KEY;
   const reranker = new HttpReranker({
-    url: required(env, "TAFLUX_RERANK_URL", `TAFLUX_RERANKER=${kind}`),
+    url,
     model: env.TAFLUX_RERANK_MODEL ?? "qwen3-reranker-4b",
     location: kind,
     ...(apiKey ? { apiKey } : {}),

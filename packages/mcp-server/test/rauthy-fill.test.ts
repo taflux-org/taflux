@@ -63,6 +63,29 @@ describe("filling Rauthy with the demo", () => {
     expect(versuch.update.flows_enabled).toContain("password");
   });
 
+  // `demo init --size medium --ids` wants every person of the size and no
+  // stranger; one missing here would only show after filling a real server.
+  it("with --size medium, plans exactly the persons and groups of the medium demo", async () => {
+    const m = (await import(root("docker/auth/rauthy/fill-demo.mjs"))) as {
+      readPeople: (t: string) => { id: string; name: string; groups: string[] }[];
+      peopleFor: (p: unknown, size?: string) => { id: string; groups: string[] }[];
+      sizeOf: (argv: string[]) => string | undefined;
+      plan: (p: unknown) => Plan;
+    };
+    const { mediumGroups, mediumPeople } = await import("../src/demo/fixture-medium.js");
+    const all = m.readPeople(await readFile(root("docker/dev/personen.yaml"), "utf8"));
+    const medium = m.peopleFor(all, m.sizeOf(["--ids", "x", "--size", "medium"]));
+    const expected = mediumPeople();
+    expect(Object.fromEntries(medium.map((p) => [p.id, [...p.groups].sort()]))).toEqual(
+      Object.fromEntries(Object.entries(expected).map(([id, p]) => [id, [...p.groups].sort()])),
+    );
+    expect(medium).toHaveLength(9);
+    expect(m.plan(medium).groups).toEqual(mediumGroups());
+    expect(m.peopleFor(all, m.sizeOf([]))).toHaveLength(11);
+    expect(() => m.sizeOf(["--size", "large"])).toThrow(/medium/);
+    expect(() => m.sizeOf(["--size"])).toThrow(/medium/);
+  });
+
   it("keeps a password Rauthy already has (second run, Rauthy 0.37.2 answer)", async () => {
     const m = (await import(root("docker/auth/rauthy/fill-demo.mjs"))) as {
       isPasswordReuse: (e: unknown) => boolean;
@@ -161,5 +184,14 @@ describe("the identifiers Rauthy gave the persons", () => {
     const { LARGE_PEOPLE } = await import("../src/demo/fixture-large.js");
     const ids = Object.fromEntries(Object.keys(LARGE_PEOPLE).map((p, i) => [p, `Rx${i}abcDEF-123`]));
     expect(readPersonIds(m.idsYaml(ids), LARGE_PEOPLE)).toEqual(ids);
+
+    // Filled for every size, built in the medium one: the others are left out,
+    // but a person no size knows is still a mistake.
+    const { mediumPeople } = await import("../src/demo/fixture-medium.js");
+    const medium = mediumPeople();
+    const read = readPersonIds(m.idsYaml(ids), medium, LARGE_PEOPLE);
+    expect(Object.keys(read).sort()).toEqual(Object.keys(medium).sort());
+    expect(() => readPersonIds(m.idsYaml({ ...ids, nobody: "Rx" }), medium, LARGE_PEOPLE)).toThrow(/nobody/);
+    expect(() => readPersonIds(m.idsYaml({ "petra.schmid": "Rx" }), medium, LARGE_PEOPLE)).toThrow(/no identifier for/);
   });
 });

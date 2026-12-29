@@ -275,7 +275,7 @@ export function registerClassifyRoute(app: express.Express, config: HttpServerCo
   const indexer = resolveIndexWiring({
     rootPath: fs.rootPath,
     spaceName: config.trustSpace,
-    embedder: buildEmbedder(),
+    embedder: buildEmbedder(process.env, fs),
     writeOnly: resolveProfile(config.profile).mode === "write_only",
   }).service;
   let policyPromise: Promise<TrustSpacePolicy> | undefined;

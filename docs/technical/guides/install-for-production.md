@@ -34,7 +34,7 @@ This page gives the order. The details of each step are in the guide it links to
 | | `rauthy-prod-demo` | `rauthy-prod-clean` |
 | --- | --- | --- |
 | Knowledge base | the medium demo: about 100 notes of an invented engineering company | empty, only the bundle `inbox` |
-| Accounts in Rauthy | eleven invented persons | your own |
+| Accounts in Rauthy | nine invented persons | your own |
 | For | checking the installation, and showing taflux | real use |
 
 Begin with the demo. If something does not work, it is not your own knowledge that is affected, and there is something to
@@ -82,7 +82,7 @@ volume. If your company has an identity provider already, use that one for real 
    read -rs DEMO_USERS_PASSWORD && export DEMO_USERS_PASSWORD  # your own, 20 or more characters
    RAUTHY_URL=https://idp.example.com:8443/auth/v1 \
    TAFLUX_EDITOR_URL=https://app.example.com:8848 \
-     node docker/auth/rauthy/fill-demo.mjs --ids demo-ids.yaml
+     node docker/auth/rauthy/fill-demo.mjs --size medium --ids demo-ids.yaml
    ```
 
    `read -rs` shows nothing while you paste, and the values do not get into the history of the terminal. The password

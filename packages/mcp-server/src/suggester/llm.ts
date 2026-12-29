@@ -6,6 +6,8 @@ import {
   TRUST_SPACES_PATH,
 } from "@taflux/knowledge-store";
 
+import { assertLocalAddress } from "../operations/model-access.js";
+
 /**
  * The language model the suggestion process asks (ADR 0085): any server
  * with an OpenAI-compatible chat interface (llama-server, Ollama, vLLM),
@@ -16,9 +18,9 @@ import {
  *    trust space holds, so the space must say `llm: external` in
  *    schema/trust-spaces.md (`externalLlmRefusal`).
  *
- * This is the declaration of whoever runs taflux; an address does not show
- * where a server stands. In Compose the internal network keeps a «local»
- * model local.
+ * This is the declaration of whoever runs taflux. A «local» address that
+ * leads to the internet is refused (ADR 0120); in Compose the internal network
+ * keeps a «local» model local besides.
  */
 
 export type LlmLocation = "local" | "external";
@@ -42,6 +44,7 @@ export function llmSettingsFromEnv(env: NodeJS.ProcessEnv = process.env): LlmSet
   }
   const url = env.TAFLUX_LLM_URL?.trim();
   if (!url) throw new Error("TAFLUX_LLM_URL is not set. Refusing to start.");
+  if (kind === "local") assertLocalAddress("TAFLUX_LLM_URL", url, "TAFLUX_LLM=external");
   const model = env.TAFLUX_LLM_MODEL?.trim();
   if (!model) throw new Error("TAFLUX_LLM_MODEL is not set. Refusing to start.");
   const apiKey = env.TAFLUX_LLM_API_KEY?.trim();
@@ -85,6 +88,8 @@ export class OpenAiCompatibleLlm implements LlmPort {
       method: "POST",
       headers,
       signal: AbortSignal.timeout(TIMEOUT_MS),
+      // The check of the address (ADR 0120) holds only for this address.
+      redirect: "error",
       body: JSON.stringify({
         model: this.settings.model,
         temperature: 0,

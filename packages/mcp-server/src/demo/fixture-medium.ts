@@ -20,7 +20,7 @@
  * written twice. Edges to a bundle that is not here are left out.
  */
 import { excludeBundles } from "./exclude.js";
-import { LARGE_BUNDLES, type LargeBundle, largeScenario } from "./fixture-large.js";
+import { LARGE_BUNDLES, LARGE_PEOPLE, type LargeBundle, largeScenario } from "./fixture-large.js";
 import type { Scenario, Step } from "./scenario.js";
 
 export const MEDIUM_BUNDLES: readonly string[] = [
@@ -61,6 +61,20 @@ export function mediumGroups(): string[] {
   return [...new Set(["administration", ...named])].filter((g) => g !== "everyone").sort();
 }
 
+/**
+ * The persons in at least one of these groups, with these groups only. The
+ * others write and confirm nothing here; at a real identity provider they
+ * would be accounts nobody needs.
+ */
+export function mediumPeople(): Scenario["people"] {
+  const groups = new Set(mediumGroups());
+  return Object.fromEntries(
+    Object.entries(LARGE_PEOPLE)
+      .map(([id, p]) => [id, { ...p, groups: p.groups.filter((g) => groups.has(g)) }] as const)
+      .filter(([, p]) => p.groups.length > 0),
+  );
+}
+
 export function mediumScenario(): Scenario {
   const large = largeScenario();
   const rest = Object.values(LARGE_BUNDLES)
@@ -95,5 +109,6 @@ ${rolesText.slice(head(rolesText).length)}`,
       };
     }),
     seed: "taflux-demo-ingenieurbuero-medium/1",
+    people: mediumPeople(),
   };
 }

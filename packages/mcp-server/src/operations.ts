@@ -65,6 +65,7 @@ export {
   isInboxFile,
   resolvePlacement,
 } from "./operations/inbox.js";
+export { assertEmbedderAllowed, externalEmbedderRefusal, isOwnNetwork } from "./operations/model-access.js";
 export {
   type NoteTitleResult,
   setNoteTitleOp,

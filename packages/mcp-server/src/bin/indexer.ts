@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { resolve } from "node:path";
+import { BundleFileSystem } from "../fs-adapter.js";
 import { SystemGit } from "../git-adapter.js";
 import { InboxRemover, removerTargetsFromEnv } from "../inbox/remover.js";
 import { countSourceSettings } from "../inbox/transfer.js";
@@ -7,7 +8,7 @@ import { CountAnswerer } from "../indexer/deferred-counts.js";
 import { Indexer, type IndexerSpaceConfig } from "../indexer/indexer.js";
 import { checkCycleDaysFromEnv } from "../indexer/rolling-check.js";
 import { createIndexerService, reconcileAtFromEnv } from "../indexer/service.js";
-import { buildEmbedder, configuredVectorTuning } from "../operations.js";
+import { assertEmbedderAllowed, buildEmbedder, configuredVectorTuning } from "../operations.js";
 
 /**
  * `taflux-indexer`: the index service (entwurf §7a). Runs once per
@@ -77,9 +78,11 @@ export async function main(): Promise<void> {
   const port = Number(process.env.TAFLUX_INDEXER_PORT ?? "8850");
   const host = process.env.TAFLUX_INDEXER_HOST ?? "127.0.0.1";
   const tuning = configuredVectorTuning();
+  const fs = new BundleFileSystem(root);
+  await assertEmbedderAllowed(fs);
   const indexer = new Indexer({
     git: new SystemGit(root),
-    embedder: buildEmbedder(),
+    embedder: buildEmbedder(process.env, fs),
     spaces: spacesFromEnv(),
     ...tuning,
   });

@@ -61,6 +61,9 @@ const LEAK_FILES = [
   // no text leaves without the consent of the closed trust space, and never
   // one in quarantine or from an excluded bundle.
   "suggester-external",
+  // The embedding model at a provider (ADR 0120): no text goes there without
+  // the consent of the knowledge base, and «local» cannot be on the internet.
+  "embedder-external",
 ];
 
 const pkg = join(dirname(fileURLToPath(import.meta.url)), "..");

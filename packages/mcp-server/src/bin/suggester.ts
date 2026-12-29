@@ -5,7 +5,7 @@ import { PostgresVecIndex } from "@taflux/retrieval";
 
 import { BundleFileSystem } from "../fs-adapter.js";
 import { SystemGit } from "../git-adapter.js";
-import { buildEmbedder, configuredVectorTuning } from "../operations.js";
+import { assertEmbedderAllowed, buildEmbedder, configuredVectorTuning } from "../operations.js";
 import { externalLlmRefusal, llmSettingsFromEnv, OpenAiCompatibleLlm } from "../suggester/llm.js";
 import { FileSuggesterState, FileSuggestionLog } from "../suggester/log.js";
 import { Suggester } from "../suggester/run.js";
@@ -52,12 +52,13 @@ export async function main(): Promise<void> {
   const fs = new BundleFileSystem(root);
   const refusal = await externalLlmRefusal(fs, settings.location);
   if (refusal) throw new Error(`${refusal} Refusing to start.`);
+  await assertEmbedderAllowed(fs);
   const pollSeconds = pollSecondsFromEnv();
   const suggester = new Suggester({
     fs,
     git: new SystemGit(root),
     index: new PostgresVecIndex({
-      embedder: buildEmbedder(),
+      embedder: buildEmbedder(process.env, fs),
       url,
       readOnly: true,
       hideEdgesToMissing: true,

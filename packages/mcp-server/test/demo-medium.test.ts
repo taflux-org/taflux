@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { main } from "../src/bin/demo.js";
 import { ExcludeBundlesError, excludeBundles } from "../src/demo/exclude.js";
 import { LARGE_BUNDLES, largeScenario } from "../src/demo/fixture-large.js";
-import { MEDIUM_BUNDLES, mediumGroups, mediumScenario } from "../src/demo/fixture-medium.js";
+import { MEDIUM_BUNDLES, mediumGroups, mediumPeople, mediumScenario } from "../src/demo/fixture-medium.js";
 import type { Step } from "../src/demo/scenario.js";
 
 /**
@@ -60,6 +60,14 @@ describe("the medium demo", () => {
     expect([...roles.matchAll(/^ {2}([a-z-]+): \[\]$/gm)].map((m) => m[1])).toEqual(mediumGroups());
     expect(scenario.scaffold["schema/repo.md"]).toMatch(/^admins: \[administration\]$/m);
     expect(scenario.scaffold["schema/repo.md"]).toContain("CC BY-SA 4.0");
+  });
+
+  // Whoever is missing in the story would be an account nobody needs; whoever
+  // acts in it must exist, or the build stops.
+  it("names the persons who act in it and the administrator, and no other", () => {
+    const acting = new Set(steps.flatMap((s) => ("by" in s && typeof s.by === "string" ? [s.by] : [])));
+    expect(Object.keys(mediumPeople()).sort()).toEqual([...new Set([...acting, "petra.schmid"])].sort());
+    expect(scenario.people).toEqual(mediumPeople());
   });
 
   // What it is for (fixture-medium.ts): the checks after an installation.

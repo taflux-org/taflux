@@ -37,7 +37,7 @@ import { type InboxRepo, openInboxRepo } from "./inbox/inbox-repo.js";
 import { InboxTakeover, inboxPollSeconds, inboxSourcesFromEnv } from "./inbox/takeover.js";
 import { resolveIndexWiring } from "./indexer/wiring.js";
 import { operationalNoticesFor } from "./operational-notices.js";
-import { buildEmbedder } from "./operations.js";
+import { assertEmbedderAllowed, buildEmbedder } from "./operations.js";
 import { reviewCycleSettings, startReviewCycle } from "./review-cycle.js";
 import { FileSuggestionLog } from "./suggester/log.js";
 import { type EndpointProfile, resolveProfile } from "./tool-registry.js";
@@ -492,7 +492,7 @@ export function buildServer(config: Config): McpServer {
   const fs: FileSystemPort = folderless
     ? folderlessMeta(writeOnlyProfile ? undefined : process.env.TAFLUX_PG_URL?.trim())
     : new BundleFileSystem(config.bundleRoot);
-  const embedder = buildEmbedder();
+  const embedder = buildEmbedder(process.env, fs);
   // The one index service this endpoint uses (indexer/wiring.ts): in its own
   // container, in this process (most closed space only), or in a test.
   // Refuses to start without one: no endpoint builds an index of its own.
@@ -717,6 +717,9 @@ async function main(): Promise<void> {
   if (config.stateDir === undefined) {
     const repo = new SystemGit(new BundleFileSystem(config.bundleRoot).rootPath);
     await assertBundleRootIsRepo(repo, config.bundleRoot);
+    // The endpoint without the folder starts without this check: its database
+    // is empty at first. It asks before every request instead (ADR 0120).
+    await assertEmbedderAllowed(new BundleFileSystem(config.bundleRoot));
     await repo.tuneForManyFiles({ fsmonitor: process.env.TAFLUX_GIT_FSMONITOR?.trim() === "true" });
   } else if (resolveProfile(config.profile).mode !== "write_only") {
     // read_write (§2.10): the profile must match cloud_access as the
@@ -783,7 +786,7 @@ async function main(): Promise<void> {
       const indexer = resolveIndexWiring({
         rootPath: fs.rootPath,
         spaceName: config.trustSpace,
-        embedder: buildEmbedder(),
+        embedder: buildEmbedder(process.env, fs),
       }).service;
       new InboxTakeover({
         sources: inboxSources,
@@ -819,7 +822,7 @@ async function main(): Promise<void> {
       const indexer = resolveIndexWiring({
         rootPath: fs.rootPath,
         spaceName: config.trustSpace,
-        embedder: buildEmbedder(),
+        embedder: buildEmbedder(process.env, fs),
         writeOnly: resolveProfile(config.profile).mode === "write_only",
       }).service;
       startReviewCycle(
