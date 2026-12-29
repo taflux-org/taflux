@@ -10,8 +10,8 @@
  *
  * With `--report <file>` nothing runs: `pnpm test` has just run the same files
  * with the same settings, and its report (Vitest, JSON) says how they ended.
- * scripts/pruefungen.sh does so, to run them once and not twice. The Docker
- * build and the CI run them.
+ * scripts/pruefungen.sh and the Docker build do so, to run them once and not
+ * twice. The CI runs them.
  */
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -19,7 +19,7 @@ import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /**
- * The leak test files. The Dockerfile and the CI run `pnpm test:leak`.
+ * The leak test files. The Docker build and the CI fail if one of them fails.
  */
 const LEAK_FILES = [
   "m4b-leak-attempts",

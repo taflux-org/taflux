@@ -75,9 +75,15 @@ RUN pnpm build
 # ---- Stage 3: the effectiveness test, as a build condition ------------------
 # If one of these runs fails, no image comes into being.
 #
-# `test:leak` is on a line of ITS OWN after the others, on purpose: run
-# together with the rest, a leak finding disappears among formatting
-# messages, and exactly this finding must not be overlooked.
+# The leak attempts have a line of THEIR OWN after the others, on purpose:
+# among the rest, a leak finding disappears in formatting messages, and exactly
+# this finding must not be overlooked. They do not run a second time there:
+# `test:leak --report` reads how they ended a line earlier, and a file that did
+# not run or that skipped a test stops the build like a leak. Old reports are
+# deleted first, so that none can come from the computer that builds.
+#
+# --no-sort: otherwise mcp-server would wait until the tests of retrieval are
+# done. All packages are built already.
 #
 # On the PostgreSQL image (`pg`, see above): node and pnpm are added from
 # stage 1, and every test step starts PostgreSQL itself
@@ -100,9 +106,11 @@ RUN apt-get update \
 WORKDIR /app
 COPY --from=build /app /app
 ENV TAFLUX_EMBEDDER=hashing
-RUN bash docker/verify-with-pg.sh "pnpm typecheck && pnpm lint && pnpm test"
+RUN rm -rf packages/*/.vitest \
+ && bash docker/verify-with-pg.sh "pnpm typecheck && pnpm lint && pnpm -r --no-sort run test --reporter=default --reporter=json --outputFile.json=.vitest/report.json"
 RUN echo "== Effectiveness test: a successful leak attempt is a failure ==" \
- && bash docker/verify-with-pg.sh "pnpm test:leak"
+ && pnpm test:leak --report packages/mcp-server/.vitest/report.json \
+ && rm -rf packages/*/.vitest
 
 # ---- Stage 4: runtime (the editor's user interface) -------------------------
 # Who reads it: the browser, through the entrance on 127.0.0.1:8848.
