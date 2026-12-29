@@ -10,6 +10,8 @@ x-doc-code:
   - compose.cloud-host.yaml
   - compose.inside-host.yaml
   - docker/auth/rauthy/fill-demo.mjs
+  - deploy/infomaniak/create-idp.sh
+  - deploy/infomaniak/idp/setup.sh
   - docs/getting-started-demo/neue-wissensbasis.sh
   - packages/mcp-server/src/bin/demo.ts
 ---
@@ -24,7 +26,8 @@ This page gives the order. The details of each step are in the guide it links to
 > [!NOTE]
 > On 28 December 2026, both ways and the change from the demo to an empty installation were gone through on one Mac with
 > [three separate machines](run-the-cloud-endpoint-on-its-own-server.md#what-has-been-tested), up to the sign-in and the
-> first note. Servers at a provider have **not been tried yet**.
+> first note. At a provider, only the identity provider
+> [has been tried](#at-infomaniak).
 
 ## Two ways
 
@@ -183,16 +186,77 @@ backups, and the demo persons could still sign in.
 
 ## At Infomaniak
 
-**Not tried yet.** Planned: three servers in the Public Cloud, the models of Infomaniak, and backups on its S3 storage.
-[ADR 0084](../../adr/0084-hosts-set-up-with-compose-cloud-init-and-scripts.md) describes how the servers are set up.
+The identity provider can be set up with one script. **For the two other servers, there is no script yet.** Planned are
+also the models of Infomaniak and backups on its S3 storage. An embedding model at a provider needs a consent in the
+knowledge base that taflux does not have yet
+([ADR 0120](../../adr/0120-embedding-model-at-a-provider-needs-a-consent-and-local-refuses-the-internet.md)).
 
-An embedding model at a provider needs a consent in the knowledge base that taflux does not have yet
-([S2 in the roadmap](../../../roadmap-2026-12.md#gaps-in-security-and-privacy)).
+> [!NOTE]
+> On 29 December 2026, the identity provider was set up in this way, up to the sign-in of the administrator. Not tried
+> yet: replacing the server, renewing the certificate, and the start after it has switched itself off.
+
+### The identity provider
+
+You need a name in the DNS, a project in the Public Cloud, and on your own computer the program `openstack`
+(on a Mac: `brew install openstackclient`).
+
+1. In the Infomaniak Manager, download the file `OpenStackRC` of the project. Then sign in. This holds only for the
+   current window of the terminal:
+
+   ```bash
+   source <the downloaded file>
+   read -rs OS_PASSWORD && export OS_PASSWORD   # the password of the OpenStack user, PCU-…
+   openstack server list
+   ```
+
+   In the shell of a Mac, the first line says `no coprocess`. This does no harm: the second line sets the password.
+
+2. Reserve an IP address, only once. It costs something as long as it exists, also while the server is off:
+
+   ```bash
+   openstack port create --network ext-net1 taflux-idp -f yaml -c fixed_ips
+   ```
+
+3. In the DNS, create a record of type A that leads from the name to the IPv4 address. Leave out IPv6.
+
+4. In the folder of taflux:
+
+   ```bash
+   bash deploy/infomaniak/create-idp.sh idp.example.com
+   ```
+
+   It asks for the e-mail address of the administrator and for a password for the first sign-in. After some minutes, it
+   says `OK`. If it says `ERROR`, it names the step and saves the log of the server.
+
+5. Sign in at `https://idp.example.com/auth/v1/account`. **Change the password at once:** OpenStack keeps the first one.
+   Then register two passkeys. Without a mail server, whoever loses the only one cannot get in any more.
+
+The server accepts connections at port 443, and at port 80 for Let's Encrypt. It has no SSH.
+
+**It switches itself off** 175 minutes after every start, because every hour begun is billed. Start it again with
+`openstack server start taflux-idp`. If it shall keep running, put `TAFLUX_SHUTDOWN_AFTER_MIN=0` in front of the command
+in step 4.
+
+**To update it, replace it.** Accounts, keys, certificate and address stay. Press Enter when the script asks for the e-mail
+address:
+
+```bash
+openstack server delete --wait taflux-idp
+bash deploy/infomaniak/create-idp.sh idp.example.com
+```
+
+> [!CAUTION]
+> Never delete the volume `taflux-idp`. It contains the only copy of the accounts and their keys, until you have a
+> [backup](#6-back-up-and-restore-once).
+
+On the two other servers, enter `TAFLUX_IDP_PORT=443` and `TAFLUX_IDP_ISSUER=idp.example.com/auth/v1`
+([Sign in with two servers](sign-in-with-two-servers.md)).
 
 ## Decisions
 
 - [ADR 0116](../../adr/0116-compose-files-for-the-cloud-endpoint-on-a-server-of-its-own.md): the cloud endpoint on a server of its own
 - [ADR 0117](../../adr/0117-identity-provider-on-a-server-of-its-own-reached-through-a-forwarder.md): the identity provider on a server of its own
+- [ADR 0121](../../adr/0121-the-server-of-the-identity-provider-is-replaced-its-accounts-are-on-a-volume.md): the server of the identity provider is replaced, not changed
 - [ADR 0118](../../adr/0118-a-note-from-a-cloud-endpoint-waits-in-the-inbox-of-its-target-bundle.md): a new knowledge base has the bundle `inbox`
 
 ## See also

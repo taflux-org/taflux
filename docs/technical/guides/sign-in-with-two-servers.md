@@ -63,6 +63,18 @@ RAUTHY_ENC_KEY_ID=<the part before the />
 docker compose -f compose.idp-host.yaml up -d
 ```
 
+**At port 443,** enter two more values. Browsers leave this port out of an address, so the tokens must not name it either:
+
+```bash
+TAFLUX_HTTPS_PORT_IDP=443
+TAFLUX_HTTPS_PUBLIC_IDP=taflux-idp.example.com
+```
+
+On the two other servers, this then belongs to it: `TAFLUX_IDP_PORT=443` and
+`TAFLUX_IDP_ISSUER=taflux-idp.example.com/auth/v1`.
+
+At Infomaniak, [a script does all of this](install-for-production.md#at-infomaniak).
+
 **If you already use Rauthy with taflux, take its data along:** stop it, copy the content of its volume `rauthy-data`
 into the new one before the first start, and use the same `RAUTHY_ENC_KEY` and `RAUTHY_ENC_KEY_ID`. taflux knows every
 person by the ID from Rauthy. With new accounts, the confirmations in the knowledge base would name nobody any more.
