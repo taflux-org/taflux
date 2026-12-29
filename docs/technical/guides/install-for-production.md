@@ -312,7 +312,12 @@ cloud endpoint. Everybody reaches the editor and must sign in. Only your compute
 
 **It switches itself off** 175 minutes after every start. If you stop it yourself to save the next hour, begin 10 minutes
 before the hour is over. After it has switched itself off, its address stays reserved and costs something until you run
-`stop-app.sh`. While both servers are off, the volumes and the address of the identity provider still cost something.
+`stop-app.sh`, or until the next start: `start-app.sh` gives the old address back and takes a new one.
+
+`start-app.sh` starts both servers at the same time. It waits up to 180 seconds until the server is in the network, and
+then up to 90 seconds for the editor. If it gives up, the error names the file with the log of the server.
+
+While both servers are off, the volumes and the address of the identity provider still cost something.
 
 If you change your internet connection, run `start-app.sh` again: it opens the firewall for your new address.
 

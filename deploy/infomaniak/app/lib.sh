@@ -14,6 +14,11 @@ IDP=taflux-idp
 # off, its name must not lead to an address that somebody else may get.
 PARKED=192.0.2.1
 INTERVAL=${TAFLUX_POLL_SECONDS:-5}
+# Seconds until a server that was switched on is in the network, and from then
+# on until what runs on it answers. The network of Infomaniak gives a server its
+# address after 10 seconds, or only after 90.
+NETWORK_LIMIT=180
+START_LIMIT=90
 KEY=${TAFLUX_SSH_KEY:-$HOME/.ssh/taflux-app}
 KNOWN_HOSTS=$KEY-known_hosts
 lib=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
@@ -49,6 +54,30 @@ wait_until() {
   done
 }
 
+# The same, and shows how long it has been waiting. The seconds count from
+# $4, a value of SECONDS; it tries at least once.
+#   watch_for <what> <wanted text> <limit> <since> <command …>
+watch_for() {
+  local what=$1 want=$2 limit=$3 start=$4 got
+  shift 4
+  while :; do
+    got=$("$@" 2>/dev/null || true)
+    if [ "$got" = "$want" ]; then
+      show_line "   $what: after $((SECONDS - start)) s"
+      echo
+      return 0
+    fi
+    if [ $((SECONDS - start)) -ge "$limit" ]; then
+      [ ! -t 1 ] || echo
+      return 1
+    fi
+    [ ! -t 1 ] || show_line "   $what: waiting, $((SECONDS - start)) s of at most $limit s"
+    sleep "$INTERVAL"
+  done
+}
+# Writes over the line before, but only in a terminal.
+show_line() { if [ -t 1 ]; then printf '\r%-78s' "$1"; else printf '%s' "$1"; fi; }
+
 # ACTIVE, SHUTOFF, …, or nothing if there is no such server.
 status() { openstack server show "$1" -f value -c status 2>/dev/null || true; }
 # A value the scripts have noted at the server.
@@ -60,8 +89,15 @@ ask_token() {
   if [ -z "$DNS_TOKEN" ]; then
     read -rsp "API token for the DNS (not shown): " DNS_TOKEN || fail "No token entered."
     echo
+    [ -n "$DNS_TOKEN" ] || fail "No token entered."
   fi
-  dns check "$1"
+  check_token "$1"
+}
+# The number of characters shows a token pasted twice or only in part.
+check_token() {
+  echo "   Token received (${#DNS_TOKEN} characters). Infomaniak is checking it …"
+  dns check "$1" || return 1
+  echo "   The token is valid"
 }
 dns() { DNS_TOKEN=$DNS_TOKEN node "$lib/dns.mjs" "$@"; }
 
@@ -74,6 +110,22 @@ read_addresses() {
   [ -n "$address" ] || fail "The port $NAME has no IPv4 address."
 }
 port_id() { openstack port list --name "$NAME" -f value -c ID; }
+
+# First the name, then the address: whoever gets the address next must not
+# also get the name.
+park_name() { dns remove "$1" AAAA && dns set "$1" A "$PARKED"; }
+# Only after park_name, and only while the server is off.
+give_back_address() {
+  local port
+  port=$(port_id)
+  [ -n "$port" ] || return 0
+  openstack server remove port "$NAME" "$port" 2>/dev/null || true # was not attached
+  # shellcheck disable=SC2329 # wait_until calls it
+  port_is_free() { [ -n "$(openstack port show "$port" -f value -c device_id)" ] || echo yes; }
+  wait_until yes 120 port_is_free || fail "The server does not let go of the port $NAME."
+  openstack port delete "$port"
+  [ -z "$(port_id)" ] || fail "The port $NAME still exists: openstack port delete $NAME"
+}
 
 # Who may do what: everybody the editor (443), Let's Encrypt its check (80),
 # only this computer SSH (22) and the endpoint for agents (8849), which hands
@@ -140,24 +192,43 @@ connect() {
   done
 }
 
-start_idp() {
+# Switches the identity provider on and does not wait for it.
+switch_on_idp() {
   case $(status "$IDP") in
     ACTIVE) ;;
     SHUTOFF) openstack server start "$IDP" ;;
     "") fail "There is no server $IDP. The editor needs it for the sign-in." ;;
     *) fail "The server $IDP is in an unexpected state: $(status "$IDP")" ;;
   esac
+}
+# wait_for_idp <name> <since>
+wait_for_idp() {
   # shellcheck disable=SC2329 # wait_until calls it
   idp_answers() { curl -fsS -m 5 "https://$1/auth/v1/.well-known/openid-configuration" >/dev/null && echo yes; }
-  wait_until yes 240 idp_answers "$1" || fail "https://$1 does not answer."
-  echo "   https://$1 answers"
+  # Nothing else on it answers from here, so both limits count together.
+  local limit=$((NETWORK_LIMIT + START_LIMIT))
+  watch_for "Identity provider" yes "$limit" "$2" idp_answers "$1" ||
+    fail "https://$1 does not answer within $limit s. See: openstack console log show $IDP"
+}
+start_idp() {
+  local since=$SECONDS
+  switch_on_idp
+  wait_for_idp "$1" "$since"
 }
 
+# SSH answers earlier than the editor and needs nothing of taflux.
+in_network() { [ -z "$(ssh-keyscan -T 3 -t ed25519 "$address" 2>/dev/null)" ] || echo yes; }
+# Saved at once: the log is gone as soon as the server starts again.
+start_failed() {
+  local log=${TAFLUX_CONSOLE_LOG:-/tmp/taflux-app-console.log}
+  openstack console log show "$NAME" >"$log" 2>&1 || true
+  fail "$1 The console log is in $log. The server is still running and costs something: bash deploy/infomaniak/stop-app.sh"
+}
 editor_answers() { curl "$1" -fsS -m 5 --resolve "$2:443:$3" "https://$2/health" >/dev/null && echo yes; }
 # Enters the IPv6 address only if the editor answers there. A browser tries
 # IPv6 first, so an address that does not work would slow down every visit.
 publish_ipv6() {
-  if [ -n "$address6" ] && wait_until yes 30 editor_answers -6 "$1" "[$address6]"; then
+  if [ -n "$address6" ] && wait_until yes 10 editor_answers -6 "$1" "[$address6]"; then
     dns set "$1" AAAA "$address6"
   else
     echo "   Not reachable over IPv6 from here: only the IPv4 address is in the DNS"

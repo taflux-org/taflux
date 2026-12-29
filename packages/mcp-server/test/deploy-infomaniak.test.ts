@@ -93,11 +93,23 @@ describe("the scripts for the operator", () => {
   });
 
   it("changes the DNS before it gives the address back", () => {
-    const stop = read("deploy/infomaniak/stop-app.sh");
-    expect(stop.indexOf('dns set "$host" A "$PARKED"')).toBeGreaterThan(0);
-    expect(stop.indexOf('dns set "$host" A "$PARKED"')).toBeLessThan(stop.indexOf("openstack port delete"));
+    const lib = read("deploy/infomaniak/app/lib.sh");
+    expect(lib).toContain('park_name() { dns remove "$1" AAAA && dns set "$1" A "$PARKED"; }');
     // Reserved for examples (RFC 5737): nobody else can get it.
-    expect(read("deploy/infomaniak/app/lib.sh")).toMatch(/^PARKED=192\.0\.2\.1$/m);
+    expect(lib).toMatch(/^PARKED=192\.0\.2\.1$/m);
+    for (const f of ["start-app.sh", "stop-app.sh"]) {
+      const script = read(`deploy/infomaniak/${f}`);
+      expect(script.indexOf('park_name "$host"'), f).toBeGreaterThan(0);
+      expect(script.indexOf('park_name "$host"'), f).toBeLessThan(script.indexOf("give_back_address"));
+      expect(script, f).not.toContain("openstack port delete");
+    }
+  });
+
+  it("never prints the token for the DNS", () => {
+    for (const f of ["create-app.sh", "deploy-app.sh", "start-app.sh", "stop-app.sh", "app/lib.sh"]) {
+      const printed = read(`deploy/infomaniak/${f}`).match(/^.*\b(echo|printf)\b.*\$\{?DNS_TOKEN.*$/gm) ?? [];
+      expect(printed, f).toEqual([]);
+    }
   });
 });
 
