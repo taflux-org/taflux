@@ -330,6 +330,19 @@ describe("compose.idp-host.yaml", () => {
     expect(rauthy.ports!.map(defaults)).toEqual(["127.0.0.1:8443:8443/tcp"]);
   });
 
+  it("at port 443, the tokens name no port, as browsers do; the passkeys still need it", () => {
+    const env = {
+      TAFLUX_HTTPS_HOST: "idp.example.com",
+      TAFLUX_HTTPS_PORT_IDP: "443",
+      TAFLUX_HTTPS_PUBLIC_IDP: "idp.example.com",
+      TAFLUX_HTTPS_BIND_IDP: "0.0.0.0",
+    };
+    const { PUB_URL, RP_ORIGIN } = rauthy.environment!;
+    expect(resolved(PUB_URL!, env)).toBe("idp.example.com");
+    expect(resolved(RP_ORIGIN!, env)).toBe("https://idp.example.com:443");
+    expect(rauthy.ports!.map((p) => resolved(p, env))).toEqual(["0.0.0.0:443:8443/tcp"]);
+  });
+
   it("has no test settings of the demo: a passkey for the administration, no API key", () => {
     expect(defaults(rauthy.environment!.ADMIN_FORCE_MFA!)).toBe("true");
     expect(Object.keys(rauthy.environment!).join()).not.toMatch(/API_KEY|LOCAL_TEST/);

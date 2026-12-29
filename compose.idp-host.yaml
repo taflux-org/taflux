@@ -14,6 +14,8 @@
 #                            and server/key.pem, readable for the user 10001
 #   TAFLUX_HTTPS_BIND_IDP    who reaches it; default 127.0.0.1
 #   TAFLUX_HTTPS_PORT_IDP    default 8443
+#   TAFLUX_HTTPS_PUBLIC_IDP  only for port 443: the name alone. Browsers leave
+#                            this port out of an address, so the tokens must too
 #   RAUTHY_*                 as in .env.example, without RAUTHY_API_KEY_SECRET
 #   RAUTHY_ADMIN_FORCE_MFA   default true: the administration needs a passkey
 
@@ -26,9 +28,10 @@ services:
       # Rauthy encrypts itself. Browsers, agent apps and servers must use the
       # same address, because it stands in every token.
       LISTEN_SCHEME: https
-      LISTEN_PORT_HTTPS: ${TAFLUX_HTTPS_PORT_IDP:-8443}
-      PUB_URL: ${TAFLUX_HTTPS_HOST:?set it in .env (the name in the certificate)}:${TAFLUX_HTTPS_PORT_IDP:-8443}
+      LISTEN_PORT_HTTPS: "8443"
+      PUB_URL: ${TAFLUX_HTTPS_PUBLIC_IDP:-${TAFLUX_HTTPS_HOST:?set it in .env (the name in the certificate)}:${TAFLUX_HTTPS_PORT_IDP:-8443}}
       RP_ID: ${TAFLUX_HTTPS_HOST}
+      # For passkeys. Rauthy wants the port here in any case, also 443.
       RP_ORIGIN: https://${TAFLUX_HTTPS_HOST}:${TAFLUX_HTTPS_PORT_IDP:-8443}
       TLS_CERT: /certificate/cert.pem
       TLS_KEY: /certificate/key.pem
@@ -44,7 +47,7 @@ services:
       BOOTSTRAP_ADMIN_EMAIL: ${RAUTHY_ADMIN_EMAIL:-admin@localhost}
       BOOTSTRAP_ADMIN_PASSWORD_PLAIN: ${RAUTHY_ADMIN_PASSWORD:?set it in .env}
     ports:
-      - "${TAFLUX_HTTPS_BIND_IDP:-127.0.0.1}:${TAFLUX_HTTPS_PORT_IDP:-8443}:${TAFLUX_HTTPS_PORT_IDP:-8443}/tcp"
+      - "${TAFLUX_HTTPS_BIND_IDP:-127.0.0.1}:${TAFLUX_HTTPS_PORT_IDP:-8443}:8443/tcp"
     volumes:
       # All accounts, groups and clients.
       - rauthy-data:/app/data
