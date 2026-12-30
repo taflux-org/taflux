@@ -83,7 +83,10 @@
   "src.footnote": "Fonte",
   "src.change": "Modifica fonte",
   "src.changeTitle": "Modifica la fonte «{id}»",
-  "src.changeWarn": {"one": "{count} sezione cita questa fonte. Il suo testo cambia e la sua conferma decade.", "other": "{count} sezioni citano questa fonte. Il loro testo cambia e la loro conferma decade."},
+  "src.changeWarn": {
+    "one": "{count} sezione cita questa fonte. Il suo testo cambia e la sua conferma decade.",
+    "other": "{count} sezioni citano questa fonte. Il loro testo cambia e la loro conferma decade."
+  },
   "src.changeWarnNone": "Nessuna sezione cita questa fonte con una nota. Le sezioni che la indicano come provenienza tornano in revisione.",
   "src.save": "Salva fonte",
   "src.saveFirst": "Salva prima il testo.",
@@ -95,8 +98,14 @@
   "src.remove": "Rimuovi",
   "src.removed": "Fonte rimossa",
   "src.removeFailed": "Non è stato possibile rimuovere la fonte",
-  "src.importedTitle": {"one": "{count} fonte del documento importato", "other": "{count} fonti del documento importato"},
-  "src.otherTitle": {"one": "{count} altra fonte della nota", "other": "{count} altre fonti della nota"},
+  "src.importedTitle": {
+    "one": "{count} fonte del documento importato",
+    "other": "{count} fonti del documento importato"
+  },
+  "src.otherTitle": {
+    "one": "{count} altra fonte della nota",
+    "other": "{count} altre fonti della nota"
+  },
   "src.removeImportedWarn": "Questa fonte è arrivata con il documento importato. Una volta rimossa, non è più in questa nota.",
   "tb.tableInsert": "Inserisci tabella (3 × 3)",
   "tb.rowAbove": "Riga sopra",
@@ -237,6 +246,7 @@
   "bp.root": "(radice del bundle)",
   "bp.waits": "Attende negli arrivi generali. Li leggono in pochi: {readers}.",
   "bp.readBy": "Leggibile da {readers}. Attende negli arrivi di questo bundle finché qualcuno la archivia.",
+  "bp.readByYou": "Solo tu la vedi in taflux. Chi si occupa di taflux sul piano tecnico può comunque leggerla.",
   "mg.label": "Unisci la proposta dell’agente",
   "mg.hint": "L’agente ha sostituito questo testo. Prendi da entrambe le parti ciò che è giusto; viene salvato solo il risultato.",
   "mg.original": "Originale",
@@ -555,6 +565,13 @@
     "one": "{count} sezione importata non è elencata qui. Puoi confermarla nella nota.",
     "other": "{count} sezioni importate non sono elencate qui. Puoi confermarle nella nota."
   },
+  "list.reviewMine": {
+    "one": "Qui c’è solo ciò che puoi sbrigare tu. {count} altra sezione attende qualcun altro.",
+    "other": "Qui c’è solo ciò che puoi sbrigare tu. {count} altre sezioni attendono altre persone."
+  },
+  "list.reviewAll": "Qui c’è anche ciò che solo altri possono sbrigare.",
+  "list.reviewShowAll": "Mostra tutto",
+  "list.reviewShowMine": "Mostra solo le mie",
   "list.receipt": "Una sezione da una ricevuta di scrittura.",
   "list.receiptAll": "Mostra tutto ciò che è in quarantena",
   "detail.title": "Visualizzazione dell’elenco",
@@ -597,6 +614,7 @@
   "dash.recent": "Verificati di recente",
   "blank.review": "Non resta più nulla da verificare.",
   "blank.reviewSub": "Tutto ciò che era in attesa è stato letto e confermato.",
+  "blank.reviewMineSub": "Tutto ciò che puoi sbrigare tu è fatto.",
   "blank.quar": "Non resta più nulla in quarantena.",
   "blank.quarSub": "Tutto ciò che è stato scritto alla cieca è stato rilasciato o scartato.",
   "blank.none": "Nessuna sezione corrisponde a questa restrizione.",
@@ -1076,6 +1094,24 @@
   "srv.area_exists": "Hai già uno spazio: «{path}».",
   "srv.area_needs_person": "Solo una persona che ha effettuato l’accesso crea il proprio spazio, non un agente.",
   "srv.area_folder_taken": "«{path}» non può diventare il tuo spazio: il nome è già occupato o vuoto. Chiedi alla persona che gestisce taflux.",
+  "srv.area_delete_needs_person": "Solo la persona a cui appartiene elimina uno spazio, non un agente.",
+  "srv.area_missing": "Non hai (più) uno spazio.",
+  "srv.area_changed": {
+    "one": "Il tuo spazio contiene ora {count} nota. Non è stato eliminato nulla; controlla il numero e conferma di nuovo.",
+    "other": "Il tuo spazio contiene ora {count} note. Non è stato eliminato nulla; controlla il numero e conferma di nuovo."
+  },
+  "srv.area_referenced": {
+    "one": "{count} punto fuori dal tuo spazio rimanda alle sue note ({refs}). Non è stato eliminato nulla; rimuovi prima questo riferimento.",
+    "other": "{count} punti fuori dal tuo spazio rimandano alle sue note ({refs}). Non è stato eliminato nulla; rimuovi prima questi riferimenti."
+  },
+  "srv.area_referenced_partly_hidden": {
+    "one": "{count} punto fuori dal tuo spazio rimanda alle sue note: {refs}, e {hidden} in bundle che non puoi leggere. Non è stato eliminato nulla; chiedi alla persona che gestisce taflux.",
+    "other": "{count} punti fuori dal tuo spazio rimandano alle sue note: {refs}, e {hidden} in bundle che non puoi leggere. Non è stato eliminato nulla; chiedi alla persona che gestisce taflux."
+  },
+  "srv.area_referenced_hidden": {
+    "one": "{count} punto in un bundle che non puoi leggere rimanda alle tue note. Non è stato eliminato nulla; chiedi alla persona che gestisce taflux.",
+    "other": "{count} punti in bundle che non puoi leggere rimandano alle tue note. Non è stato eliminato nulla; chiedi alla persona che gestisce taflux."
+  },
   "srv.bundle_not_readable": "Non puoi leggere «{path}»: non si trova in nessun bundle della cui cerchia di lettori fai parte.",
   "srv.bundle_unknown": "«{path}» non è un bundle.",
   "srv.directory_unavailable": "L’elenco non è ancora pronto: il server non ha ancora letto la base di conoscenza nella sua directory. L’editor riprova tra poco.",
@@ -1374,8 +1410,8 @@
   "roles.cancel": "Annulla",
   "sec.mayNotConfirm": "Non puoi confermare qui: serve il ruolo confirmer in questo bundle.",
   "set.notSignedIn": "Non connesso. Senza accesso non ci sono ruoli e non è possibile confermare.",
-  "rb.howtoChange": "Per correggere, «Modifica». Possono confermare qui: {groups}.",
-  "rb.howtoChangeNoSignIn": "Per correggere, «Modifica». Per confermare bisogna essere connessi.",
+  "rb.howtoChange": "Per correggere, fai clic sulla matita accanto al titolo. Possono confermare qui: {groups}.",
+  "rb.howtoChangeNoSignIn": "Per correggere, fai clic sulla matita accanto al titolo. Per confermare bisogna essere connessi.",
   "rb.howtoConfirm": "Leggere, poi «Conferma». Possono modificare qui: {groups}.",
   "rb.contra.blocked": "Questa sezione contraddice «{title}» ({bundle}). Si può confermare solo dopo la risoluzione.",
   "rb.contra.mayHow": "Per risolvere: «Risolvi…» qui sotto; dopo si possono confermare entrambe le sezioni.",
@@ -1591,14 +1627,16 @@
     "other": "Mostra altri {count}"
   },
   "lex.close": "Chiudi",
-  "area.title": "Crea il mio spazio",
-  "area.offer": "Crea il mio spazio…",
-  "area.lead": "Una cartella per note che solo tu vedi in taflux: bozze, idee, ciò che non è ancora destinato ad altri. Viene creata una volta e resta tua.",
-  "area.notProtected": "Visibile solo a te, ma non protetto: chi può clonare il repository può leggerlo, cronologia compresa.",
-  "area.share": "Condividere significa spostare la nota in un bundle con una cerchia di lettori più ampia.",
-  "area.cancel": "Annulla",
-  "area.create": "Crea",
+  "area.option": "Il mio spazio – solo per te",
   "area.failed": "Non è stato possibile creare il tuo spazio.",
+  "area.deleteAsk": "Eliminare «Il mio spazio»?",
+  "area.deleteEmpty": "Non contiene note.",
+  "area.deleteNotes": {
+    "one": "Con esso viene eliminata {count} nota, casella di entrata compresa.",
+    "other": "Con esso vengono eliminate {count} note, casella di entrata compresa."
+  },
+  "area.deleteHistory": "Le note spariscono da taflux. Restano nelle versioni precedenti; chi si occupa di taflux sul piano tecnico può ancora leggerle lì.",
+  "area.deleteFailed": "Non è stato possibile eliminare il tuo spazio.",
   "area.unusedTitle": "Spazi senza accesso da {days} giorni",
   "area.unusedLead": "Spazi personali il cui unico lettore non accede da così tanto tempo. L’elenco li mostra soltanto; cosa farne, lo decidi tu. Il termine è area_unused_days in schema/repo.md.",
   "area.unusedUnknown": "Qui non è collegato alcun fornitore di identità: non si sa quando qualcuno ha effettuato l’accesso. Perciò tutti gli spazi sono nell’elenco.",

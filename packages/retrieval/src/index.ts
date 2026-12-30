@@ -22,6 +22,7 @@ export {
   foldWord,
   PostgresCatalog,
   type PrecedenceEdgeRow,
+  type Settler,
 } from "./catalog.js";
 export { EDGE_CACHE_FORMAT, EdgeCache, type EdgeCacheKey, type EdgeCacheRow } from "./edge-cache.js";
 export {

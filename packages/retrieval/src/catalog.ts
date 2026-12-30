@@ -81,6 +81,34 @@ export function waitingSql(since: string): string {
                    OR (s.review->>'classification_confirmed_at') COLLATE "C" < ${since}::text COLLATE "C")))`;
 }
 
+/**
+ * What a person can settle in the review list (ADR 0125), as bundle ids and
+ * the names `last_change_by` may hold for her. The caller works the bundles
+ * out from her roles AND the reader groups; each query compares with the
+ * readable bundles as well.
+ */
+export interface Settler {
+  /** Bundles where she confirms. */
+  confirm: readonly string[];
+  /** Of them, those with the four-eyes principle (ADR 0020). */
+  fourEyes: readonly string[];
+  /** Bundles where she changes: there she answers an agent's proposal. */
+  change: readonly string[];
+  names: readonly string[];
+}
+
+/**
+ * Whether the person can settle a section `s`: confirm it, not being its
+ * last author under four eyes, or answer a proposal. Columns of the row
+ * itself, so no other table is read.
+ */
+function settledBySql(who: Settler, p: (v: unknown) => string): string {
+  return `((s.bundle_id = ANY(${p([...who.confirm])}::text[])
+            AND NOT (s.bundle_id = ANY(${p([...who.fourEyes])}::text[])
+                     AND COALESCE(s.last_change_by = ANY(${p([...who.names])}::text[]), false)))
+           OR (s.bundle_id = ANY(${p([...who.change])}::text[]) AND s.has_proposals))`;
+}
+
 /** Notes written or removed in one pass from which the tables are analysed. */
 const ANALYZE_AFTER = 200;
 
@@ -521,6 +549,12 @@ export interface CatalogFind {
     /** Only rows of these categories. */
     reasons?: readonly string[];
     collation: string;
+    /**
+     * Only what this person can settle (ADR 0125); the answer then counts
+     * the other waiting rows that pass the filters in `others`. A
+     * document's urgency comes from her rows only.
+     */
+    settler?: Settler;
   };
   /** Only sections touched by a live contradiction. */
   contradictedOnly?: boolean;
@@ -553,6 +587,8 @@ export interface CatalogFindRow {
   quarantine_at: string | null;
   contradicted: boolean;
   exception: boolean;
+  /** With `waiting` only: who changed the section last (ADR 0020). */
+  last_change_by?: string | null;
 }
 
 export interface CatalogOverview {
@@ -1206,19 +1242,25 @@ export class PostgresCatalog {
     readable: readonly string[],
     importsIn: readonly string[],
     since?: string,
-  ): Promise<{ waiting: number; imports: number }> {
-    if (readable.length === 0 && importsIn.length === 0) return { waiting: 0, imports: 0 };
-    const res = await this.pool.query<{ waiting: string; imports: string }>(
-      `SELECT count(*) FILTER (WHERE s.bundle_id = ANY($1)
+    /** Count apart what this person can settle (`waiting`) and the rest (`others`). */
+    settler?: Settler,
+  ): Promise<{ waiting: number; others: number; imports: number }> {
+    if (readable.length === 0 && importsIn.length === 0) return { waiting: 0, others: 0, imports: 0 };
+    const params: unknown[] = [readable, since ?? null, [...new Set([...readable, ...importsIn])], importsIn];
+    const hers = settler ? settledBySql(settler, (v) => `$${params.push(v)}`) : "true";
+    const res = await this.pool.query<{ waiting: string; others: string; imports: string }>(
+      `SELECT count(*) FILTER (WHERE s.bundle_id = ANY($1) AND ${hers}
                 AND (s.review->>'origin') IS DISTINCT FROM 'import') AS waiting,
+              count(*) FILTER (WHERE s.bundle_id = ANY($1) AND NOT ${hers}
+                AND (s.review->>'origin') IS DISTINCT FROM 'import') AS others,
               count(*) FILTER (WHERE s.bundle_id = ANY($4)
                 AND (s.review->>'origin') = 'import') AS imports
          FROM catalog.sections s
         WHERE s.bundle_id = ANY($3) AND ${waitingSql("$2")}`,
-      [readable, since ?? null, [...new Set([...readable, ...importsIn])], importsIn],
+      params,
     );
     const r = res.rows[0];
-    return { waiting: Number(r?.waiting ?? 0), imports: Number(r?.imports ?? 0) };
+    return { waiting: Number(r?.waiting ?? 0), others: Number(r?.others ?? 0), imports: Number(r?.imports ?? 0) };
   }
 
   /**
@@ -1554,7 +1596,7 @@ export class PostgresCatalog {
     return tries.find((t) => have.has(t)) ?? "und-x-icu";
   }
 
-  async findSections(q: CatalogFind): Promise<{ rows: CatalogFindRow[]; total: number }> {
+  async findSections(q: CatalogFind): Promise<{ rows: CatalogFindRow[]; total: number; others?: number }> {
     if (q.readable.length === 0) return { rows: [], total: 0 };
     const params: unknown[] = [q.readable, [...q.roles.contradiction], [...q.roles.exception]];
     const p = (v: unknown): string => {
@@ -1651,7 +1693,7 @@ export class PostgresCatalog {
               s.last_reviewed, s.quarantine_by, s.quarantine_at,
               s.section_id IN (SELECT id FROM contra) AS contradicted,
               s.section_id IN (SELECT id FROM excep) AS exception,
-              ${wait ? "s.review," : ""}`;
+              ${wait ? "s.review, s.last_change_by," : ""}`;
     const from = `FROM catalog.sections s JOIN catalog.notes n USING (note_id)
         WHERE ${where.join("\n          AND ")}`;
     let sql: string;
@@ -1674,6 +1716,7 @@ export class PostgresCatalog {
       // biome-ignore lint/style/noNonNullAssertion: reviewOrder requires q.waiting (checked above), and q.waiting pushed waitingSql into where.
       const waitingOnly = where.find((w) => w.startsWith(WAITING_HEAD))!;
       const filters = where.filter((w) => w !== where[0] && w !== waitingOnly);
+      const hers = ro.settler ? settledBySql(ro.settler, p) : undefined;
       const reasons = ro.reasons ? `AND category = ANY(${p([...ro.reasons])})` : "";
       sql = `${withs},
        base AS (
@@ -1685,6 +1728,7 @@ export class PostgresCatalog {
                      WHEN (s.review->>'trust') = 'unconfirmed' THEN 'withdrawn'
                      ELSE 'stale' END AS category,
                 (${filters.length ? filters.join("\n                 AND ") : "true"}) AS keep
+                ${hers ? `, ${hers} AS hers` : ""}
            FROM catalog.sections s JOIN catalog.notes n USING (note_id)
           WHERE s.bundle_id = ANY($1) AND ${waitingOnly}
             AND (s.review->>'origin') IS DISTINCT FROM 'import'
@@ -1692,6 +1736,7 @@ export class PostgresCatalog {
        ranked AS (
          SELECT base.*, min(array_position(${cats}::text[], category)) OVER (PARTITION BY note_id) AS urgency
            FROM base
+          ${hers ? "WHERE hers" : ""}
        ),
        picked AS (
          SELECT ranked.*, count(*) OVER () AS total
@@ -1706,6 +1751,7 @@ export class PostgresCatalog {
        )
        SELECT ${columns(true)}
               hit.category,
+              ${hers ? `(SELECT count(*) FROM base WHERE keep AND NOT hers ${reasons}) AS others,` : ""}
               hit.total
          FROM hit JOIN catalog.sections s USING (note_id, section_id)
               JOIN catalog.notes n USING (note_id)
@@ -1749,15 +1795,22 @@ export class PostgresCatalog {
         WHERE s.bundle_id = ANY($1)
         ORDER BY n.path COLLATE "und-x-icu", n.path, s.position`;
     }
-    const res = await this.pool.query<CatalogFindRow & { total: string }>(sql, params);
+    const res = await this.pool.query<CatalogFindRow & { total: string; others?: string }>(sql, params);
     const total = q.waiting && !ro ? res.rows.length : res.rows[0] ? Number(res.rows[0].total) : 0;
     if (res.rows.length === 0 && (q.offset ?? 0) > 0) {
       // Past the end: the count still has to be told.
       const again = await this.findSections({ ...q, offset: 0, limit: 1 });
-      return { rows: [], total: again.total };
+      return { rows: [], total: again.total, ...(again.others !== undefined ? { others: again.others } : {}) };
+    }
+    let others = ro?.settler ? Number(res.rows[0]?.others ?? 0) : undefined;
+    if (ro?.settler && res.rows.length === 0) {
+      // None of hers: no row carries the number, so all are others'.
+      const { settler: _s, ...anyone } = ro;
+      others = (await this.findSections({ ...q, reviewOrder: anyone, offset: 0, limit: 1 })).total;
     }
     return {
-      rows: res.rows.map(({ total: _t, ...r }) => ({
+      ...(others !== undefined ? { others } : {}),
+      rows: res.rows.map(({ total: _t, others: _o, ...r }) => ({
         ...r,
         quarantine_at: isoOrNull(r.quarantine_at),
       })),

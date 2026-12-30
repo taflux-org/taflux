@@ -3,14 +3,17 @@ import {
   type FileSystemPort,
   isPersonEntry,
   type MeaningArms,
+  noteStateOf,
   type Person,
   type Principal,
+  parseDocument,
   readableBundlesFor,
   TafluxError,
   type Vocabulary,
 } from "@taflux/knowledge-store";
-import { type CatalogFind, type CatalogFindRow, foldWord, type PostgresCatalog } from "@taflux/retrieval";
+import { type CatalogFind, type CatalogFindRow, foldWord, type PostgresCatalog, type Settler } from "@taflux/retrieval";
 
+import { personActor, pseudonymOf } from "../attribution.js";
 import { loadBundleMap } from "../bundle-registry.js";
 import type { Directory } from "../directory.js";
 import { isInboxFile } from "./inbox.js";
@@ -83,6 +86,11 @@ export interface FindArgs {
    */
   sections?: { file: string; section_id: string }[];
   /**
+   * The review view: only what the asker can settle (ADR 0125); the answer
+   * says in `others` how many more wait for someone else.
+   */
+  mine?: boolean;
+  /**
    * After an answer that said `meaning_incomplete` (see ADR 0072)
    */
   thorough?: boolean;
@@ -150,6 +158,8 @@ export interface FoundPrecedence {
 export interface FindResult {
   rows: FoundRow[];
   total: number;
+  /** With `mine`: readable sections that wait and pass the filters, for others to settle. */
+  others?: number;
   offset: number;
   limit: number;
   /** Per row id: the lines on precedence, as the editor showed them. */
@@ -408,6 +418,76 @@ export function reviewable(
   return readable.filter((id) => !areas.has(id));
 }
 
+/**
+ * What the asker can settle (ADR 0125): the bundles of `readable` where she
+ * holds the role, never one she may not read, even if a manifest edited by
+ * hand names her there. Undefined without a signed-in person: then there
+ * are no roles (ADR 0014, point 7). "" is a file outside every bundle,
+ * which has none either.
+ */
+export function settlerOf(
+  bundleMap: Awaited<ReturnType<typeof loadBundleMap>>,
+  readable: readonly string[],
+  who: Person | Principal,
+): Settler | undefined {
+  if (typeof who !== "object") return undefined;
+  const with_ = (role: "maintainer" | "confirmer"): string[] =>
+    readable.filter((id) => {
+      const b = bundleMap.byId(id);
+      return b ? bundleMap.personHasRole(b.path, role, who) : id === "";
+    });
+  const confirm = with_("confirmer");
+  const name = personActor(who);
+  return {
+    confirm,
+    fourEyes: confirm.filter((id) => bundleMap.byId(id)?.four_eyes === true),
+    change: with_("maintainer"),
+    names: [name, pseudonymOf(name)],
+  };
+}
+
+/** `settledBySql` (catalog.ts) for a list read from files; a test holds both equal. */
+function settles(who: Settler, bundleId: string, item: ReviewItem, lastChangeBy: string | null | undefined): boolean {
+  if ((item.proposed_changes ?? []).length > 0 && who.change.includes(bundleId)) return true;
+  if (!who.confirm.includes(bundleId)) return false;
+  return !(who.fourEyes.includes(bundleId) && lastChangeBy != null && who.names.includes(lastChangeBy));
+}
+
+/**
+ * Which items of the list she can settle. Who changed a section last comes
+ * from the directory's row; for a file changed since, from the file.
+ */
+async function settledItems(
+  fs: FileSystemPort,
+  bundleMap: Awaited<ReturnType<typeof loadBundleMap>>,
+  who: Settler,
+  items: readonly ReviewItem[],
+  fromList: ReadonlyMap<string, CatalogFindRow>,
+): Promise<Set<ReviewItem>> {
+  const authors = new Map<string, Map<string, string | undefined>>();
+  const out = new Set<ReviewItem>();
+  for (const i of items) {
+    const bundleId = bundleMap.bundleOf(i.file)?.bundle_id ?? "";
+    let by: string | null | undefined;
+    if (who.fourEyes.includes(bundleId)) {
+      const row = fromList.get(`${i.file}#${i.section_id}`);
+      if (row) by = row.last_change_by;
+      else {
+        let of = authors.get(i.file);
+        if (!of) {
+          const text = await fs.readFile(i.file);
+          const sections = text === null ? [] : noteStateOf(parseDocument(text)).sections;
+          of = new Map(sections.map((s) => [s.id, s.last_change?.by]));
+          authors.set(i.file, of);
+        }
+        by = of.get(i.section_id);
+      }
+    }
+    if (settles(who, bundleId, i, by)) out.add(i);
+  }
+  return out;
+}
+
 export async function findSectionsOp(deps: FindDeps, args: FindArgs): Promise<FindResult> {
   const lists = await deps.directory?.lists?.();
   if (!lists) {
@@ -440,6 +520,7 @@ export async function findSectionsOp(deps: FindDeps, args: FindArgs): Promise<Fi
 
   let rows: FoundRow[];
   let total: number;
+  let others: number | undefined;
   let rankedByMeaningFlag = false;
   let meaningUnavailable = args.ranking === "meaning" && words.length > 0 && !deps.meaning && !deps.meaningArms;
   let meaningRows: string[] | undefined;
@@ -451,10 +532,12 @@ export async function findSectionsOp(deps: FindDeps, args: FindArgs): Promise<Fi
     // notes). Behind it: the list with the changed files read from disk,
     // ordered here, as before.
     const page = { words, offset, limit };
-    ({ rows, total } =
+    const from = reviewable(bundleMap, readable);
+    const settler = args.mine ? settlerOf(bundleMap, from, deps.who) : undefined;
+    ({ rows, total, others } =
       lists.head !== null && marker === lists.head
-        ? await reviewPageInDb(lists.store, bundleMap, reviewable(bundleMap, readable), roles, args, page)
-        : await reviewPage(deps, lists.store, reviewable(bundleMap, readable), roles, args, page));
+        ? await reviewPageInDb(lists.store, bundleMap, from, roles, args, page, settler)
+        : await reviewPage(deps, lists.store, from, roles, args, page, settler));
   } else {
     const implied = VIEW_IMPLIES[view];
     const reason = f.reason;
@@ -574,6 +657,7 @@ export async function findSectionsOp(deps: FindDeps, args: FindArgs): Promise<Fi
   return {
     rows,
     total,
+    ...(others !== undefined ? { others } : {}),
     offset,
     limit,
     precedence,
@@ -738,7 +822,8 @@ async function reviewPage(
   roles: ReturnType<typeof roleTypes>,
   args: FindArgs,
   page: { words: string[]; offset: number; limit: number },
-): Promise<{ rows: FoundRow[]; total: number }> {
+  settler: Settler | undefined,
+): Promise<{ rows: FoundRow[]; total: number; others?: number }> {
   // The directory's rows come with the list (one query, Schritt 10).
   const fromList = new Map<string, CatalogFindRow>();
   const queue = await listReviewQueueOp(
@@ -805,12 +890,16 @@ async function reviewPage(
     };
   });
 
+  const hers = settler ? await settledItems(deps.fs, bundleMap, settler, items, fromList) : undefined;
+  const isHers = (r: FoundRow): boolean => !hers || (r.review !== undefined && hers.has(r.review));
+
   // A document's urgency comes from all its rows on the list, before any
   // filter, as in reviewRows: a document with an open contradiction stays
-  // first even when the filter shows only its other sections.
+  // first even when the filter shows only its other sections. Only rows she
+  // can settle count, when the list holds only those.
   const rank = (c: Category | undefined): number => (c === undefined ? 99 : CATEGORIES.indexOf(c));
   const urgency = new Map<string, number>();
-  for (const r of rows) {
+  for (const r of rows.filter(isHers)) {
     urgency.set(r.file, Math.min(urgency.get(r.file) ?? 99, rank(r.category)));
   }
 
@@ -844,6 +933,9 @@ async function reviewPage(
     });
   }
 
+  const passing = out.length;
+  out = out.filter(isHers);
+
   // Order: documents by their most urgent category, then by title (in the
   // display language), then file; within a document, document order.
   const collator = new Intl.Collator(args.locale);
@@ -868,6 +960,7 @@ async function reviewPage(
   return {
     rows: shown.map(({ position: _p, ...r }) => r),
     total: out.length,
+    ...(hers ? { others: passing - out.length } : {}),
   };
 }
 
@@ -884,7 +977,8 @@ async function reviewPageInDb(
   roles: ReturnType<typeof roleTypes>,
   args: FindArgs,
   page: { words: string[]; offset: number; limit: number },
-): Promise<{ rows: FoundRow[]; total: number }> {
+  settler: Settler | undefined,
+): Promise<{ rows: FoundRow[]; total: number; others?: number }> {
   const f = args.filters ?? {};
   const res = await store.findSections({
     readable,
@@ -902,6 +996,7 @@ async function reviewPageInDb(
       categories: CATEGORIES,
       ...(f.reason ? { reasons: f.reason } : {}),
       collation: await store.collationFor(args.locale),
+      ...(settler ? { settler } : {}),
     },
     roles,
     limit: page.limit,
@@ -924,7 +1019,7 @@ async function reviewPageInDb(
       category: (r.category ?? row.category) as Category,
     };
   });
-  return { rows, total: res.total };
+  return { rows, total: res.total, ...(res.others !== undefined ? { others: res.others } : {}) };
 }
 
 /**
@@ -1053,9 +1148,10 @@ export interface OverviewResult {
    * every save: the sections waiting, without held-
    * back imports (as the list's items), the imports held back (over every
    * bundle, as `list_review_queue` counts them: a number, no text), and
-   * the notes in an inbox. With `since` as the list's.
+   * the notes in an inbox. With `since` as the list's. `waiting` counts
+   * what the asker can settle, `others` the readable rest (ADR 0125).
    */
-  review: { waiting: number; withheld_imports: number; inbox: number };
+  review: { waiting: number; others: number; withheld_imports: number; inbox: number };
   indexed_commit: string;
   behind?: true;
 }
@@ -1136,24 +1232,36 @@ async function reviewCountsOf(
 ): Promise<OverviewResult["review"]> {
   const all = [...bundleMap.all().map((b) => b.bundle_id), ""];
   const toReview = reviewable(bundleMap, readable);
+  const settler = settlerOf(bundleMap, toReview, deps.who);
   if (!behind) {
     const [counts, candidates] = await Promise.all([
-      store.reviewCounts(toReview, all, since),
+      store.reviewCounts(toReview, all, since, settler),
       store.inboxCandidates(readable),
     ]);
     return {
       waiting: counts.waiting,
+      others: counts.others,
       withheld_imports: counts.imports,
       inbox: candidates.filter((p) => isInboxFile(p, bundleMap)).length,
     };
   }
-  const queue = await listReviewQueueOp(deps.fs, { ...(since ? { since } : {}), readable: all }, deps.directory);
+  const rows = new Map<string, CatalogFindRow>();
+  const queue = await listReviewQueueOp(
+    deps.fs,
+    { ...(since ? { since } : {}), readable: all },
+    deps.directory,
+    // The rows say who changed a section last (four eyes).
+    settler ? { roles: { contradiction: [], exception: [] }, rows } : undefined,
+  );
   const mayRead = new Set(readable);
   const ok = (f: string) => mayRead.has(bundleMap.bundleOf(f)?.bundle_id ?? "");
   const mayReview = new Set(toReview);
   const okReview = (f: string) => mayReview.has(bundleMap.bundleOf(f)?.bundle_id ?? "");
+  const waiting = queue.items.filter((i) => okReview(i.file));
+  const hers = settler ? (await settledItems(deps.fs, bundleMap, settler, waiting, rows)).size : waiting.length;
   return {
-    waiting: queue.items.filter((i) => okReview(i.file)).length,
+    waiting: hers,
+    others: waiting.length - hers,
     withheld_imports: queue.withheld_imports,
     inbox: queue.inbox.filter((i) => ok(i.file)).length,
   };

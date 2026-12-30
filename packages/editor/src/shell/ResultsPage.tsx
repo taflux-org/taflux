@@ -59,6 +59,9 @@ export function ResultsPage(props: {
   tokens: string[];
   onRemoveToken: (token: string) => void;
   withheldImports: number;
+  /** «To review» also shows what only others can settle (ADR 0125). */
+  reviewAll: boolean;
+  onReviewAll: (all: boolean) => void;
   /** A receipt URL shows its one section. */
   receipt: boolean;
   unaddressed: { file: string; title: string; count: number }[];
@@ -97,6 +100,10 @@ export function ResultsPage(props: {
         onChoose={props.onChooseFolder}
       />
     ) : null;
+  const whose =
+    ctx === "review" && !listWaiting && (props.reviewAll || found.others > 0) ? (
+      <ReviewWhose all={props.reviewAll} others={found.others} onAll={props.onReviewAll} />
+    ) : null;
   /** The rows are there; the line above them then stands in the list itself. */
   const resultList = !listed || found.rows !== null;
 
@@ -128,6 +135,7 @@ export function ResultsPage(props: {
         tokens={props.tokens}
         onRemoveToken={props.onRemoveToken}
         withheld={props.withheldImports}
+        {...(whose ? { whose } : {})}
         receipt={props.receipt}
         unaddressed={props.unaddressed}
         {...(found.precedence ? { precedence: found.precedence } : {})}
@@ -195,11 +203,28 @@ export function ResultsPage(props: {
           total={props.unfilteredTotal}
           clear={props.onClear}
           goAll={props.onGoAll}
+          {...(whose ? { whose } : {})}
           {...thorough}
         />
       ) : (
         list
       )}
+    </div>
+  );
+}
+
+/**
+ * Whose tasks the review list holds, and the way to the others (ADR 0125):
+ * without the number a short list would read as «everything is checked».
+ */
+function ReviewWhose(props: { all: boolean; others: number; onAll: (all: boolean) => void }): JSX.Element {
+  const { t } = useI18n();
+  return (
+    <div className="ctx note" role="status" data-testid="review-whose">
+      {props.all ? t("list.reviewAll") : t("list.reviewMine", { count: props.others })}{" "}
+      <button type="button" className="linkish" onClick={() => props.onAll(!props.all)}>
+        {t(props.all ? "list.reviewShowMine" : "list.reviewShowAll")}
+      </button>
     </div>
   );
 }

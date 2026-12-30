@@ -323,8 +323,24 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
     }
     return out;
   }, [rightsAt, windowInput.contradicted, props.edgeBriefs, note.file, t]);
+  /**
+   * Opens by itself what the person can settle (ADR 0125): with the role
+   * confirmer every waiting section, as maintainer only one with an agent's
+   * proposal. The others she opens herself with «Details». An open
+   * contradiction stands open for everyone.
+   */
+  const ownInput: WindowInput = useMemo(() => {
+    if (rights.mayConfirm) return windowInput;
+    const proposed = new Set(note.sections.filter((s) => (s.state.proposed_changes ?? []).length > 0).map((s) => s.id));
+    return {
+      ...windowInput,
+      waiting: new Set([...windowInput.waiting].filter((id) => rights.mayChange && proposed.has(id))),
+    };
+  }, [windowInput, note.sections, rights.mayConfirm, rights.mayChange]);
   const runId = props.runSectionId ?? null;
   const run = runId !== null;
+  /** With the role confirmer at once, before the queue is here. */
+  const runOpens = runId !== null && (rights.mayConfirm || isBlock(ownInput, runId));
   const hasBlocks = windowInput.waiting.size > 0 || windowInput.contradicted.size > 0;
   /**
    * The open review blocks. `null` until there is something waiting: the
@@ -332,7 +348,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
    * does (rule 1 «beim Öffnen»), not again on every reload.
    */
   const [openBlocks, setOpenBlocks] = useState<ReadonlySet<string> | null>(() =>
-    runId !== null ? new Set([runId]) : hasBlocks ? initialOpen(windowInput) : null,
+    runId !== null ? new Set(runOpens ? [runId] : []) : hasBlocks ? initialOpen(ownInput) : null,
   );
   /** Review blocks the person closed: they stay closed (rule 4). */
   const [closedBlocks, setClosedBlocks] = useState<ReadonlySet<string>>(() => new Set());
@@ -340,16 +356,24 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
   useEffect(() => {
     if (run) return;
     if (openBlocks === null && hasBlocks) {
-      setOpenBlocks(initialOpen(windowInput));
+      setOpenBlocks(initialOpen(ownInput));
     }
   }, [run, hasBlocks]);
+  // The rights arrive after the note, and count as all until then
+  // (lib/bundle-rights.ts): what opened by itself is chosen anew.
+  const rightsKey = `${rights.mayChange} ${rights.mayConfirm}`;
+  const [openedFor, setOpenedFor] = useState(rightsKey);
+  if (openedFor !== rightsKey) {
+    setOpenedFor(rightsKey);
+    if (!run && hasBlocks) setOpenBlocks(initialOpen(ownInput));
+  }
   // In a run only the current entry stands open; each step starts afresh.
   // biome-ignore lint/correctness/useExhaustiveDependencies: each step of a run (`props.runSectionId`, `run`) is the trigger: only the current entry stands open.
   useEffect(() => {
     if (runId === null) return;
-    setOpenBlocks(new Set([runId]));
+    setOpenBlocks(new Set(runOpens ? [runId] : []));
     setClosedBlocks(new Set());
-  }, [props.runSectionId, run]);
+  }, [props.runSectionId, run, runOpens]);
   /** Details of sections that do not wait, opened by the person. */
   const [openDetails, setOpenDetails] = useState<ReadonlySet<string>>(() => new Set());
   const [justConfirmed, setJustConfirmed] = useState<string | null>(null);
@@ -442,7 +466,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
     setConfirmedHere((c) => new Set([...c, id]));
     setJustConfirmed(id);
     if (!run) {
-      const after = afterConfirm(windowInput, openBlocks ?? new Set(), closedBlocks, id);
+      const after = afterConfirm(ownInput, openBlocks ?? new Set(), closedBlocks, id);
       setOpenBlocks(after.open);
       const target = nextOpenAfter(windowInput.order, after.open, id);
       if (target) setFocusNext({ id: target });
@@ -1636,7 +1660,9 @@ function RestingSection(props: {
           <strong>{t("sec.blockedHiddenHead")}</strong> {props.contraNote.blocked} {props.contraNote.how}
         </p>
       )}
-      {openBlock && (
+      {/* Without a right here there is nothing to press (ADR 0125): the note
+          says at the top who confirms and who changes. */}
+      {openBlock && (confirmer.allowed || mayChange) && (
         <div className="act rb-act">
           {props.contradicted ? (
             // Not confirmable while the contradiction is open (the server
@@ -1657,22 +1683,18 @@ function RestingSection(props: {
               </button>
             ) : null
           ) : (
-            <button
-              type="button"
-              className="btn btn-primary"
-              // Pending edges must be on screen before they can be confirmed.
-              disabled={confirmer.busy || !relations.loaded || !confirmer.allowed || props.blockedHidden}
-              title={
-                props.blockedHidden
-                  ? t("sec.blockedHiddenTitle")
-                  : confirmer.allowed
-                    ? undefined
-                    : t("sec.mayNotConfirm")
-              }
-              onClick={() => void confirmer.confirm()}
-            >
-              {props.reviewing ? t("sec.confirmNext") : t("sec.confirm")}
-            </button>
+            confirmer.allowed && (
+              <button
+                type="button"
+                className="btn btn-primary"
+                // Pending edges must be on screen before they can be confirmed.
+                disabled={confirmer.busy || !relations.loaded || props.blockedHidden}
+                title={props.blockedHidden ? t("sec.blockedHiddenTitle") : undefined}
+                onClick={() => void confirmer.confirm()}
+              >
+                {props.reviewing ? t("sec.confirmNext") : t("sec.confirm")}
+              </button>
+            )
           )}
           {mayChange && (
             <button type="button" className="btn btn-secondary" onClick={props.onTake}>
@@ -2380,16 +2402,18 @@ function SectionWork(props: {
     if (rights.ownArea) return <>{close}</>;
     return (
       <>
-        <button
-          type="button"
-          className="btn btn-primary"
-          // Pending edges must be on screen before they can be confirmed.
-          disabled={busy || confirmer.busy || !relLoaded || !confirmer.allowed || blockedHidden}
-          title={blockedHidden ? t("sec.blockedHiddenTitle") : confirmer.allowed ? undefined : t("sec.mayNotConfirm")}
-          onClick={() => void confirmer.confirm()}
-        >
-          {props.reviewing ? t("sec.confirmNext") : t("sec.confirm")}
-        </button>
+        {confirmer.allowed && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            // Pending edges must be on screen before they can be confirmed.
+            disabled={busy || confirmer.busy || !relLoaded || blockedHidden}
+            title={blockedHidden ? t("sec.blockedHiddenTitle") : undefined}
+            onClick={() => void confirmer.confirm()}
+          >
+            {props.reviewing ? t("sec.confirmNext") : t("sec.confirm")}
+          </button>
+        )}
         {close}
         {confirmer.allowed && !blockedHidden && <CloudHint levels={[section.state.classification]} rights={rights} />}
       </>

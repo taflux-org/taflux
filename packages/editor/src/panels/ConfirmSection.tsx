@@ -67,7 +67,8 @@ export interface Confirmer {
   busy: boolean;
   /**
    * The person has the role confirmer in this bundle (or it is unknown).
-   * Off: the buttons are greyed out and say why (ADR 0014).
+   * Off: the button is not shown; the note says at the top who may
+   * (ADR 0125).
    */
   allowed: boolean;
 }

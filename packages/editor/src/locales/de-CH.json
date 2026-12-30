@@ -83,7 +83,10 @@
   "src.footnote": "Quelle",
   "src.change": "Quelle ändern",
   "src.changeTitle": "Quelle «{id}» ändern",
-  "src.changeWarn": {"one": "{count} Abschnitt zitiert diese Quelle. Sein Text ändert sich, und seine Bestätigung fällt weg.", "other": "{count} Abschnitte zitieren diese Quelle. Ihr Text ändert sich, und ihre Bestätigung fällt weg."},
+  "src.changeWarn": {
+    "one": "{count} Abschnitt zitiert diese Quelle. Sein Text ändert sich, und seine Bestätigung fällt weg.",
+    "other": "{count} Abschnitte zitieren diese Quelle. Ihr Text ändert sich, und ihre Bestätigung fällt weg."
+  },
   "src.changeWarnNone": "Kein Abschnitt zitiert diese Quelle mit einer Fussnote. Abschnitte, die sie als Herkunft nennen, kommen wieder zur Prüfung.",
   "src.save": "Quelle speichern",
   "src.saveFirst": "Zuerst den Text speichern.",
@@ -95,8 +98,14 @@
   "src.remove": "Entfernen",
   "src.removed": "Quelle entfernt",
   "src.removeFailed": "Die Quelle konnte nicht entfernt werden",
-  "src.importedTitle": {"one": "{count} Quelle des importierten Dokuments", "other": "{count} Quellen des importierten Dokuments"},
-  "src.otherTitle": {"one": "{count} weitere Quelle der Notiz", "other": "{count} weitere Quellen der Notiz"},
+  "src.importedTitle": {
+    "one": "{count} Quelle des importierten Dokuments",
+    "other": "{count} Quellen des importierten Dokuments"
+  },
+  "src.otherTitle": {
+    "one": "{count} weitere Quelle der Notiz",
+    "other": "{count} weitere Quellen der Notiz"
+  },
   "src.removeImportedWarn": "Diese Quelle kam mit dem importierten Dokument. Einmal entfernt, ist sie aus dieser Notiz verschwunden.",
   "tb.tableInsert": "Tabelle einfügen (3 × 3)",
   "tb.rowAbove": "Zeile oberhalb",
@@ -237,6 +246,7 @@
   "bp.root": "(Bundle-Wurzel)",
   "bp.waits": "Liegt im allgemeinen Eingang. Den lesen nur wenige: {readers}.",
   "bp.readBy": "Lesbar für {readers}. Wartet im Eingang dieses Bundles, bis jemand sie einordnet.",
+  "bp.readByYou": "Nur du siehst sie in taflux. Wer taflux technisch betreut, kann sie trotzdem lesen.",
   "mg.label": "Vorschlag des Agenten zusammenführen",
   "mg.hint": "Der Agent hat diesen Text ersetzt. Nimm von beiden Seiten, was richtig ist; gespeichert wird nur das Ergebnis.",
   "mg.original": "Original",
@@ -555,6 +565,13 @@
     "one": "{count} importierter Abschnitt ist hier nicht aufgeführt. Bestätigen kannst du ihn an der Notiz.",
     "other": "{count} importierte Abschnitte sind hier nicht aufgeführt. Bestätigen kannst du sie an der Notiz."
   },
+  "list.reviewMine": {
+    "one": "Hier steht nur, was du erledigen kannst. {count} weiterer Abschnitt wartet auf andere Personen.",
+    "other": "Hier steht nur, was du erledigen kannst. {count} weitere Abschnitte warten auf andere Personen."
+  },
+  "list.reviewAll": "Hier steht auch, was nur andere erledigen können.",
+  "list.reviewShowAll": "Alle anzeigen",
+  "list.reviewShowMine": "Nur meine anzeigen",
   "list.receipt": "Ein Abschnitt aus einer Schreibquittung.",
   "list.receiptAll": "Alle in Quarantäne zeigen",
   "detail.title": "Anzeige der Liste",
@@ -597,6 +614,7 @@
   "dash.recent": "Zuletzt geprüft",
   "blank.review": "Keine Notiz mehr im Prüfstapel.",
   "blank.reviewSub": "Alles, was vorlag, ist gelesen und bestätigt.",
+  "blank.reviewMineSub": "Alles, was du erledigen kannst, ist erledigt.",
   "blank.quar": "Keine Dokumente mehr in Quarantäne.",
   "blank.quarSub": "Alles Blindgeschriebene ist freigegeben oder verworfen.",
   "blank.none": "Kein Abschnitt passt auf diese Eingrenzung.",
@@ -1076,6 +1094,24 @@
   "srv.area_exists": "Du hast schon einen Bereich: «{path}».",
   "srv.area_needs_person": "Einen eigenen Bereich legt nur eine angemeldete Person für sich an, kein Agent.",
   "srv.area_folder_taken": "«{path}» kann nicht dein Bereich werden: Der Name ist schon vergeben oder leer. Frage die Person, die taflux betreut.",
+  "srv.area_delete_needs_person": "Einen Bereich löscht nur die Person, der er gehört, kein Agent.",
+  "srv.area_missing": "Du hast keinen Bereich (mehr).",
+  "srv.area_changed": {
+    "one": "Dein Bereich enthält jetzt {count} Notiz. Gelöscht wurde nichts; prüfe die Zahl und bestätige noch einmal.",
+    "other": "Dein Bereich enthält jetzt {count} Notizen. Gelöscht wurde nichts; prüfe die Zahl und bestätige noch einmal."
+  },
+  "srv.area_referenced": {
+    "one": "{count} Stelle ausserhalb deines Bereichs verweist auf seine Notizen ({refs}). Gelöscht wurde nichts; entferne zuerst diesen Verweis.",
+    "other": "{count} Stellen ausserhalb deines Bereichs verweisen auf seine Notizen ({refs}). Gelöscht wurde nichts; entferne zuerst diese Verweise."
+  },
+  "srv.area_referenced_partly_hidden": {
+    "one": "{count} Stelle ausserhalb deines Bereichs verweist auf seine Notizen: {refs}, und {hidden} in Bundles, die du nicht lesen darfst. Gelöscht wurde nichts; frage die Person, die taflux betreut.",
+    "other": "{count} Stellen ausserhalb deines Bereichs verweisen auf seine Notizen: {refs}, und {hidden} in Bundles, die du nicht lesen darfst. Gelöscht wurde nichts; frage die Person, die taflux betreut."
+  },
+  "srv.area_referenced_hidden": {
+    "one": "{count} Stelle in einem Bundle, das du nicht lesen darfst, verweist auf deine Notizen. Gelöscht wurde nichts; frage die Person, die taflux betreut.",
+    "other": "{count} Stellen in Bundles, die du nicht lesen darfst, verweisen auf deine Notizen. Gelöscht wurde nichts; frage die Person, die taflux betreut."
+  },
   "srv.bundle_not_readable": "«{path}» darfst du nicht lesen: Es liegt in keinem Bundle, zu dessen Leserkreis du gehörst.",
   "srv.bundle_unknown": "«{path}» ist kein Bundle.",
   "srv.directory_unavailable": "Die Liste ist noch nicht bereit: Der Server hat die Wissensbasis noch nicht in sein Abschnittsverzeichnis eingelesen. Der Editor fragt gleich noch einmal.",
@@ -1372,8 +1408,8 @@
   "roles.cancel": "Abbrechen",
   "sec.mayNotConfirm": "Du darfst hier nicht bestätigen: Dafür braucht es die Rolle confirmer in diesem Bundle.",
   "set.notSignedIn": "Nicht angemeldet. Ohne Anmeldung gibt es keine Rollen, und bestätigen geht nicht.",
-  "rb.howtoChange": "Zum Korrigieren «Bearbeiten». Bestätigen dürfen hier: {groups}.",
-  "rb.howtoChangeNoSignIn": "Zum Korrigieren «Bearbeiten». Bestätigen geht nur angemeldet.",
+  "rb.howtoChange": "Zum Korrigieren auf den Stift neben dem Titel klicken. Bestätigen dürfen hier: {groups}.",
+  "rb.howtoChangeNoSignIn": "Zum Korrigieren auf den Stift neben dem Titel klicken. Bestätigen geht nur angemeldet.",
   "rb.howtoConfirm": "Lesen, dann «Bestätigen». Ändern dürfen hier: {groups}.",
   "rb.contra.blocked": "Dieser Abschnitt widerspricht «{title}» ({bundle}). Bestätigen geht erst nach dem Auflösen.",
   "rb.contra.mayHow": "Auflösen: unten auf «Auflösen…»; danach lassen sich beide Abschnitte bestätigen.",
@@ -1589,14 +1625,16 @@
     "other": "{count} weitere zeigen"
   },
   "lex.close": "Schliessen",
-  "area.title": "Mein Bereich anlegen",
-  "area.offer": "Mein Bereich anlegen…",
-  "area.lead": "Ein Ordner für Notizen, die nur du in taflux siehst: Entwürfe, Gedanken, was noch nicht für andere bestimmt ist. Er wird einmal angelegt und bleibt dir.",
-  "area.notProtected": "Nur für dich sichtbar, aber nicht geschützt: Wer das Repository klonen darf, kann ihn lesen, mitsamt der Geschichte.",
-  "area.share": "Teilen heisst: die Notiz in ein Bundle mit grösserem Leserkreis verschieben.",
-  "area.cancel": "Abbrechen",
-  "area.create": "Anlegen",
+  "area.option": "Mein Bereich – nur für dich",
   "area.failed": "Dein Bereich konnte nicht angelegt werden.",
+  "area.deleteAsk": "«Mein Bereich» löschen?",
+  "area.deleteEmpty": "Er enthält keine Notizen.",
+  "area.deleteNotes": {
+    "one": "{count} Notiz wird mitgelöscht, auch im Eingang des Bereichs.",
+    "other": "{count} Notizen werden mitgelöscht, auch die im Eingang des Bereichs."
+  },
+  "area.deleteHistory": "Die Notizen verschwinden aus taflux. In älteren Ständen bleiben sie erhalten; wer taflux technisch betreut, kann sie dort weiterhin lesen.",
+  "area.deleteFailed": "Dein Bereich konnte nicht gelöscht werden.",
   "area.unusedTitle": "Bereiche ohne Anmeldung seit {days} Tagen",
   "area.unusedLead": "Persönliche Bereiche, deren einzige Leserin oder einziger Leser sich so lange nicht angemeldet hat. Die Liste zeigt sie nur; was mit ihnen geschieht, entscheidest du. Die Frist steht als area_unused_days in schema/repo.md.",
   "area.unusedUnknown": "Hier ist keine Anmeldestelle angeschlossen: Wann sich jemand angemeldet hat, ist nicht bekannt. Deshalb stehen alle Bereiche in der Liste.",

@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
 import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
 import { reviewable } from "../src/operations/find-sections.js";
 import { buildServer } from "../src/server.js";
+import { noteText } from "./seed-bundle.js";
 
 /**
  * «My area» (ADR 0078), on the demo «Ingenieurbüro»: a bundle read,
@@ -305,6 +306,118 @@ describe("list_unused_areas", () => {
 
   it("is for admins only", async () => {
     expect(reason(await listAs(THOMAS, {}))).toBe("role_missing_admin");
+  });
+});
+
+describe("delete_my_area (ADR 0124)", () => {
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: root }).toString();
+  const commits = () => Number(git("rev-list", "--count", "HEAD"));
+  const gone = async (f: string) => (await file(f).catch(() => null)) === null;
+  let section = "";
+
+  beforeEach(async () => {
+    expect((await call(THOMAS, "create_my_area", {})).isError).toBeFalsy();
+    const w = await writeNote(THOMAS);
+    expect(w.isError, JSON.stringify(w)).toBeFalsy();
+    section = String(w.structuredContent?.section_id);
+  });
+
+  /** Commits a change made by hand, as a person working in git would. */
+  const commitAll = () => {
+    git("add", "-A");
+    git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "by hand");
+  };
+
+  it("the person, no admin, deletes it with its notes in one commit; git keeps the text; a new one is empty", async () => {
+    const before = commits();
+    const r = await call(THOMAS, "delete_my_area", { notes: 1 });
+    expect(r.isError, JSON.stringify(r)).toBeFalsy();
+    expect(r.structuredContent).toMatchObject({ path: AREA, notes: 1 });
+    expect(commits()).toBe(before + 1);
+    expect(await gone(NOTE_NAME)).toBe(true);
+    expect(await gone(`${AREA}/.taflux.yaml`)).toBe(true);
+    expect(git("status", "--porcelain")).toBe("");
+    expect(git("show", `HEAD~1:${NOTE_NAME}`)).toContain("Nur für mich.");
+    expect((await call(THOMAS, "create_my_area", {})).isError).toBeFalsy();
+    expect(await gone(NOTE_NAME)).toBe(true);
+  });
+
+  it("another number of notes than she was shown: nothing is deleted, the answer names the number", async () => {
+    const r = await call(THOMAS, "delete_my_area", { notes: 0 });
+    expect(reason(r)).toBe("area_changed");
+    expect(params(r)).toEqual({ count: 1 });
+    expect(await gone(NOTE_NAME)).toBe(false);
+  });
+
+  it("only her own: whoever has none is refused, the admin too, and an agent has no such tool", async () => {
+    expect(reason(await call(MARTIN, "delete_my_area", { notes: 1 }))).toBe("area_missing");
+    expect(reason(await call(PETRA, "delete_my_area", { notes: 1 }))).toBe("area_missing");
+    expect(await toolsOf("human")).toContain("delete_my_area");
+    expect(await toolsOf("agent")).not.toContain("delete_my_area");
+    expect(await gone(NOTE_NAME)).toBe(false);
+  });
+
+  it("a bundle elsewhere that only she reads is no area: it stays", async () => {
+    expect((await call(THOMAS, "delete_my_area", { notes: 1 })).isError).toBeFalsy();
+    await mkdir(join(root, "sonst"));
+    await writeFile(
+      join(root, "sonst/.taflux.yaml"),
+      "bundle_id: bnd_50a57a\nreaders: [person:thomas.wyss]\nmaintainers: [person:thomas.wyss]\n",
+    );
+    commitAll();
+    expect(reason(await call(THOMAS, "delete_my_area", { notes: 0 }))).toBe("area_missing");
+    expect(await gone("sonst/.taflux.yaml")).toBe(false);
+  });
+
+  it("a file git does not hold would be lost for good: refused", async () => {
+    await writeFile(join(root, AREA, "von-hand.md"), "# Von Hand\n");
+    const r = await call(THOMAS, "delete_my_area", { notes: 1 });
+    expect(reason(r)).toBe("uncommitted_change");
+    expect(params(r)).toEqual({ file: `${AREA}/von-hand.md` });
+    expect(await gone(NOTE_NAME)).toBe(false);
+  });
+
+  /** A note outside the area whose text links into it. */
+  async function linkFrom(path: string): Promise<void> {
+    const id = /bundle_id: (\S+)/.exec(await file(`${AREA}/.taflux.yaml`))![1]!;
+    await writeFile(
+      join(root, path),
+      noteText({
+        title: "Verweis",
+        body: `## Verweis {#sec-ab12cd}\n\nSiehe [Idee](taflux://${id}/${section}).`,
+        sections: [{ id: "sec-ab12cd" }],
+      }),
+    );
+    commitAll();
+  }
+  /** The path of a bundle Thomas may read, or may not. */
+  async function bundleOf(readable: boolean): Promise<string> {
+    const all = (await call(PETRA, "list_bundles", {})).structuredContent!.bundles as { path: string }[];
+    const his = (await call(THOMAS, "list_bundles", {})).structuredContent!.bundles as {
+      path: string;
+      general_inbox?: boolean;
+    }[];
+    const seen = new Set(his.map((b) => b.path));
+    return all.find((b) => seen.has(b.path) === readable && !b.path.startsWith("bereiche") && b.path !== "inbox")!.path;
+  }
+
+  it("a reference from outside keeps it, and is named where she may read it", async () => {
+    const at = `${await bundleOf(true)}/verweis.md`;
+    await linkFrom(at);
+    const r = await call(THOMAS, "delete_my_area", { notes: 1 });
+    expect(reason(r)).toBe("area_referenced");
+    expect(params(r)).toEqual({ count: 1, refs: `${at}#sec-ab12cd` });
+    expect(await gone(NOTE_NAME)).toBe(false);
+  });
+
+  it("one from a bundle she may not read is counted, never named", async () => {
+    const at = `${await bundleOf(false)}/verweis.md`;
+    await linkFrom(at);
+    const r = await call(THOMAS, "delete_my_area", { notes: 1 });
+    expect(reason(r)).toBe("area_referenced_hidden");
+    expect(params(r)).toEqual({ count: 1 });
+    expect(JSON.stringify(r)).not.toContain(at);
+    expect(await gone(NOTE_NAME)).toBe(false);
   });
 });
 

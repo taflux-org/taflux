@@ -66,7 +66,9 @@ taflux always knows who is asking.
 | [0010](../../adr/0010-leserkreis-an-der-werkzeuggrenze.md) | [Reader groups](../glossary/reader-groups.md) are checked before every tool. |
 | [0015](../../adr/0015-gesperrte-bundles-unsichtbar.md) | Closed bundles are invisible. |
 | [0020](../../adr/0020-vier-augen-prinzip-zuletzt-geaendert-von.md) | Four-eyes principle. |
+| [0125](../../adr/0125-to-review-holds-what-the-person-can-settle.md) | «To review» holds what the person can settle. |
 | [0078](../../adr/0078-my-area-a-bundle-read-by-one-person.md) | «My area» for one person. |
+| [0124](../../adr/0124-my-area-is-chosen-among-the-bundles-and-deleted-by-its-person.md) | «My area» stands among the bundles; the person deletes it herself. |
 | [0022](../../adr/0022-row-level-security-zurueckgestellt.md) | No row-level security in the database. |
 | [0032](../../adr/0032-row-level-security-weiter-zurueckgestellt.md) | This stays so, although the editor reads from the database. |
 | [0110](../../adr/0110-the-text-an-agent-replaced-is-shown-to-people-only.md) | No agent reads text from the Git history. |

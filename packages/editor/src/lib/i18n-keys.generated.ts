@@ -209,6 +209,7 @@ export type Key =
   | "bp.root"
   | "bp.waits"
   | "bp.readBy"
+  | "bp.readByYou"
   | "mg.label"
   | "mg.hint"
   | "mg.original"
@@ -470,6 +471,10 @@ export type Key =
   | "list.emptyQuar"
   | "list.searchAll"
   | "list.withheld"
+  | "list.reviewMine"
+  | "list.reviewAll"
+  | "list.reviewShowAll"
+  | "list.reviewShowMine"
   | "list.receipt"
   | "list.receiptAll"
   | "detail.title"
@@ -509,6 +514,7 @@ export type Key =
   | "dash.recent"
   | "blank.review"
   | "blank.reviewSub"
+  | "blank.reviewMineSub"
   | "blank.quar"
   | "blank.quarSub"
   | "blank.none"
@@ -934,6 +940,12 @@ export type Key =
   | "srv.area_exists"
   | "srv.area_needs_person"
   | "srv.area_folder_taken"
+  | "srv.area_delete_needs_person"
+  | "srv.area_missing"
+  | "srv.area_changed"
+  | "srv.area_referenced"
+  | "srv.area_referenced_partly_hidden"
+  | "srv.area_referenced_hidden"
   | "srv.bundle_not_readable"
   | "srv.bundle_unknown"
   | "srv.directory_unavailable"
@@ -1384,14 +1396,13 @@ export type Key =
   | "lex.open"
   | "lex.more"
   | "lex.close"
-  | "area.title"
-  | "area.offer"
-  | "area.lead"
-  | "area.notProtected"
-  | "area.share"
-  | "area.cancel"
-  | "area.create"
+  | "area.option"
   | "area.failed"
+  | "area.deleteAsk"
+  | "area.deleteEmpty"
+  | "area.deleteNotes"
+  | "area.deleteHistory"
+  | "area.deleteFailed"
   | "area.unusedTitle"
   | "area.unusedLead"
   | "area.unusedUnknown"
@@ -1775,6 +1786,7 @@ export interface ParamMap {
   "sug.moreFolders": { count: number };
   "foot.cmdk": { key: string | number };
   "list.withheld": { count: number };
+  "list.reviewMine": { count: number };
   "list.loadMore": { count: number };
   "blank.filtered": { view: string | number };
   "blank.filteredSub": { count: number };
@@ -1954,6 +1966,14 @@ export interface ParamMap {
   "srv.group_undeclared": { group: string | number };
   "srv.area_exists": { path: string | number };
   "srv.area_folder_taken": { path: string | number };
+  "srv.area_changed": { count: number };
+  "srv.area_referenced": { count: number; refs: string | number };
+  "srv.area_referenced_partly_hidden": {
+    count: number;
+    refs: string | number;
+    hidden: string | number;
+  };
+  "srv.area_referenced_hidden": { count: number };
   "srv.bundle_not_readable": { path: string | number };
   "srv.bundle_unknown": { path: string | number };
   "srv.file_outside_bundles": { folder: string | number };
@@ -2254,6 +2274,7 @@ export interface ParamMap {
   "exr.rejectedBecause": { note: string | number };
   "lex.home": { count: number };
   "lex.more": { count: number };
+  "area.deleteNotes": { count: number };
   "area.unusedTitle": { days: string | number };
   "area.unusedNone": { total: string | number };
   "area.lastSeen": { date: string | number; days: string | number };

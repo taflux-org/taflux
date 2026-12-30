@@ -1,4 +1,4 @@
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 import { useI18n } from "../lib/i18n.js";
 import type { Context } from "../lib/query.js";
 
@@ -21,6 +21,8 @@ export function Blank(props: {
   total: number;
   clear: () => void;
   goAll: () => void;
+  /** «To review»: what waits for others (ResultsPage). */
+  whose?: ReactNode;
   /**
    * «Gründlicher suchen» (ADR 0072): the search by meaning did not compare
    * every section the filters let through, or found nothing in them above
@@ -40,7 +42,8 @@ export function Blank(props: {
   } else {
     const [titleKey, subKey] = EMPTY_TEXT[props.ctx];
     title = t(titleKey);
-    sub = t(subKey);
+    // «Everything is confirmed» would be wrong while others have work left.
+    sub = props.whose ? t("blank.reviewMineSub") : t(subKey);
   }
 
   return (
@@ -48,6 +51,7 @@ export function Blank(props: {
       <div className="blank">
         <h2>{title}</h2>
         <p>{sub}</p>
+        {props.whose}
         {props.thorough && (
           <p className="thorough-q" role="status">
             {t("list.thoroughAsk")}

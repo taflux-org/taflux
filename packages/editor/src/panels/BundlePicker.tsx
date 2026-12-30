@@ -2,7 +2,7 @@ import { type JSX, useEffect, useState } from "react";
 import type { Adapter } from "../lib/adapter.js";
 import { useAreaDisplay } from "../lib/area-display.js";
 import { useI18n } from "../lib/i18n.js";
-import { MyAreaCreate } from "./MyArea.js";
+import { MY_AREA } from "../lib/query.js";
 
 /**
  * Picks the bundle a new note is meant for.
@@ -43,10 +43,12 @@ export interface BundlePickerProps {
   /** Called with the bundles offered and every folder, once they are loaded. */
   onLoaded?: (offered: BundleOption[], folders: string[]) => void;
   /**
-   * Offer «Create my area» when a signed-in person has none (ADR 0078):
-   * in «New note», where one wants to write something only for oneself.
+   * Offer «My area» to a signed-in person who has none yet (ADR 0124): the
+   * value is then `MY_AREA`, and whoever writes the note makes the area.
    */
   offerMyArea?: boolean;
+  /** Changed by the caller to have the bundles read again. */
+  reloadKey?: number;
 }
 
 export function BundlePicker(props: BundlePickerProps): JSX.Element {
@@ -54,11 +56,9 @@ export function BundlePicker(props: BundlePickerProps): JSX.Element {
   const show = useAreaDisplay(props.adapter);
   const [bundles, setBundles] = useState<BundleOption[]>([]);
   const [signedIn, setSignedIn] = useState(false);
-  const [loaded, setLoaded] = useState(0);
-  const [creating, setCreating] = useState(false);
   const { onLoaded } = props;
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `loaded` is the trigger: it counts up after an area was created, and the bundles are read again.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `props.reloadKey` is the trigger: the caller changes it after an area was created, and the bundles are read again.
   useEffect(() => {
     let cancelled = false;
     void (async () => {
@@ -77,63 +77,53 @@ export function BundlePicker(props: BundlePickerProps): JSX.Element {
     return () => {
       cancelled = true;
     };
-  }, [props.adapter, onLoaded, loaded]);
+  }, [props.adapter, onLoaded, props.reloadKey]);
 
   const offered = offeredOf(bundles);
   const general = bundles.find((b) => b.general_inbox);
   const chosen = offered.find((b) => b.path === props.value);
+  // The own area stands first: it is a place beside the bundles, not
+  // something inside the one chosen (ADR 0124).
+  const area = offered.find((b) => b.my_area);
+  const newArea = props.offerMyArea === true && signedIn && !bundles.some((b) => b.my_area);
 
   return (
-    <>
-      <label className="bundle-picker">
-        <span className="eyebrow">{props.label ?? t("bp.meantFor")}</span>
-        <select
-          className="search-box"
-          value={props.value}
-          onChange={(e) => props.onChange(e.target.value)}
-          aria-label={props.label ?? t("bp.dest")}
-        >
-          {!props.allowGeneral && (
-            <option value="" disabled>
-              {t("bp.choose")}
-            </option>
-          )}
-          {props.allowGeneral && <option value={GENERAL_INBOX}>{t("bp.inboxOption")}</option>}
-          {offered.map((b) => (
+    <label className="bundle-picker">
+      <span className="eyebrow">{props.label ?? t("bp.meantFor")}</span>
+      <select
+        className="search-box"
+        value={props.value}
+        onChange={(e) => props.onChange(e.target.value)}
+        aria-label={props.label ?? t("bp.dest")}
+      >
+        {!props.allowGeneral && (
+          <option value="" disabled>
+            {t("bp.choose")}
+          </option>
+        )}
+        {props.allowGeneral && <option value={GENERAL_INBOX}>{t("bp.inboxOption")}</option>}
+        {newArea && <option value={MY_AREA}>{t("area.option")}</option>}
+        {area && <option value={area.path}>{t("area.option")}</option>}
+        {offered
+          .filter((b) => b !== area)
+          .map((b) => (
             <option key={b.bundle_id} value={b.path}>
-              {b.my_area ? t("ctx.mine") : b.path || t("bp.root")}
+              {b.path || t("bp.root")}
             </option>
           ))}
-        </select>
-        <span className="meta">
-          {chosen
-            ? t("bp.readBy", { readers: show.readers(chosen.readers) })
+      </select>
+      <span className="meta">
+        {chosen?.my_area || (newArea && props.value === MY_AREA)
+          ? t("bp.readByYou")
+          : chosen
+            ? t("bp.readBy", { readers: show.groups(chosen.readers) })
             : props.value === GENERAL_INBOX
               ? t("bp.waits", {
                   readers: general?.readers.join(", ") || "?",
                 })
               : t("bp.chooseWhy")}
-        </span>
-      </label>
-      {props.offerMyArea &&
-        signedIn &&
-        !bundles.some((b) => b.my_area) &&
-        (creating ? (
-          <MyAreaCreate
-            adapter={props.adapter}
-            onCancel={() => setCreating(false)}
-            onCreated={(path) => {
-              setCreating(false);
-              setLoaded((n) => n + 1);
-              props.onChange(path);
-            }}
-          />
-        ) : (
-          <button type="button" className="btn-tiny my-area-offer" onClick={() => setCreating(true)}>
-            {t("area.offer")}
-          </button>
-        ))}
-    </>
+      </span>
+    </label>
   );
 }
 

@@ -97,6 +97,16 @@ export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
               "button «Gründlicher suchen»). Changes no permission: the " +
               "bundles you may read stay the limit.",
           ),
+        mine: z
+          .boolean()
+          .optional()
+          .describe(
+            "In the review view: only the sections you can settle, by " +
+              "confirming (not your own text under the four-eyes principle) " +
+              "or by answering an agent's proposal where you may change. " +
+              "`others` counts the rest you may read. Widens nothing: only " +
+              "bundles you may read are looked at.",
+          ),
         sections: z
           .array(z.object({ file: z.string(), section_id: z.string() }))
           .max(FIND_PAGE_SIZE)
@@ -179,6 +189,7 @@ export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
             ...(args.sections ? { sections: args.sections } : {}),
             ...(args.ranking ? { ranking: args.ranking } : {}),
             ...(args.thorough ? { thorough: true } : {}),
+            ...(args.mine ? { mine: true } : {}),
           },
         );
         const text =
@@ -277,7 +288,8 @@ export function registerOverviewListTool(reg: RegisterTool, ctx: ToolContext): v
         "For the editor only. Over the bundles you may read: the number of " +
         "notes, notes per folder, the sections' own types, the notes with " +
         "text written outside taflux, the three sections confirmed last, and " +
-        "how many sections wait for review, imports are held back and " +
+        "how many sections wait for review by you (`waiting`) and by others " +
+        "(`others`), how many imports are held back and how many " +
         "notes lie in an inbox. " +
         "Read from the directory; refused (directory_unavailable) before the " +
         "index service has read the knowledge base. Read-only.",

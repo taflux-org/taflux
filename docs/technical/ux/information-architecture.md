@@ -48,7 +48,7 @@ A view limits what the search looks at. It answers the question «What do I want
 | --- | --- |
 | All notes | everything the person may read |
 | Current notes | only sections that apply and whose current text a person confirmed |
-| To review | sections that wait for a review, with the reason |
+| To review | sections that wait for a review and that the person can settle, with the reason; on request also those for others |
 | Quarantine | texts from outside that nobody has checked |
 | My area | the person's own bundle, once she has created one |
 

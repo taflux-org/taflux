@@ -546,15 +546,11 @@ describe("confirming is the signed-in person's (ADR 0014)", () => {
     expect(calls.some((c) => c.name === "set_operator")).toBe(false);
   });
 
-  it("without the role confirmer, «Confirm» is greyed out and says why", async () => {
+  it("without the role confirmer there is no «Confirm» (ADR 0125)", async () => {
     const { adapter, calls } = rolesAdapter(false);
     renderNote(adapter);
-    const button = (await waitFor(() => screen.getByText("Confirm"))) as HTMLButtonElement;
-    await waitFor(() =>
-      expect(button.title).toBe("You may not confirm here: that needs the confirmer role in this bundle."),
-    );
-    expect(button.disabled).toBe(true);
-    fireEvent.click(button);
+    await waitFor(() => expect(calls.some((c) => c.name === "list_bundles")).toBe(true));
+    await waitFor(() => expect(screen.queryByText("Confirm")).toBeNull());
     expect(calls.some((c) => c.name === "confirm_section")).toBe(false);
   });
 

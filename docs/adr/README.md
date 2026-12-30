@@ -168,7 +168,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0075](0075-similar-sections-in-the-editor-without-reranker-and-delivery.md) | Similar sections in the editor's panel come from a search of their own, without reranker and without a delivery line | Accepted |
 | [0076](0076-word-search-finds-word-beginnings.md) | The word search finds word beginnings, weighted below an exact hit | Accepted |
 | [0077](0077-index-service-reads-an-announced-commit-at-once.md) | The index service reads an announced commit at once | Accepted |
-| [0078](0078-my-area-a-bundle-read-by-one-person.md) | «My area»: a bundle read by one person | Accepted |
+| [0078](0078-my-area-a-bundle-read-by-one-person.md) | «My area»: a bundle read by one person | Accepted; point 8 changed by 0124 |
 | [0079](0079-staleness-search-after-the-answer-for-people.md) | The staleness search runs after the answer for people | Partly superseded by ADR 0085 |
 | [0080](0080-list-recently-created-and-maybe-outdated.md) | The list «recently created and maybe outdated» | Superseded by ADR 0085 |
 | [0081](0081-review-interval-of-a-type-set-by-an-admin.md) | The review interval of a type is set by an admin in the editor | Accepted |
@@ -178,7 +178,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0085](0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md) | Edges are suggested by a language model, in a process of their own, into a log; people accept or reject them | Accepted |
 | [0086](0086-between-two-local-bundles-only-related-and-terms-with-a-role-are-protected.md) | Between two bundles with scope local only the type with the role `related`; a term with a role is protected | Accepted |
 | [0087](0087-edge-suggestions-every-type-either-direction-what-set-relation-takes-best-five.md) | Edge suggestions: every type, either direction, only what `set_relation` takes, the best five per section | Accepted; point 8 superseded by 0112 |
-| [0088](0088-notes-move-within-a-bundle-bundles-renamed-and-deleted-by-admins.md) | Notes move within their bundle in one commit, with a preview; bundles are renamed and deleted by admins | Accepted; point 9 changed by 0101, point 8 superseded by 0112 |
+| [0088](0088-notes-move-within-a-bundle-bundles-renamed-and-deleted-by-admins.md) | Notes move within their bundle in one commit, with a preview; bundles are renamed and deleted by admins | Accepted; point 7 changed by 0124, point 9 changed by 0101, point 8 superseded by 0112 |
 | [0089](0089-node-26-pnpm-installed-by-npm-on-debian-bookworm.md) | taflux runs on Node 26; the image installs pnpm with npm in the version `packageManager` names, on Debian bookworm | Accepted; point 2 replaced by 0123 |
 | [0090](0090-tsdown-builds-the-packages-instead-of-tsup.md) | tsdown builds knowledge-store, retrieval and mcp-server instead of tsup | Accepted |
 | [0091](0091-biome-lints-instead-of-eslint-no-formatter-yet-typescript-7-only.md) | Biome lints instead of ESLint; no formatter yet; TypeScript 7 is the only TypeScript | Accepted; point 6 superseded by 0092 |
@@ -214,6 +214,8 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0121](0121-the-server-of-the-identity-provider-is-replaced-its-accounts-are-on-a-volume.md) | The server of the identity provider is replaced, not changed; its accounts and keys are on a volume of their own | Accepted |
 | [0122](0122-the-inside-server-at-infomaniak-gets-new-addresses-and-ready-images.md) | The inside server at Infomaniak gets ready images over SSH; for a private demo, it gets a new address at every start | Accepted |
 | [0123](0123-the-taflux-image-builds-on-debian-trixie.md) | The taflux image builds on Debian trixie, like the PostgreSQL image | Accepted |
+| [0124](0124-my-area-is-chosen-among-the-bundles-and-deleted-by-its-person.md) | «My area» is chosen among the bundles and deleted by the person it belongs to | Accepted |
+| [0125](0125-to-review-holds-what-the-person-can-settle.md) | «To review» holds what the person can settle; a waiting section opens for whoever can settle it | Accepted |
 
 ## Quellen zur Form
 

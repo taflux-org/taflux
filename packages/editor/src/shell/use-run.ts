@@ -47,6 +47,8 @@ export function useRun(
     rows: Row[];
     quarantine: QuarantineItem[];
     reviewSince: string;
+    /** The list also holds what only others can settle (ADR 0125). */
+    reviewAll: boolean;
     listParsed: ParsedQuery;
     locale: Locale;
     listReload: number;
@@ -66,10 +68,13 @@ export function useRun(
     };
   },
 ) {
-  const { page, ctx, sel, noteFile, selQ, session, rows, quarantine, reviewSince, listParsed, locale } = opts;
+  const { page, ctx, sel, noteFile, selQ, session, rows, quarantine, reviewSince, reviewAll, listParsed, locale } =
+    opts;
   const { listReload, listAfterOwnWrite, t, guard, intend, jump, set } = opts;
 
-  // What still waits now, in review. An entry not asked about yet came from
+  // What still waits now, in review, whoever can settle it: under the
+  // four-eyes principle an entry she just corrected is no longer hers, but
+  // the run must not take it for dealt with elsewhere. An entry not asked about yet came from
   // the list just now and counts as waiting (lib/run.ts `stillWaiting`).
   const [runCheck, setRunCheck] = useState<RunCheck | null>(null);
   const runItems = session?.kind === "review" ? session.items : null;
@@ -191,6 +196,8 @@ export function useRun(
     const res = await adapter.callTool("find_sections", {
       ...(withQuery ? { words: listParsed.terms, filters: listParsed.filters } : {}),
       view: "review",
+      // A run from the command mode is over her own tasks, as its count says.
+      ...(withQuery && reviewAll ? {} : { mine: true }),
       since: reviewSince,
       locale,
       offset,

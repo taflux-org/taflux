@@ -377,6 +377,21 @@ describe("review blocks in a note being read", () => {
     await waitFor(() => expect(openBlocks()).toEqual([R(2), R(3), R(4), R(6)]));
   });
 
+  it("closing «Details» takes «Confirm» away, opening brings both back (ADR 0125)", async () => {
+    const w = world();
+    await openNote(w.adapter);
+    await waitFor(() => expect(openBlocks()).toHaveLength(5));
+    const both = () => [
+      card(R(5)).querySelector(".rdetails") !== null,
+      within(card(R(5))).queryByRole("button", { name: "Confirm" }) !== null,
+    ];
+    expect(both()).toEqual([true, true]);
+    fireEvent.click(within(card(R(5))).getByRole("button", { name: /^Details/ }));
+    expect(both()).toEqual([false, false]);
+    fireEvent.click(within(card(R(5))).getByRole("button", { name: /^Details/ }));
+    expect(both()).toEqual([true, true]);
+  });
+
   it("eight open, one confirmed: eight open", async () => {
     const w = world();
     await openNote(w.adapter);
