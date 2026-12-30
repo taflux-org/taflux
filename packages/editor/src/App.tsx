@@ -363,7 +363,7 @@ function Shell(props: {
     .map((f) => ({ file: f.file, title: f.title, count: f.count }));
 
   const jump = useCallback<Jump>(
-    (file, id, intent, hitList, nextSession) => {
+    (file, id, intent, hitList, nextSession, stay) => {
       const current = selRef.current;
       const currentFile = noteFileRef.current;
       const here = current?.id === id && currentFile === file;
@@ -376,7 +376,7 @@ function Shell(props: {
       const runStep = intent === "review-step" || nextSession?.kind === "review";
       if (here) {
         if (toEdit) setEditing(true);
-        if (!runStep) scrollToSection(id);
+        if (!runStep) scrollToSection(id, stay);
       } else
         guard(() => {
           intend(intent, currentFile === file);
@@ -399,7 +399,7 @@ function Shell(props: {
             setSession(null);
           }
           if (runStep) cancelScrollToSection();
-          else scrollToSection(id);
+          else scrollToSection(id, stay);
         });
     },
     [guard, intend],

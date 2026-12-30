@@ -165,9 +165,13 @@ export function BundleTable(props: {
   );
   const columns = admin ? 7 : 5;
 
-  /** After a write: the table and the counts read again. */
-  const refresh = async (): Promise<void> => {
-    setPanel(null);
+  /**
+   * After a write: the table and the counts read again. Closes only what
+   * stands open at `at`, the row the write came from: while it ran, the
+   * person may have opened another row's form, and would lose what they typed.
+   */
+  const refresh = async (at: string | null): Promise<void> => {
+    setPanel((now) => (now?.at === at ? null : now));
     forgetBundleRights(adapter);
     props.onMutated();
     await load();
@@ -220,6 +224,7 @@ export function BundleTable(props: {
   const close = (): void => setPanel(null);
   const opened = (n: TreeNode | null): JSX.Element | null => {
     if (!panel || panel.at !== (n?.path ?? null)) return null;
+    const done = (): Promise<void> => refresh(panel.at);
     if (panel.kind === "newBundle") {
       return (
         <NewBundleDialog
@@ -228,7 +233,7 @@ export function BundleTable(props: {
           onClose={close}
           onDone={async (message) => {
             props.onToast(message);
-            await refresh();
+            await done();
           }}
           onToast={props.onToast}
         />
@@ -236,12 +241,12 @@ export function BundleTable(props: {
     }
     if (!n) return null;
     if (panel.kind === "rename") {
-      return <RenameBundleForm key={n.path} adapter={adapter} node={n} onDone={refresh} onClose={close} />;
+      return <RenameBundleForm key={n.path} adapter={adapter} node={n} onDone={done} onClose={close} />;
     }
     const bundle = n.bundle as BundleNode | undefined;
     if (!bundle) return null;
     if (panel.kind === "delete") {
-      return <DeleteBundleForm key={n.path} adapter={adapter} node={n} onDone={refresh} onClose={close} />;
+      return <DeleteBundleForm key={n.path} adapter={adapter} node={n} onDone={done} onClose={close} />;
     }
     if (panel.kind === "maintain") {
       return (
@@ -261,7 +266,7 @@ export function BundleTable(props: {
         adapter={adapter}
         bundle={bundle}
         groups={listed.groups}
-        onDone={refresh}
+        onDone={done}
         onClose={close}
         onToast={props.onToast}
       />

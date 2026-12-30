@@ -553,13 +553,20 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
     try {
       await indexer.sync();
       const query = "Entrauchung Tiefgarage Projekt";
-      const viaService = await indexer.withheld("cloud", query, 20);
+      const readable = readableBundlesFor(await loadBundleMap(new BundleFileSystem(root)), KGI_ALL);
+      const viaService = await indexer.withheld("cloud", query, 20, readable.ids);
       expect(viaService.checked).toBe(true);
+      // Both halves: with every bundle something is withheld, with none, or
+      // with an id the tree does not know, nothing is.
+      expect(viaService.withheld).toBeGreaterThan(0);
+      for (const ids of [[], ["bnd_ffffff"]]) {
+        expect(await indexer.withheld("cloud", query, 20, ids)).toEqual({ withheld: 0, checked: true });
+      }
       const endpoint = makeSpaceIndexes(new BundleFileSystem(root), new HashingEmbedder(256), "cloud", {
         service: new InProcessIndexService(indexer),
         ownUrl: dbs.cloud,
       });
-      expect(await endpoint.withheldFor(query, 20)).toEqual(viaService);
+      expect(await endpoint.withheldFor(query, 20, readable)).toEqual(viaService);
       expect(existsSync(join(root, ".taflux", "audit"))).toBe(false);
     } finally {
       await indexer.close();
@@ -590,10 +597,19 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
         body: JSON.stringify({
           space: "cloud",
           query: "Entrauchung",
+          bundles: [],
         }),
       });
       const body = (await yes.json()) as Record<string, unknown>;
       expect(Object.keys(body).sort()).toEqual(["checked", "withheld"]);
+      expect(body.checked).toBe(true);
+      // Nobody said what the person may read: nothing is counted.
+      const unsaid = await fetch(`${base}/withheld`, {
+        method: "POST",
+        headers: { authorization: "Bearer s3cret", "content-type": "application/json" },
+        body: JSON.stringify({ space: "cloud", query: "Entrauchung" }),
+      });
+      expect(await unsaid.json()).toEqual({ withheld: 0, checked: false });
     } finally {
       svc.stop();
       http.close();

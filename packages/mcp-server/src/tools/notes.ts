@@ -504,7 +504,7 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
         };
         // Counted for every search, not only when it would be shown, so
         // timing reveals nothing.
-        const finding = await deliveryFinding(ctx, args.query, args.limit, args.mode ?? "permissive");
+        const finding = await deliveryFinding(ctx, args.query, args.limit, args.mode ?? "permissive", readable);
         return ok(`${renderSearch(result)}\n\n${finding.text}`, {
           hits: result.hits,
           toc: result.toc,

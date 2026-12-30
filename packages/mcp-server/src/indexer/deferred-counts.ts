@@ -42,6 +42,11 @@ export interface CountRequest {
   space: string;
   at: string;
   query: string;
+  /**
+   * The bundles the asking person may read, as ids: only there is counted.
+   * Not who she is or her groups: the file lies outside.
+   */
+  bundles: string[];
   limit?: number;
 }
 
@@ -198,13 +203,19 @@ export class DeferredCountService implements IndexService {
     return undefined;
   }
 
-  async withheld(space: string, query: string, limit: number | undefined): Promise<WithheldCount> {
+  async withheld(
+    space: string,
+    query: string,
+    limit: number | undefined,
+    bundles: readonly string[],
+  ): Promise<WithheldCount> {
     return this.ask({
       delivery_id: `dlv-${randomBytes(6).toString("hex")}`,
       kind: "confidentiality",
       space,
       at: new Date().toISOString(),
       query,
+      bundles: [...bundles],
       ...(limit === undefined ? {} : { limit }),
     });
   }
@@ -308,7 +319,7 @@ export class CountAnswerer {
     try {
       for (const src of this.sources) {
         for (const req of await this.newRequests(src)) {
-          const count = await this.indexer.withheld(src.space, req.query, req.limit);
+          const count = await this.indexer.withheld(src.space, req.query, req.limit, req.bundles);
           await src.index.writeOmissionCount({
             delivery_id: req.delivery_id,
             kind: req.kind,
@@ -413,7 +424,20 @@ export async function fetchRequests(url: string, token: string): Promise<string[
   return body.lines;
 }
 
-/** A request line, or null when it is not one (shape and size checked). */
+/** The most bundles one request may name; more is no request. */
+const MAX_BUNDLES = 10_000;
+
+/** A list of bundle ids from outside, or null when it is not one. */
+export function bundleIdList(v: unknown): string[] | null {
+  if (!Array.isArray(v) || v.length > MAX_BUNDLES) return null;
+  return v.every((x): x is string => typeof x === "string" && x.length <= 100) ? v : null;
+}
+
+/**
+ * A request line, or null when it is not one (shape and size checked). A
+ * line without `bundles` is none: nobody said what the person may read, and
+ * the endpoint reports «not checked».
+ */
 export function parseRequest(line: string): CountRequest | null {
   let v: unknown;
   try {
@@ -427,6 +451,8 @@ export function parseRequest(line: string): CountRequest | null {
   if (!str(o.delivery_id, 200) || !str(o.space, 100)) return null;
   if (o.kind !== "confidentiality") return null;
   if (typeof o.query !== "string" || o.query.length > 4000) return null;
+  const bundles = bundleIdList(o.bundles);
+  if (!bundles) return null;
   const limit = o.limit;
   if (limit !== undefined && (typeof limit !== "number" || limit < 1 || limit > 100)) return null;
   return {
@@ -435,6 +461,7 @@ export function parseRequest(line: string): CountRequest | null {
     space: o.space,
     at: String(o.at ?? ""),
     query: o.query,
+    bundles,
     ...(typeof limit === "number" ? { limit } : {}),
   };
 }

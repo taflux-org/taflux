@@ -201,7 +201,7 @@ describe("the omission checker counts, and counts only", () => {
     index = await makeIndex();
     await seed();
     // Shares a word and sits on the query's axis: both arms, over the cut.
-    const r = await index.countWithheld({ text: `${SECRET_TITLE} Frist` }, cloudAdmits);
+    const r = await index.countWithheld({ text: `${SECRET_TITLE} Frist` }, cloudAdmits, UNBUNDLED);
     expect(r).toEqual({ withheld: 1, checked: true });
   });
 
@@ -209,14 +209,14 @@ describe("the omission checker counts, and counts only", () => {
     index = await makeIndex();
     await seed();
     // The accepted gap: one arm only, so not counted; still no leak.
-    const r = await index.countWithheld({ text: QUERY }, cloudAdmits);
+    const r = await index.countWithheld({ text: QUERY }, cloudAdmits, UNBUNDLED);
     expect(r).toEqual({ withheld: 0, checked: true });
   });
 
   it("counts nothing for a request that touches nothing at all", async () => {
     index = await makeIndex();
     await seed();
-    const r = await index.countWithheld({ text: "wann ist das standup" }, cloudAdmits);
+    const r = await index.countWithheld({ text: "wann ist das standup" }, cloudAdmits, UNBUNDLED);
     expect(r).toEqual({ withheld: 0, checked: true });
   });
 
@@ -232,7 +232,7 @@ describe("the omission checker counts, and counts only", () => {
         classification_confirmed: false,
       }),
     ]);
-    const r = await index.countWithheld({ text: `${SECRET_TITLE} Frist` }, cloudAdmits);
+    const r = await index.countWithheld({ text: `${SECRET_TITLE} Frist` }, cloudAdmits, UNBUNDLED);
     expect(r).toEqual({ withheld: 1, checked: true });
   });
 
@@ -241,11 +241,11 @@ describe("the omission checker counts, and counts only", () => {
     // happened: zero asserts completeness, and nothing was established.
     index = await makeIndex();
     await seed();
-    expect(await index.countWithheld({ text: "" }, cloudAdmits)).toEqual({
+    expect(await index.countWithheld({ text: "" }, cloudAdmits, UNBUNDLED)).toEqual({
       withheld: 0,
       checked: false,
     });
-    expect(await index.countWithheld({}, cloudAdmits)).toEqual({
+    expect(await index.countWithheld({}, cloudAdmits, UNBUNDLED)).toEqual({
       withheld: 0,
       checked: false,
     });
@@ -270,7 +270,7 @@ describe("the omission checker counts, and counts only", () => {
           classification: "secret",
         }),
       ]);
-      expect(await deaf.countWithheld({ text: `${SECRET_TITLE} Frist` }, cloudAdmits)).toEqual({
+      expect(await deaf.countWithheld({ text: `${SECRET_TITLE} Frist` }, cloudAdmits, UNBUNDLED)).toEqual({
         withheld: 0,
         checked: true,
       });
@@ -284,7 +284,7 @@ describe("the omission checker counts, and counts only", () => {
     // the protected text.
     index = await makeIndex();
     await seed();
-    const r = await index.countWithheld({ text: `${SECRET_TITLE} Frist` }, cloudAdmits);
+    const r = await index.countWithheld({ text: `${SECRET_TITLE} Frist` }, cloudAdmits, UNBUNDLED);
     expect(Object.keys(r).sort()).toEqual(["checked", "withheld"]);
     expect(JSON.stringify(r)).not.toContain("sec-");
     expect(JSON.stringify(r)).not.toContain(SECRET_TITLE);

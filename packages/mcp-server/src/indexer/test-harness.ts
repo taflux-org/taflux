@@ -199,10 +199,15 @@ class HarnessService implements IndexService {
     return { checks: this.indexer ? await this.indexer.bundleChecks() : [] };
   }
 
-  async withheld(space: string, query: string, limit: number | undefined): Promise<WithheldCount> {
+  async withheld(
+    space: string,
+    query: string,
+    limit: number | undefined,
+    bundles: readonly string[],
+  ): Promise<WithheldCount> {
     await this.ready();
     await this.settled();
-    return this.started.withheld(space, query, limit);
+    return this.started.withheld(space, query, limit, bundles);
   }
 
   async classify(input: ClassifyInput): Promise<ClassifyResult | undefined> {

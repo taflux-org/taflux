@@ -58,6 +58,7 @@ export {
   personMayRead,
   RoleRegistry,
   readableBundlesFor,
+  readableBundlesFromIds,
   repoRootBundleWarning,
   repoScopeWarnings,
   serializeManifest,

@@ -754,6 +754,18 @@ export function readableBundlesFor(
 }
 
 /**
+ * The readable bundles another taflux process resolved with
+ * `readableBundlesFor` and sent as ids: an endpoint asks the index service
+ * to count left-out sections and sends only these ids, not who asks. Ids the
+ * tree does not know are dropped; `""` counts only in a tree without any
+ * bundle, as in `readableBundlesFor`.
+ */
+export function readableBundlesFromIds(map: BundleMap, ids: readonly string[]): ReadableBundles {
+  const known = new Set(map.size === 0 ? [""] : map.all().map((b) => b.bundle_id));
+  return sealReadableBundles(ids.filter((id) => known.has(id)));
+}
+
+/**
  * The bundles an internal run reads, chosen by the run's own rule instead
  * of a person's reader groups (ADR 0085: the suggestion process, which
  * acts for no person and reads the bundles its policy names). Never for a

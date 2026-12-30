@@ -186,6 +186,18 @@ function contract(name: string, make: () => IndexPort | Promise<IndexPort>) {
         expect(res.trust_signal).toBe("weak_match");
       });
 
+      // The number says nothing about the curated bundle, and the places of
+      // the count go to readable sections: with a limit of 3, the six better
+      // curated matches would otherwise push the open ones out.
+      it("countWithheld counts only in the readable bundles", async () => {
+        if (!index.countWithheld) return;
+        await index.rebuild(BUNDLED);
+        const count = (who: "agent" | "human", limit: number) =>
+          index.countWithheld!({ text: "zebra crossing rules", limit }, () => false, readableBundlesFor(map, who));
+        expect(await count("agent", 3)).toEqual({ withheld: 3, checked: true });
+        expect(await count("human", 20)).toEqual({ withheld: 9, checked: true });
+      });
+
       it("sections outside every bundle are not found once the tree has bundles", async () => {
         await index.rebuild([...BUNDLED, entry({ file: "loose.md", section_id: "sec-loose", body: "zebra" })]);
         const res = await index.query("zebra", {
@@ -295,14 +307,18 @@ function contract(name: string, make: () => IndexPort | Promise<IndexPort>) {
       // the assertion is the invariant, not a fixed number: what the
       // predicate refuses is counted, and all or nothing at its two ends.
       let seen = 0;
-      const all = await index.countWithheld({ text }, () => {
-        seen += 1;
-        return false;
-      });
+      const all = await index.countWithheld(
+        { text },
+        () => {
+          seen += 1;
+          return false;
+        },
+        UNBUNDLED,
+      );
       expect(all).toEqual({ withheld: seen, checked: true });
       expect(seen).toBeGreaterThan(0);
-      expect(await index.countWithheld({ text }, () => true)).toEqual({ withheld: 0, checked: true });
-      const nothing = await index.countWithheld({ text: "" }, () => true);
+      expect(await index.countWithheld({ text }, () => true, UNBUNDLED)).toEqual({ withheld: 0, checked: true });
+      const nothing = await index.countWithheld({ text: "" }, () => true, UNBUNDLED);
       expect(nothing).toEqual({ withheld: 0, checked: false });
     });
   });

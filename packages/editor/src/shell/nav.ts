@@ -20,4 +20,6 @@ export type Jump = (
   intent: NavIntent,
   hitList?: string[] | null,
   nextSession?: NavSession | null,
+  /** The page stays where it is: the section is on screen, at a click in it. */
+  stay?: boolean,
 ) => void;

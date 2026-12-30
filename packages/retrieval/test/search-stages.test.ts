@@ -357,7 +357,7 @@ describe("the reranker orders hits and nothing else", () => {
     });
     await index.rebuild(corpus);
     await index.classify({ text: "travel" });
-    await index.countWithheld({ text: "travel" }, () => false);
+    await index.countWithheld({ text: "travel" }, () => false, UNBUNDLED);
     expect(reranker.calls).toBe(0);
   });
 

@@ -201,7 +201,7 @@ export function NoteDetail(props: {
             />
           </div>
         )}
-        onSectionFocus={(id) => jump(note.file, id, "focus-section")}
+        onSectionFocus={(id, stay) => jump(note.file, id, "focus-section", undefined, undefined, stay)}
         onJump={(file, id) => jump(file, id, "follow-edge")}
         onMutated={() => props.afterMutation(note.file)}
         onToast={props.onToast}

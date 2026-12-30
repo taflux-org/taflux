@@ -175,6 +175,34 @@ describe("roles per bundle in the settings", () => {
     await waitFor(() => expect(toasts).toContain("Rollen von «grundlagen» gespeichert"));
   });
 
+  // Both halves: the saved form closes, the one opened meanwhile stays, with
+  // what was typed in it.
+  it("saving closes only its own form, not that of another bundle opened while it ran", async () => {
+    let saved: () => void = () => {};
+    const { adapter, calls } = open(true);
+    const answer = adapter.callTool;
+    adapter.callTool = async (name, args) => {
+      if (name === "set_bundle_roles") await new Promise<void>((resolve) => (saved = resolve));
+      return answer(name, args);
+    };
+    const first = await editRoles("grundlagen");
+    fireEvent.click(within(first).getByRole("button", { name: "Speichern" }));
+    const second = await editRoles("brandschutz");
+    const readers = within(second).getByLabelText(/^readers/) as HTMLInputElement;
+    fireEvent.change(readers, { target: { value: "sicherheit" } });
+    saved();
+    await waitFor(() => expect(calls.filter((c) => c.name === "list_bundles")).toHaveLength(2));
+    expect(screen.getByRole("group", { name: "Rollen von brandschutz" })).toBe(second);
+    expect(readers.value).toBe("sicherheit");
+  });
+
+  it("without another form open, saving closes the form", async () => {
+    open(true);
+    const box = await editRoles("grundlagen");
+    fireEvent.click(within(box).getByRole("button", { name: "Speichern" }));
+    await waitFor(() => expect(screen.queryByRole("group", { name: "Rollen von grundlagen" })).toBeNull());
+  });
+
   it("refuses to save without a maintainer group", async () => {
     open(true);
     const box = await editRoles("brandschutz");
