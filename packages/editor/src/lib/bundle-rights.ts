@@ -80,6 +80,8 @@ export interface Rights {
   mayConfirm: boolean;
   /** Someone is signed in; without, nobody confirms. */
   signedIn: boolean;
+  /** Groups that may read there (`everyone` for all); empty when unknown. */
+  readers: string[];
   /** Groups with the role maintainer there; empty when unknown. */
   maintainers: string[];
   /** Groups with the role confirmer there (resolved); empty when unknown. */
@@ -104,6 +106,7 @@ export const ALLOWED: Rights = {
   mayChange: true,
   mayConfirm: true,
   signedIn: true,
+  readers: [],
   maintainers: [],
   confirmers: [],
   fourEyes: false,
@@ -121,6 +124,7 @@ export function rightsOf(file: string, rows: readonly RightsRow[], signedIn = tr
     mayChange: best.may_change !== false,
     mayConfirm: best.may_confirm !== false,
     signedIn,
+    readers: best.readers ?? [],
     maintainers: best.maintainers ?? [],
     confirmers: best.confirmers ?? [],
     fourEyes: best.four_eyes === true,

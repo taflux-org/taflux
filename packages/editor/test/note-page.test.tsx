@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../src/App.js";
 import type { Adapter } from "../src/lib/adapter.js";
@@ -134,7 +134,10 @@ async function searchOpensNote(view: string, q: string): Promise<void> {
   fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${view}`) }));
   fireEvent.change(searchBox(), { target: { value: q } });
   fireEvent.keyDown(searchBox(), { key: "Enter" });
-  await waitFor(() => expect(document.querySelectorAll(".rlist .rrow h4")).toHaveLength(1));
+  // Not while the search is on its way: the rows of the view before still
+  // stand there then, out of reach for a person (`inert`), which jsdom does
+  // not know.
+  await waitFor(() => expect(document.querySelectorAll(".rlist:not(.waiting) .rrow h4")).toHaveLength(1));
   fireEvent.click(document.querySelector(".rlist .rrow h4")!);
   await waitFor(() => expect(window.location.hash).toMatch(/^#\/note\//));
   // The note page comes with the note (note_context), a moment after the
@@ -152,14 +155,18 @@ describe("the note page is the note alone (§4.6)", () => {
     expect(document.querySelector(".workbody.page .detail")).not.toBeNull();
     expect(document.querySelector(".rlist")).toBeNull();
     expect(document.querySelector('.sbox input[role="combobox"]')).toBeNull();
-    expect(document.querySelector(".viewbtn")).toBeNull();
+    expect(document.querySelector(".viewlinks")).toBeNull();
+    // Nor the explorer's button: the path above the note leads there.
+    expect(document.querySelector(".explorer-btn")).toBeNull();
+    expect(document.querySelector(".notehead .npath")).not.toBeNull();
   });
 });
 
 describe("§4.1: the link back", () => {
-  it("from a search: names the search and its count", async () => {
+  it("from a search: says «Results»; the search and its count are its tooltip", async () => {
     await searchOpensNote("All notes", "kilo");
-    expect(backLink().textContent).toBe("← Results for “kilo” (1 match)");
+    expect(backLink().textContent).toBe("← Results");
+    expect(backLink().title).toBe("Results for “kilo” (1 match)");
   });
 
   it("from a list without search text: names the view", async () => {
@@ -230,19 +237,21 @@ describe("a note without a title of its own", () => {
     render(<App adapter={withFindSections(untitledAdapter)} initialLocale="en-US" />);
     const h1 = await screen.findByText("untitled", { selector: "h1" });
     expect(h1.className).toMatch(/untitled/);
-    expect(h1.parentElement!.textContent).toContain("File settings…");
+    expect(within(h1.parentElement!).getByRole("button", { name: "File settings…" })).toBeTruthy();
   });
 
-  it("the list's group head says «untitled» and names the file", async () => {
+  it("the list's group head names the file instead, once, with its folder beside it (ADR 0101)", async () => {
     window.history.replaceState(null, "", "/#/");
     render(<App adapter={withFindSections(untitledAdapter)} initialLocale="en-US" />);
     await screen.findByTestId("inbox-line");
     fireEvent.click(screen.getByRole("button", { name: /^All notes/ }));
     fireEvent.change(searchBox(), { target: { value: "" } });
     fireEvent.keyDown(searchBox(), { key: "Enter" });
-    const head = await screen.findByText("untitled", { selector: ".grp b" });
-    expect(head.parentElement!.textContent).toContain("finanzen/spesen.md");
-    expect(head.parentElement!.textContent).not.toContain("Spesenreglement");
+    const name = await screen.findByText("spesen.md", { selector: ".grp b" });
+    const head = name.closest(".grp")!;
+    expect(head.querySelector(".npath")!.textContent).toContain("finanzen");
+    expect(head.textContent).not.toContain("Spesenreglement");
+    expect(head.textContent).not.toContain("untitled");
   });
 });
 

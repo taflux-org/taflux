@@ -33,9 +33,15 @@ export const CATALOG_REPO_MAIN = "main";
  * counts for the current text, by a person or an internal run, for the
  * review cycle, Aufgabe D; 8: `links.approval`, an exception's
  * approval as `indexedApproval` stores it, ADR 0047; 9:
- * `scope` is the bundle's only, a section's own no longer counts, ADR 0049).
+ * `scope` is the bundle's only, a section's own no longer counts, ADR 0049;
+ * 10: the header under `x-taflux-state` and ids from 4 digits, ADR 0097 and
+ * ADR 0099).
+ *
+ * Also when only the reading of a note changes: the comparison with git sees
+ * the same files, so rows an older code wrote without the sections it could
+ * not read would stay (`mcp-server/test/index-format.test.ts`).
  */
-export const CATALOG_LAYOUT = 9;
+export const CATALOG_LAYOUT = 10;
 
 /** Marks the waiting condition among the WHERE clauses (findSections). */
 const WAITING_HEAD = "/* waiting */";
@@ -106,6 +112,30 @@ export const CATALOG_WORDS_SQL = "s.words";
 export function foldWord(word: string): string {
   return word.normalize("NFC").toLowerCase();
 }
+
+const UMLAUTS: Record<string, string> = { ä: "ae", ö: "oe", ü: "ue", ß: "ss" };
+
+/**
+ * A word made comparable with a file or folder name: names are written
+ * without umlauts and accents (ADR 0063), so «lüftung» must find
+ * `lueftungstechnik`. Copy of `foldName` in the editor (folder-tree.ts); a
+ * test holds both equal, and one holds `nameFoldSql` equal to this.
+ */
+export function foldName(text: string): string {
+  return [...text.normalize("NFC")]
+    .map((ch) => {
+      const lower = ch.toLowerCase();
+      return UMLAUTS[lower] ?? lower.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    })
+    .join("");
+}
+
+/** `foldName` in SQL, for the text a word is looked for in. */
+const nameFoldSql = (expr: string): string => {
+  const lower = `lower(normalize(${expr}, NFC) COLLATE "und-x-icu")`;
+  const plain = Object.entries(UMLAUTS).reduce((sql, [from, to]) => `replace(${sql}, '${from}', '${to}')`, lower);
+  return `regexp_replace(normalize(${plain}, NFD), '[\\u0300-\\u036f]', '', 'g')`;
+};
 
 /** The schema; idempotent. Grants for the reader at the end (ADR 0022). */
 export const CATALOG_SCHEMA_SQL = `
@@ -530,6 +560,29 @@ export interface CatalogOverview {
   kinds: string[];
   /** Notes with text written past taflux. */
   unaddressed: { path: string; title: string; unaddressed: number; bundle_id: string }[];
+}
+
+/** What `browseNotes` lists: the notes directly in a folder, or by name. */
+export interface CatalogBrowse {
+  readable: readonly string[];
+  /** The notes directly in this navigation folder (`folderOf`). */
+  folder?: string;
+  /** Notes whose path or title holds every word; folded (`foldName`). */
+  words?: readonly string[];
+  /**
+   * The inbox folder of each bundle, as a path with a trailing slash: what
+   * lies there is left out of `below` (ADR 0093).
+   */
+  inboxes: readonly { bundle_id: string; prefix: string }[];
+  limit: number;
+  offset: number;
+}
+
+export interface CatalogBrowseRow {
+  path: string;
+  title: string;
+  own_title: boolean;
+  sections: number;
 }
 
 export interface CatalogIncomingRow {
@@ -1739,6 +1792,74 @@ export class PostgresCatalog {
   }
 
   /**
+   * The explorer's notes, one page at a time (`browse_notes`): directly in a
+   * folder, or found by name. Only from readable bundles, filtered before
+   * anything is counted: a folder of another bundle answers like one that
+   * does not exist. With `folder` also how many notes and sections lie in it
+   * and below, an inbox left out as in every folder tree.
+   */
+  async browseNotes(
+    q: CatalogBrowse,
+  ): Promise<{ rows: CatalogBrowseRow[]; total: number; below?: { notes: number; sections: number } }> {
+    if (q.readable.length === 0) {
+      return { rows: [], total: 0, ...(q.folder !== undefined ? { below: { notes: 0, sections: 0 } } : {}) };
+    }
+    const params: unknown[] = [q.readable];
+    const p = (v: unknown): string => {
+      params.push(v);
+      return `$${params.length}`;
+    };
+    const where: string[] = [];
+    if (q.folder !== undefined) where.push(`${FOLDER_SQL} = ${p(q.folder)}`);
+    const path = nameFoldSql("regexp_replace(n.path, '^bundles/', '')");
+    const title = nameFoldSql("n.title");
+    const starts: string[] = [];
+    for (const w of q.words ?? []) {
+      const word = p(escapeLike(w));
+      where.push(`(${path} LIKE '%' || ${word} || '%' OR ${title} LIKE '%' || ${word} || '%')`);
+      starts.push(
+        `regexp_replace(${path}, '^.*/', '') LIKE ${word} || '%'`,
+        `(n.own_title AND ${title} LIKE ${word} || '%')`,
+      );
+    }
+    const rows = await this.pool.query<CatalogBrowseRow & { total: string }>(
+      `SELECT n.path, n.title, n.own_title, count(*) OVER () AS total,
+              (SELECT count(*)::int FROM catalog.sections s WHERE s.note_id = n.note_id) AS sections
+         FROM catalog.notes n
+        WHERE n.bundle_id = ANY($1)${where.map((c) => ` AND ${c}`).join("")}
+        ORDER BY ${starts.length > 0 ? `(${starts.join(" OR ")}) DESC, ` : ""}n.path COLLATE "und-x-icu", n.path
+        LIMIT ${p(q.limit)} OFFSET ${p(q.offset)}`,
+      params,
+    );
+    // A page past the end holds no row to read the total from.
+    let total = Number(rows.rows[0]?.total ?? 0);
+    if (rows.rows.length === 0 && q.offset > 0) total = (await this.browseNotes({ ...q, offset: 0, limit: 1 })).total;
+    const found = {
+      rows: rows.rows.map((r) => ({ path: r.path, title: r.title, own_title: r.own_title, sections: r.sections })),
+      total,
+    };
+    if (q.folder === undefined) return found;
+    const below = await this.pool.query<{ notes: number; sections: number }>(
+      `SELECT count(*)::int AS notes,
+              coalesce(sum((SELECT count(*) FROM catalog.sections s WHERE s.note_id = n.note_id)), 0)::int AS sections
+         FROM catalog.notes n
+        WHERE n.bundle_id = ANY($1)
+          AND (${FOLDER_SQL} = $2 OR ${FOLDER_SQL} LIKE $3)
+          AND NOT EXISTS (
+            SELECT 1 FROM unnest($4::text[], $5::text[]) AS i (bundle_id, prefix)
+             WHERE i.bundle_id = n.bundle_id AND starts_with(n.path, i.prefix))`,
+      [
+        q.readable,
+        q.folder,
+        q.folder === "" ? "%" : `${escapeLike(q.folder)}/%`,
+        q.inboxes.map((i) => i.bundle_id),
+        q.inboxes.map((i) => i.prefix),
+      ],
+    );
+    return { ...found, below: below.rows[0] ?? { notes: 0, sections: 0 } };
+  }
+
+  /**
    * The sections a person confirmed last, newest first (the start page's
    * «recently confirmed», three of them). By the text of the instant, as
    * the editor ordered them; equal instants in list order.
@@ -1952,6 +2073,33 @@ export class PostgresCatalog {
           AND (l.dst_bundle_id IS NULL OR t.bundle_id = l.dst_bundle_id)
         ORDER BY f.bundle_id, t.bundle_id, fn.path COLLATE "und-x-icu", f.position`,
       [rels, readable],
+    );
+    return res.rows;
+  }
+
+  /**
+   * The title of the section each of these stands below in its note: the
+   * nearest one before it with a higher heading. A section at the top of
+   * its note has none and gives no row (ADR 0106).
+   */
+  async parentTitles(
+    sections: readonly { path: string; section_id: string }[],
+    readable: readonly string[],
+  ): Promise<{ path: string; section_id: string; title: string }[]> {
+    if (sections.length === 0 || readable.length === 0) return [];
+    const res = await this.pool.query<{ path: string; section_id: string; title: string }>(
+      `SELECT n.path, s.section_id, p.title
+         FROM unnest($1::text[], $2::text[]) AS w(path, section_id)
+         JOIN catalog.notes n ON n.path = w.path
+         JOIN catalog.sections s ON s.note_id = n.note_id AND s.section_id = w.section_id
+         JOIN LATERAL (
+           SELECT a.title FROM catalog.sections a
+            WHERE a.note_id = s.note_id AND a.position < s.position AND a.depth < s.depth
+            ORDER BY a.position DESC
+            LIMIT 1
+         ) p ON true
+        WHERE s.bundle_id = ANY($3)`,
+      [sections.map((x) => x.path), sections.map((x) => x.section_id), readable],
     );
     return res.rows;
   }

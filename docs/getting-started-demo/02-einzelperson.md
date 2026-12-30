@@ -259,7 +259,7 @@ Dazu:
   (`agenten: []`).
 - Bei jedem Bundle, das die Agenten lesen sollen, steht `agenten` unter
   den Lesergruppen; wo sie schreiben sollen, auch unter den Gruppen, die
-  ändern dürfen (im Editor: «Einstellungen» → «Rollen je Bundle»).
+  ändern dürfen (im Editor: «Einstellungen» → «Bundles und Rollen»).
 
 Danach die Agenten neu starten: `tc up -d taflux-local taflux-cloud`. Ein
 Bundle mit den Lesergruppen `inhaber` sehen sie dann nicht mehr; eines

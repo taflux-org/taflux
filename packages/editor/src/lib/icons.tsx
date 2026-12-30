@@ -25,8 +25,22 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M4.5 7.5 12 11.5l7.5-4M12 11.5v9M8.2 5.5l7.5 4" />
     </>
   ),
+  // A folder whose name is still being typed.
+  folderPart: (
+    <>
+      <path d="M3 7h6l2 2h10v10H3z" />
+      <path d="M8 14h.01M12 14h.01M16 14h.01" strokeWidth={2.4} />
+    </>
+  ),
   // A folder outside every bundle: dashed, it holds bundles but no reader circle of its own.
   folderNav: <path d="M3 7h6l2 2h10v10H3z" strokeDasharray="2.2 2.4" />,
+  // A note goes into another folder.
+  folderMove: (
+    <>
+      <path d="M3 11V7h6l2 2h10v10H3v-3" />
+      <path d="M3 13.5h9M9.5 11l2.5 2.5L9.5 16" />
+    </>
+  ),
   // A note as a leaf of the tree.
   note: (
     <>
@@ -41,6 +55,15 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M6 9.5V6.5h5l2 2h8v8h-3" />
     </>
   ),
+  // A favourite.
+  heart: (
+    <path d="M12 19.5S4 14.8 4 9.3A4.3 4.3 0 0 1 8.3 5c1.6 0 3 .9 3.7 2.2C12.7 5.9 14.1 5 15.7 5A4.3 4.3 0 0 1 20 9.3c0 5.5-8 10.2-8 10.2z" />
+  ),
+  // The explorer stands beside the list.
+  pin: <path d="M9 4h6M10 4v5.5L7 13v1.5h10V13l-3-3.5V4M12 14.5V20" />,
+  // The explorer's two views.
+  tree: <path d="M5 4v14h5M5 9h5M13 9h6M13 18h6M8 4h8" />,
+  list: <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />,
   chev: <path d="M9 6l6 6-6 6" />,
   chevDown: <path d="M6 9l6 6 6-6" />,
   chevUp: <path d="M6 15l6-6 6 6" />,
@@ -59,12 +82,6 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
       <circle cx="16" cy="7" r="2" />
       <circle cx="10" cy="17" r="2" />
-    </>
-  ),
-  term: (
-    <>
-      <path d="M4 5h16v14H4z" />
-      <path d="M8 10l2.5 2L8 14M13 15h4" />
     </>
   ),
   help: (

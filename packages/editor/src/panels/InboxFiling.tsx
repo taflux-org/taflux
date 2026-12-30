@@ -7,7 +7,7 @@ import { newFolderNameProblem } from "../lib/names.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
 import { FolderPicker } from "../lib/ui/FolderPicker.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
-import type { BundleNode, InboxEntry } from "./BundleTree.js";
+import type { BundleNode, InboxEntry } from "./BundleTable.js";
 
 /**
  * «Einordnen» from the start page: the inbox, one note at a time, in a

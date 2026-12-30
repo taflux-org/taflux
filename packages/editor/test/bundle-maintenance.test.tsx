@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it } from "vitest";
 import { makeI18n } from "../src/lib/i18n.js";
 import { checkLine } from "../src/panels/BundleMaintenance.js";
-import { BundleTree } from "../src/panels/BundleTree.js";
+import { BundleTable } from "../src/panels/BundleTable.js";
 import { fakeAdapter } from "./helpers.js";
 
 /**
@@ -43,23 +43,18 @@ function tree(admin: boolean) {
       return { structuredContent: { path: "projekte/alpha", forgotten: 3, computed: 3 } };
     return { structuredContent: {} };
   });
-  render(
-    <BundleTree
-      adapter={made.adapter}
-      onOpen={() => {}}
-      onMutated={() => {}}
-      onToast={(m) => toasts.push(m)}
-      reloadKey={0}
-    />,
-  );
+  render(<BundleTable adapter={made.adapter} onMutated={() => {}} onToast={(m) => toasts.push(m)} reloadKey={0} />);
   return { ...made, toasts };
 }
 
-describe("checking one bundle in the tree", () => {
+describe("checking one bundle in the table", () => {
   it("shows an admin the last check and runs check, read again and vectors for that bundle", async () => {
     const { calls, toasts } = tree(true);
-    fireEvent.click(await screen.findByRole("button", { name: "Open “projekte”" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Actions for “alpha”" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Actions for “projekte/alpha”" }));
+    // The row says when, and what was found.
+    expect(document.querySelector('tr[data-bundle="projekte/alpha"]')!.textContent).toContain(
+      "2 notes differed from git",
+    );
     fireEvent.click(await screen.findByRole("menuitem", { name: "Check…" }));
     expect(screen.getByTestId("bundle-check").textContent).toMatch(
       /^Last checked .+: 2 notes differed from git · 1 of them read again in the directory$/,
@@ -80,13 +75,12 @@ describe("checking one bundle in the tree", () => {
   });
 
   it("shows no «Check…» to someone who is no admin", async () => {
-    const { calls } = tree(false);
-    fireEvent.click(await screen.findByRole("button", { name: "Open “projekte”" }));
-    await waitFor(() => expect(calls.filter((c) => c.name === "list_bundles").length).toBeGreaterThan(1));
+    tree(false);
     // No role here and no admin: the row has no menu at all.
-    expect(await screen.findByText("alpha")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Actions for “alpha”" })).toBeNull();
+    expect(await screen.findByText("projekte/alpha")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Actions for “projekte/alpha”" })).toBeNull();
     expect(screen.queryByText("Check…")).toBeNull();
+    expect(screen.queryByRole("columnheader", { name: "Checked" })).toBeNull();
   });
 
   it("says «never» and «all matches» in their own words", () => {

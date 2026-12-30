@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../src/App.js";
 import type { Adapter } from "../src/lib/adapter.js";
+import { loadListDetail } from "../src/lib/preferences.js";
 import { Prose } from "../src/panels/Prose.js";
 import { searchBox, setupUser } from "./helpers.js";
 import { withFindSections } from "./support/reference-lists.js";
@@ -221,8 +222,8 @@ describe("the start page", () => {
   });
 });
 
-describe("the list is grouped by document and indented by visible ancestors", () => {
-  it("names each document once and indents only under a visible parent", async () => {
+describe("the list is grouped by document, and indented where it holds whole notes", () => {
+  it("names each document once and indents a subsection below its parent", async () => {
     await startSearch("en-US", "All notes");
     await waitFor(() => expect(document.querySelectorAll(".rrow").length).toBe(4));
     expect(Array.from(document.querySelectorAll(".grp b")).map((b) => b.textContent)).toEqual([
@@ -241,6 +242,21 @@ describe("the list is grouped by document and indented by visible ancestors", ()
     await waitFor(() => expect(document.querySelectorAll(".rrow").length).toBe(1));
     expect(document.querySelector(".rrow")!.className).not.toContain("lv");
   });
+
+  it("a folder keeps the indent, any other filter takes it away from every row", async () => {
+    // Seen on 2026-12-24: with its own parent left out by a word, a
+    // subsection stood indented below another section and seemed to be its.
+    await startSearch("en-US", "All notes");
+    const search = async (value: string, rows: number): Promise<number> => {
+      fireEvent.change(searchBox(), { target: { value } });
+      fireEvent.keyDown(searchBox(), { key: "Enter" });
+      await waitFor(() => expect(document.querySelectorAll(".rrow").length).toBe(rows));
+      return document.querySelectorAll(".rrow.lv1, .rsec.lv1").length;
+    };
+    expect(await search("folder:acme/finanzen", 3)).toBe(4);
+    expect(await search("classification:confidential", 1)).toBe(0);
+    expect(await search("classification:internal", 3)).toBe(0);
+  });
 });
 
 describe("a view carries its own condition", () => {
@@ -249,7 +265,7 @@ describe("a view carries its own condition", () => {
     await waitFor(() => expect(document.querySelectorAll(".rrow").length).toBe(2));
     // The condition is not a token in the text.
     expect(searchBox().value).toBe("");
-    fireEvent.focus(searchBox());
+    fireEvent.click(screen.getByRole("button", { name: "Filters: folders and axes" }));
     const reviewed = (await screen.findByLabelText("reviewed")) as HTMLSelectElement;
     expect(reviewed.disabled).toBe(true);
     expect(reviewed.value).toBe("confirmed");
@@ -258,13 +274,44 @@ describe("a view carries its own condition", () => {
 
   it("a picker writes the filter into the text, in the interface language", async () => {
     await startSearch("de-CH", "Alle Notizen");
-    fireEvent.focus(searchBox());
+    fireEvent.click(screen.getByRole("button", { name: "Filter: Ordner und Achsen" }));
     fireEvent.change(await screen.findByLabelText("klassifizierung"), {
       target: { value: "confidential" },
     });
     expect(searchBox().value).toBe("klassifizierung:vertraulich ");
     fireEvent.keyDown(searchBox(), { key: "Enter" });
     await waitFor(() => expect(document.querySelectorAll(".rrow").length).toBe(1));
+  });
+});
+
+describe("how much the list shows: S, M, L (ADR 0105)", () => {
+  const list = () => document.querySelector(".rlist")!;
+  const choose = (name: RegExp) => fireEvent.click(screen.getByRole("radio", { name }));
+
+  it("starts with M, shows the beginning of the text only in L, and remembers the choice", async () => {
+    await startSearch("en-US", "All notes");
+    fireEvent.change(searchBox(), { target: { value: "spesen" } });
+    fireEvent.keyDown(searchBox(), { key: "Enter" });
+    await waitFor(() => expect(document.querySelectorAll(".rrow").length).toBeGreaterThan(0));
+    expect((screen.getByRole("radio", { name: /^Normal/ }) as HTMLInputElement).checked).toBe(true);
+    expect(list().classList.contains("dense")).toBe(true);
+    expect(document.querySelector(".rrow .s")).toBeNull();
+    choose(/^Detailed/);
+    await waitFor(() => expect(document.querySelector(".rrow .s")).not.toBeNull());
+    expect(list().classList.contains("dense")).toBe(false);
+    expect(loadListDetail()).toBe("l");
+    choose(/^Focused/);
+    await waitFor(() => expect(list().classList.contains("bare")).toBe(true));
+    // Out of sight for the eye only: the path stays for keyboard and screen reader.
+    expect(document.querySelector(".grp .npath")).not.toBeNull();
+    expect(document.querySelector(".rrow .s")).toBeNull();
+  });
+
+  it("a value it does not know reads as M; the quarantine offers no choice", async () => {
+    window.localStorage.setItem("taflux.listDetail", "xl");
+    expect(loadListDetail()).toBe("m");
+    await startSearch("en-US", "Quarantine");
+    expect(screen.queryByRole("radio")).toBeNull();
   });
 });
 
@@ -290,28 +337,23 @@ describe("settings offer only what exists", () => {
     expect(dialog.textContent).not.toMatch(/Semantische Suche/);
   });
 
-  it("«Rollen je Bundle» shows the roles and writes nothing by looking (bundle-roles.test.tsx has the rest)", async () => {
+  it("«Bundles und Rollen» shows the roles and writes nothing by looking (bundle-roles.test.tsx has the rest)", async () => {
     // ADR 0014.
     const { adapter, calls } = appAdapter();
     render(<App adapter={withFindSections(adapter)} initialLocale="de-CH" />);
     fireEvent.click(await screen.findByRole("button", { name: "Einstellungen" }));
-    // The first page of the settings reads its counts (`directory_overview`,
-    // ADR 0093), which the reference adapter answers by reading notes,
-    // vocabulary and review list. Counting starts once those reads are
-    // done, so it holds what «Rollen je Bundle» does and nothing before.
+    // It is the first page of the settings.
+    await screen.findByText(/admins in schema\/repo\.md/);
+    // Its counts come from `directory_overview` (ADR 0093), which the
+    // reference adapter answers by reading several lists: wait for them.
     for (let seen = -1; seen !== calls.length; ) {
       seen = calls.length;
       await new Promise((r) => setTimeout(r, 50));
     }
-    const before = calls.length;
-    fireEvent.click(screen.getByRole("button", { name: "Rollen je Bundle" }));
-    await screen.findByText("readers – dürfen lesen");
-    // Read only: nothing written by looking. An admin also sees the areas
-    // without a sign-in (ADR 0078), which is a read as well.
-    await new Promise((r) => setTimeout(r, 20));
-    expect(
-      calls.slice(before).filter((c) => !["list_bundles", "list_inbox", "list_unused_areas"].includes(c.name)),
-    ).toEqual([]);
+    // Read only: nothing written by looking.
+    expect([...new Set(calls.map((c) => c.name))].filter((n) => !/^(list|get|read|find)_|^directory_/.test(n))).toEqual(
+      [],
+    );
   });
 });
 
@@ -337,28 +379,23 @@ const nextFrames = (): Promise<void> =>
  * are operable with the keyboard and behave the same way everywhere.
  */
 describe("menus and dialogs behave like menus and dialogs", () => {
-  it("the view menu works with the keyboard and marks the current view", async () => {
+  it("the views stand as links: the current one is marked and leads nowhere, another one switches", async () => {
     await startSearch("en-US");
-    const user = setupUser();
+    const views = within(screen.getByRole("navigation", { name: "Switch view" }));
+    const current = () => views.getAllByRole("button").filter((b) => b.getAttribute("aria-current") === "true");
     // Search starts in «To review» when something waits there.
-    const trigger = screen.getByRole("button", { name: "To review" });
-    expect(trigger.getAttribute("aria-haspopup")).toBe("menu");
-    trigger.focus();
+    expect(current().map((b) => b.textContent)).toEqual([expect.stringMatching(/^To review/)]);
+    fireEvent.click(current()[0]!);
+    expect(current()[0]!.textContent).toMatch(/^To review/);
+    const user = setupUser();
+    views.getByRole("button", { name: "Current notes" }).focus();
     await user.keyboard("{Enter}");
-    const menu = await screen.findByRole("menu");
-    expect(screen.getByRole("menuitemradio", { name: /^To review/ }).getAttribute("aria-checked")).toBe("true");
-    // The keyboard opens on the first entry; one down is «Current notes».
-    await waitFor(() => expect(menu.querySelector("[data-highlighted]")?.textContent).toContain("All notes"));
-    await user.keyboard("{ArrowDown}");
-    expect(menu.querySelector("[data-highlighted]")?.textContent).toContain("Current notes");
-    await user.keyboard("{Enter}");
-    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
-    expect(screen.getByRole("button", { name: "Current notes" })).toBeTruthy();
+    await waitFor(() => expect(current().map((b) => b.textContent)).toEqual(["Current notes"]));
   });
 
-  it("the view menu does not close when the pointer merely leaves it", async () => {
+  it("the language menu does not close when the pointer merely leaves it", async () => {
     await startSearch("en-US");
-    fireEvent.click(screen.getByTitle("Switch view"));
+    fireEvent.click(screen.getByRole("button", { name: "Language" }));
     const menu = await screen.findByRole("menu");
     fireEvent.mouseLeave(menu);
     fireEvent.pointerLeave(menu);
@@ -366,10 +403,10 @@ describe("menus and dialogs behave like menus and dialogs", () => {
     expect(screen.getByRole("menu")).toBeTruthy();
   });
 
-  it("Escape closes the view menu and gives focus back to its button", async () => {
+  it("Escape closes the language menu and gives focus back to its button", async () => {
     await startSearch("en-US");
     const user = setupUser();
-    const trigger = screen.getByTitle("Switch view");
+    const trigger = screen.getByRole("button", { name: "Language" });
     await user.click(trigger);
     const menu = await screen.findByRole("menu");
     // Ark listens for Escape from the frame after opening on.

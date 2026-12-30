@@ -1,29 +1,42 @@
 import { type JSX, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { Adapter } from "./lib/adapter.js";
 import { useAreaDisplay } from "./lib/area-display.js";
-import { useMayChangeAnywhere, useMyArea } from "./lib/bundle-rights.js";
-import type { Row } from "./lib/corpus.js";
+import { useMayChangeAnywhere, useMyArea, useRightsLookup } from "./lib/bundle-rights.js";
+import { noteName, type Row } from "./lib/corpus.js";
 import { I18nProvider, type Locale, makeI18n, useI18n } from "./lib/i18n.js";
 import { LeaveGuardProvider, useLeaveGuardState } from "./lib/leave-guard.js";
 import { useOpenOperationalNotices } from "./lib/operational-notices.js";
 import {
   addRecentSearch,
+  loadExplorerPinned,
+  loadListDetail,
   loadLocale,
   loadRecentSearches,
   loadShowCanonical,
+  saveExplorerPinned,
+  saveListDetail,
   saveLocale,
   saveShowCanonical,
 } from "./lib/preferences.js";
-import { CONTEXTS, type Context, getFilter, parseQuery, rewriteQuery } from "./lib/query.js";
+import {
+  CONTEXTS,
+  type Context,
+  getFilter,
+  listsWholeNotes,
+  parseQuery,
+  rewriteQuery,
+  setFilter,
+} from "./lib/query.js";
 import { defaultCutoff } from "./lib/review.js";
 import type { Route } from "./lib/route.js";
 import { splitEntryKey } from "./lib/run.js";
 import type { SignedInPerson } from "./lib/sign-in.js";
-import { scrollToSection } from "./lib/ui/scroll-to-section.js";
+import { cancelScrollToSection, scrollToSection } from "./lib/ui/scroll-to-section.js";
 import { TooltipLayer } from "./lib/ui/Tooltips.js";
 import { useHeadHeight } from "./lib/ui/use-head-height.js";
-import { useListColumnUnderView } from "./lib/ui/use-list-column.js";
-import { useWide } from "./lib/ui/use-wide.js";
+import { useListColumn } from "./lib/ui/use-list-column.js";
+import { useDockWidth, useWide } from "./lib/ui/use-wide.js";
 import { useEditorData } from "./lib/use-editor-data.js";
 import { fetchNote, useOpenNote } from "./lib/use-open-note.js";
 import {
@@ -35,13 +48,14 @@ import {
   snapshotOf,
   useRouteSync,
 } from "./lib/use-route.js";
+import { Explorer } from "./panels/Explorer.js";
 import { HitBar } from "./panels/HitBar.js";
 import { QuarantineDetail } from "./panels/QuarantinePanel.js";
 import { quarantineKey, unaddressedKey } from "./panels/ResultList.js";
 import { SearchField } from "./panels/SearchField.js";
 import { SessionBar } from "./panels/SessionBar.js";
-import { AppBar, BarActions, BrandButton, ListSearch } from "./shell/AppBar.js";
-import { backLabel } from "./shell/back-link.js";
+import { AppBar, BarActions, BrandButton, ExplorerButton } from "./shell/AppBar.js";
+import { backLabel, backTitle } from "./shell/back-link.js";
 import { commandActions } from "./shell/command-actions.js";
 import { ForeignFileDetail, NoteDetail, PageBack, PendingDetail, UnknownSectionDetail } from "./shell/DetailPage.js";
 import type { Jump, Selection } from "./shell/nav.js";
@@ -56,9 +70,10 @@ import { useOverviewData } from "./shell/use-overview-data.js";
 import { useDocumentTitle, usePageFocus } from "./shell/use-page-focus.js";
 import { useResultLists } from "./shell/use-result-lists.js";
 import { useRun } from "./shell/use-run.js";
-import { useSearchShortcut, useToc } from "./shell/use-shortcuts.js";
+import { useExplorer, useSearchShortcut, useToc } from "./shell/use-shortcuts.js";
 import { useToast } from "./shell/use-toast.js";
 import { useWindows } from "./shell/use-windows.js";
+import { ViewBar } from "./shell/ViewBar.js";
 import { type OpenFromWindow, ShellWindows } from "./shell/Windows.js";
 
 /**
@@ -127,7 +142,7 @@ function Shell(props: {
   setShowCanonical: (value: boolean) => void;
 }): JSX.Element {
   const { adapter } = props;
-  const { t, valueLabel } = useI18n();
+  const { t, keyLabel, valueLabel } = useI18n();
 
   // A receipt URL skips the start page and opens quarantine on its one
   // section. Read once at mount, like the address of the page: a hash and
@@ -141,13 +156,13 @@ function Shell(props: {
       ? pageStateOf({ page: "list", ctx: "quarantine" }, nav.state, "quarantine")
       : // A malformed hash opens the start page, not a guess at what it meant.
         pageStateOf(nav.route ?? { page: "start" }, nav.state, "review");
-    return { receipt, page };
+    return { receipt, page, typed: nav.state?.typed };
   });
   const [token, setToken] = useState(initial.receipt);
   const [started, setStarted] = useState(initial.page.started);
   const [ctx, setCtx] = useState<Context>(initial.page.ctx);
   /** What the search field holds, as typed. */
-  const [q, setTyped] = useState(initial.page.q);
+  const [q, setTyped] = useState(initial.typed ?? initial.page.q);
   /**
    * The text the result list answers: set by Enter («Search now»), and by
    * every change of the text that is not typing (Back, a removed filter, a
@@ -159,7 +174,6 @@ function Shell(props: {
     setTyped(text);
     setListQ(text);
   }, []);
-  const [mode, setMode] = useState<"simple" | "advanced">(initial.page.mode);
   const [sel, setSel] = useState<Selection>(initial.page.sel);
   /** For `jump`, which is stable and must not ask about where it already is. */
   const selRef = useRef(sel);
@@ -191,6 +205,8 @@ function Shell(props: {
    */
   const myArea = useMyArea(props.adapter);
   const areaShow = useAreaDisplay(props.adapter);
+  /** Bundle and roles of a file, for the head of each note in the list. */
+  const rightsLookup = useRightsLookup(props.adapter);
   const openOperationalNotices = useOpenOperationalNotices(props.adapter);
   const [recallOff, setRecallOff] = useState(false);
   const { toast, showToast, showError } = useToast();
@@ -244,29 +260,64 @@ function Shell(props: {
   ctxRef.current = ctx;
   // Back, Forward or a typed address: take over what the entry holds. The
   // leave question has already been asked, by the hook, before this runs.
+  /** The bundle or folder last found in the explorer, as long as it is open (ADR 0109). */
+  const [foundFolder, setFoundFolder] = useState<string | undefined>(undefined);
+  const showEntryFolder = useRef<(at: string | undefined) => void>(() => {});
   const applyEntry = useCallback(
     (route: Route, data: NavData | null) => {
       const next = pageStateOf(route, data, ctxRef.current);
       setStarted(next.started);
       setCtx(next.ctx);
       setQ(next.q);
-      setMode(next.mode);
       setSel(next.sel);
       setSelQ(next.selQ);
       setHits(next.hits);
       setSession(next.session);
+      showEntryFolder.current(data?.found);
       if (next.sel) scrollToSection(next.sel.id);
+      else cancelScrollToSection();
     },
     [setQ],
   );
-  const snapshot = snapshotOf({ started, ctx, q, mode, sel, selQ, hits, session }, noteFile);
+  // On the start page the text as typed. After that the text the list
+  // answers: typing the next search must not change the search of this entry.
+  const snapshot = snapshotOf({ started, ctx, q: started ? listQ : q, sel, selQ, hits, session }, noteFile);
+  if (started && q !== listQ) snapshot.data.typed = q;
   /** Which page is shown; the layout follows it. */
   const page = snapshot.route.page;
+  const [listDetail, setListDetail] = useState(loadListDetail);
+  // Beside the list of S and M, where the rows leave room (ADR 0107). In L
+  // the text needs the width, and a note has its own page.
+  const [explorerPinned, setExplorerPinned] = useState(loadExplorerPinned);
+  const mayDock = useDockWidth() && started && page === "list" && listDetail !== "l";
+  const docked = mayDock && explorerPinned;
+  const explorer = useExplorer(docked);
+  if (foundFolder !== undefined && explorer.open) snapshot.data.found = foundFolder;
+  // Closed, it has no place any more.
+  useEffect(() => {
+    if (!explorer.open) setFoundFolder(undefined);
+  }, [explorer.open]);
+  showEntryFolder.current = (at) => {
+    if (at !== undefined) explorer.show(at);
+    // Opened after this entry by finding a folder: before that it was closed.
+    else if (foundFolder !== undefined && !docked) explorer.close();
+    setFoundFolder(at);
+  };
+  const pinExplorer = (pinned: boolean): void => {
+    setExplorerPinned(pinned);
+    saveExplorerPinned(pinned);
+  };
   const { intend, entryKey, from } = useRouteSync({
     snapshot,
     apply: applyEntry,
     leave,
   });
+  // Opened at the address of a section (a link, a reload): there too. A run
+  // brings its entry into view itself (see `jump`).
+  useEffect(() => {
+    const { sel: at, session: run } = initial.page;
+    if (at && run?.kind !== "review") scrollToSection(at.id);
+  }, [initial]);
   const pageHeading = usePageFocus(page, page === "note" ? `note:${noteFile ?? ""}` : page, ctx);
   useDocumentTitle(page, ctx);
 
@@ -347,7 +398,8 @@ function Shell(props: {
           ) {
             setSession(null);
           }
-          if (!runStep) scrollToSection(id);
+          if (runStep) cancelScrollToSection();
+          else scrollToSection(id);
         });
     },
     [guard, intend],
@@ -385,7 +437,14 @@ function Shell(props: {
    * the list takes that text over: Back from the note leads to its list.
    */
   const pick = (key: string): void => {
-    setListQ(q);
+    // On the results page the text is another search, and so a step of its
+    // own before the note: written at once, or both would become one.
+    if (page === "list" && q.trim() !== listQ.trim()) {
+      flushSync(() => {
+        intend("refine");
+        setListQ(q);
+      });
+    } else setListQ(q);
     if (ctx === "quarantine") {
       intend("open-entry");
       setStarted(true);
@@ -423,13 +482,22 @@ function Shell(props: {
       setStarted(true);
     });
 
+  /** Another search on the results page: a step Back returns from (ADR 0109). */
+  const searchAgain = (text: string): void => {
+    if (text.trim() !== listQ.trim()) intend("refine");
+    setQ(text);
+  };
+
   // Enter always searches, even with one hit; a hit opens by choosing it in
   // the search panel (↓ then Enter) or in the list
   // (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-341cf45).
   const start = (): void => {
-    intend("open-results");
-    setStarted(true);
-    setListQ(q);
+    if (page === "list") searchAgain(q);
+    else {
+      intend("open-results");
+      setStarted(true);
+      setListQ(q);
+    }
     const search = q.trim();
     if (search && search !== "?" && !search.startsWith("/")) {
       setRecent(addRecentSearch(recent, search));
@@ -481,6 +549,13 @@ function Shell(props: {
   /** The count of the list: all matches on the server, not the rows loaded. */
   const listCount = ctx === "quarantine" ? qrows.length : found.total;
   const listWaiting = listWaitingOf(ctx, found.searching, q, listQ);
+  /**
+   * The place said above the list. Two folders apply together and stay two
+   * removable filters; the quarantine and «My area» have no place to choose.
+   */
+  const listFolders = listParsed.filters.folder ?? [];
+  const listFolder =
+    ctx === "quarantine" || ctx === "mine" || listFolders.length > 1 ? undefined : (listFolders[0] ?? "");
   const listEmpty =
     ctx === "quarantine"
       ? qrows.length === 0 && foreignRows.length === 0
@@ -509,7 +584,8 @@ function Shell(props: {
    * start page instead of leaving the app.
    */
   const back = backLinkOf(from);
-  const backText = backLabel(back, { q: listQ, ctx, count: listCount }, (f) => seenTitles.current.get(f), t);
+  const backText = backLabel(back, t);
+  const backWhere = backTitle(back, { q: listQ, ctx, count: listCount }, (f) => seenTitles.current.get(f), t);
   const goHome = (): void =>
     guard(() => {
       intend("home");
@@ -528,6 +604,8 @@ function Shell(props: {
   const [tocOpen, setTocOpen] = useToc(page, noteFile);
   /** The sticky group of a note page (variant E). */
   const noteHead = useRef<HTMLDivElement>(null);
+  /** Each new number opens the search panel at its folder tree. */
+  const [folderRequest, setFolderRequest] = useState(0);
   const searchRequest = useSearchShortcut(page, (requestSearch) =>
     guard(() => {
       intend("open-results");
@@ -552,6 +630,7 @@ function Shell(props: {
         startReviewRun: run.startReviewRun,
         startQuarantineRun: run.startQuarantineRun,
         openSettings: w.setSettings,
+        openExplorer: () => explorer.show(),
         t,
       })}
       openRequest={searchRequest}
@@ -563,12 +642,11 @@ function Shell(props: {
       q={q}
       setQ={setTyped}
       ctx={ctx}
-      mode={mode}
-      setMode={setMode}
       big={!started}
       onStart={start}
       preview={previewItems(ctx, typedQrows, typedRows, { t, valueLabel }, areaShow.place)}
       onPick={pick}
+      folderRequest={folderRequest}
       folders={counts.folders}
       kinds={counts.kinds}
       recent={recent}
@@ -580,7 +658,7 @@ function Shell(props: {
       .split(/\s+/)
       .filter((word) => word && word !== tokenToRemove)
       .join(" ");
-    setQ(`${remaining} `.trimStart());
+    searchAgain(`${remaining} `.trimStart());
   };
 
   /**
@@ -592,7 +670,7 @@ function Shell(props: {
    */
   const noteHeadInside = page === "note" && note !== null && !unknownSection;
   useHeadHeight(noteHead, noteHeadInside, noteFile);
-  useListColumnUnderView(started && page === "list");
+  useListColumn(started && page === "list");
 
   const openFromWindow: OpenFromWindow = (file, id, close) =>
     guard(() => {
@@ -610,7 +688,21 @@ function Shell(props: {
       });
     });
 
+  const showFolder = (path: string): void => explorer.show(path);
+  /** From the explorer: the search in a folder, listed at once. */
+  const searchIn = (folder: string): void =>
+    guard(() => {
+      intend(page === "list" && ctx === "all" ? "refine" : "open-results");
+      setCtx("all");
+      setSel(null);
+      setSelQ(null);
+      setQ(setFilter("", "folder", folder, { key: keyLabel, value: valueLabel }));
+      setStarted(true);
+    });
+  const openRoles = (): void => w.setSettings("bundles");
+
   const brandButton = <BrandButton onHome={goHome} />;
+  const explorerButton = <ExplorerButton onOpen={() => explorer.show()} />;
   const barActions = (
     <BarActions
       locale={props.locale}
@@ -640,11 +732,8 @@ function Shell(props: {
         compact={noteHeadInside}
         position={hitIndex + 1}
         total={hits.length}
-        query={listQ.trim()}
         onPrev={() => goHit(hitIndex - 1)}
         onNext={() => goHit(hitIndex + 1)}
-        // Closing changes the entry, it adds no step (replace).
-        onClose={() => setHits(null)}
       />
     ) : null;
 
@@ -692,7 +781,7 @@ function Shell(props: {
       suggestions={counts.suggestions}
       noteHead={noteHead}
       head={{
-        ...(back.kind !== "start" ? { back: { label: backText, onBack: goBack } } : {}),
+        ...(back.kind !== "start" ? { back: { label: backText, title: backWhere, onBack: goBack } } : {}),
         home: brandButton,
         run: sessionBar ?? hitBar ?? undefined,
         actions: barActions,
@@ -704,6 +793,8 @@ function Shell(props: {
       afterMutation={afterMutation}
       onToast={showToast}
       onConfirmed={(id) => run.onConfirmed(shownOpen.note.file, id)}
+      onShowFolder={showFolder}
+      onOpenRoles={openRoles}
       onFileInbox={() => {
         w.setFilingStart(shownOpen.note.file);
         w.setFiling(true);
@@ -731,17 +822,29 @@ function Shell(props: {
   );
 
   return (
-    <div className="app">
+    <div className={`app${docked ? " with-explorer" : ""}`}>
       <TooltipLayer />
       {!noteHeadInside && (
         <AppBar
+          // Not above a single note or entry, nor while it loads: its path
+          // leads into the explorer, and the key does (NoteBar).
+          explorer={started && page !== "list" ? null : explorerButton}
           brand={started ? brandButton : null}
-          search={
-            started && page === "list" ? (
-              <ListSearch ctx={ctx} views={views} myArea={myArea} onPickView={goCtx} searchField={searchField} />
-            ) : null
-          }
+          search={started && page === "list" ? <div className="qbar2">{searchField}</div> : null}
           actions={barActions}
+        />
+      )}
+      {started && page === "list" && (
+        <ViewBar
+          ctx={ctx}
+          views={views}
+          myArea={myArea}
+          onPickView={goCtx}
+          detail={listDetail}
+          onDetail={(d) => {
+            setListDetail(d);
+            saveListDetail(d);
+          }}
         />
       )}
 
@@ -752,6 +855,7 @@ function Shell(props: {
           myArea={myArea}
           searchField={searchField}
           counts={counts}
+          place={areaShow.place}
           quarantineCount={quarantine.length}
           mayChangeAnywhere={mayChangeAnywhere}
           onPickView={goCtx}
@@ -761,6 +865,7 @@ function Shell(props: {
             setStarted(true);
           }}
           onOpenRecent={(x) => openFromWindow(x.file, x.id)}
+          onShowFolder={explorer.show}
           open={{
             edgeProposals: () => w.setDeciding(true),
             exceptionRequests: () => w.setApproving(true),
@@ -773,6 +878,7 @@ function Shell(props: {
       ) : page === "list" ? (
         <ResultsPage
           ctx={ctx}
+          detail={listDetail}
           listQ={listQ}
           lists={lists}
           listWaiting={listWaiting}
@@ -783,8 +889,20 @@ function Shell(props: {
           endNote={run.endNote}
           dismissEndNote={run.dismissEndNote}
           place={areaShow.place}
+          groups={areaShow.groups}
+          rightsOf={rightsLookup}
+          onShowFolder={showFolder}
+          onOpenRoles={openRoles}
           hasTerms={listParsed.terms.length > 0}
-          tokens={listQ.split(/\s+/).filter((word) => word.indexOf(":") > 0)}
+          wholeNotes={listsWholeNotes(listParsed, ctx)}
+          tokens={listQ
+            .split(/\s+/)
+            .filter((word) => word.indexOf(":") > 0 && !(listFolder && getFilter(word, "folder") === listFolder))}
+          folder={listFolder}
+          folders={counts.folders}
+          // From the text the list answers, not from what stands half typed.
+          onFolder={(path) => searchAgain(setFilter(listQ, "folder", path, { key: keyLabel, value: valueLabel }))}
+          onChooseFolder={() => setFolderRequest((n) => n + 1)}
           onRemoveToken={removeToken}
           withheldImports={counts.withheldImports}
           receipt={Boolean(token)}
@@ -801,7 +919,7 @@ function Shell(props: {
             setToken(undefined);
             setSelQ(null);
           }}
-          onClear={() => setQ("")}
+          onClear={() => searchAgain("")}
           onGoAll={() => goCtx("all")}
         />
       ) : (
@@ -811,6 +929,7 @@ function Shell(props: {
         <div className="workbody page">
           {!noteHeadInside && (
             <PageBack
+              title={backWhere}
               label={backText}
               onBack={goBack}
               {...(token && page === "quarantine"
@@ -848,6 +967,61 @@ function Shell(props: {
         </div>
       )}
 
+      {explorer.open && (
+        <Explorer
+          adapter={adapter}
+          person={props.person?.id}
+          at={explorer.at}
+          request={explorer.request}
+          docked={docked}
+          {...(mayDock
+            ? {
+                onPin: (pinned: boolean, at?: string) => {
+                  pinExplorer(pinned);
+                  explorer.show(at);
+                },
+              }
+            : {})}
+          openNote={
+            page === "note" && note !== null && noteFile
+              ? {
+                  file: noteFile,
+                  name: noteName({
+                    file: noteFile,
+                    noteTitle: note.title,
+                    noteUntitled: !note.frontmatter.title,
+                  }),
+                  ...(sel ? { section: sel.id } : {}),
+                  sections: note.sections.map((x) => ({ id: x.id, title: x.title, depth: x.depth })),
+                }
+              : undefined
+          }
+          counts={counts.overview?.folders}
+          onClose={() => {
+            // Closed beside the list it would be back at once.
+            if (docked) pinExplorer(false);
+            explorer.close();
+          }}
+          onOpen={(file, id) => {
+            // A section of the note shown: a way within the page.
+            if (id && page === "note" && file === noteFile) jump(file, id, "open-hit", hits, session);
+            else openFromWindow(file, id);
+          }}
+          onSearchIn={searchIn}
+          onFound={(path) => {
+            if (path !== foundFolder) intend("find-folder");
+            setFoundFolder(path);
+          }}
+          onNewNote={(folder) => {
+            w.setNewNoteAt(folder);
+            w.setNewNote(true);
+          }}
+          onOpenInbox={() => w.setFiling(true)}
+          onOpenRoles={openRoles}
+          onMutated={reloadAll}
+          onToast={showToast}
+        />
+      )}
       <ShellWindows
         adapter={adapter}
         w={w}

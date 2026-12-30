@@ -34,12 +34,12 @@ const BUNDLES = [
   },
 ].map((b, i) => ({ ...b, bundle_id: `bnd_00000${i}` }));
 
-function box(opts: { refuse?: boolean } = {}) {
+function box(opts: { refuse?: boolean; at?: string; folders?: string[] } = {}) {
   const toasts: string[] = [];
   const created: [string, string][] = [];
   const made = fakeAdapter((name) => {
     if (name === "list_bundles") {
-      return { structuredContent: { bundles: BUNDLES } };
+      return { structuredContent: { bundles: BUNDLES, plain_folders: opts.folders ?? [] } };
     }
     if (name === "create_section") {
       if (opts.refuse) {
@@ -64,6 +64,7 @@ function box(opts: { refuse?: boolean } = {}) {
     <NewNote
       adapter={made.adapter}
       open
+      at={opts.at}
       onClose={() => undefined}
       onCreated={(f, id) => created.push([f, id])}
       onToast={(m) => toasts.push(m)}
@@ -115,6 +116,49 @@ describe("a new note in the editor", () => {
     });
     expect(created[0]).toEqual(["bundles/a/inbox/reise.md", "sec-000001"]);
     expect(toasts[0]).toMatch(/bundles\/a\/inbox\/reise\.md/);
+  });
+
+  it("from a folder in the explorer: its bundle is chosen, the folder is the proposed place until one chooses another bundle", async () => {
+    const { calls, created } = box({ at: "bundles/a/reisen" });
+    const select = (await screen.findByLabelText("Destination bundle")) as HTMLSelectElement;
+    await waitFor(() => expect(select.value).toBe("bundles/a"));
+    const place = () => screen.queryByLabelText("Proposed folder") as HTMLSelectElement | null;
+    expect(place()!.value).toBe("bundles/a/reisen");
+    fill("Heading of the first section", "Anreise");
+    fill("Text", "Mit dem Zug.");
+    fireEvent.change(select, { target: { value: "" } });
+    expect(place()).toBeNull();
+    fireEvent.change(select, { target: { value: "bundles/a" } });
+    expect(place()!.value).toBe("bundles/a/reisen");
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
+    await waitFor(() => expect(created).toHaveLength(1));
+    expect(calls.find((c) => c.name === "create_section")!.args.target_bundle).toBe("bundles/a/reisen");
+  });
+
+  it("from the start page: any folder of the chosen bundle can be proposed, its inbox not; without one the bundle is the target", async () => {
+    const folders = ["bundles/a/essen", "bundles/a/inbox", "bundles/a/reisen", "bundles/ab"];
+    const { calls, created } = box({ folders });
+    const select = (await screen.findByLabelText("Destination bundle")) as HTMLSelectElement;
+    await waitFor(() => expect(select.options.length).toBe(2));
+    fireEvent.change(select, { target: { value: "bundles/a" } });
+    const place = (await screen.findByLabelText("Proposed folder")) as HTMLSelectElement;
+    expect([...place.options].map((o) => o.textContent)).toEqual([
+      "none – chosen when the note is filed",
+      "essen",
+      "reisen",
+    ]);
+    fill("Heading of the first section", "Anreise");
+    fill("Text", "Mit dem Zug.");
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
+    await waitFor(() => expect(created).toHaveLength(1));
+    const targets = () => calls.filter((c) => c.name === "create_section").map((c) => c.args.target_bundle);
+    expect(targets()).toEqual(["bundles/a"]);
+    fireEvent.change(select, { target: { value: "bundles/a" } });
+    fireEvent.change(await screen.findByLabelText("Proposed folder"), { target: { value: "bundles/a/essen" } });
+    fill("Heading of the first section", "Menü");
+    fill("Text", "Suppe.");
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
+    await waitFor(() => expect(targets()).toEqual(["bundles/a", "bundles/a/essen"]));
   });
 
   it("says the server's refusal in the window", async () => {

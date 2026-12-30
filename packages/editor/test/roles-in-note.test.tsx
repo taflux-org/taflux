@@ -153,7 +153,7 @@ describe("a reader without roles gets a reading page", () => {
     ).toBeNull();
     expect(screen.queryByText("+ Neuer Abschnitt")).toBeNull();
     expect(screen.queryByRole("button", { name: "Verschieben…" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Datei…" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Titel und Vorgaben der Datei…" })).toBeNull();
     expect(screen.queryByText("Ganzer Zusammenhang…")).toBeNull();
     const confirm = within(card(WAIT)).getByRole("button", {
       name: "Bestätigen",

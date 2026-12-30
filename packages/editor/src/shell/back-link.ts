@@ -3,14 +3,24 @@ import type { Context } from "../lib/query.js";
 import type { BackLink } from "../lib/use-route.js";
 
 /**
- * The label of the link back, named after where one came from. It does
+ * The link back in a word or two: the head of a note names the note, not
+ * the search one came from. The rest is its tooltip (`backTitle`).
+ */
+export function backLabel(back: BackLink, t: I18n["t"]): string {
+  if (back.kind === "start") return t("back.start");
+  if (back.kind === "note") return t("back.notePlain");
+  return back.q.trim() ? t("back.resultsShort") : t(`ctx.${back.ctx}` as "ctx.all");
+}
+
+/**
+ * Where the link back leads, named after where one came from. It does
  * what the browser's Back button does; without an origin (a deep link) it
  * goes to the start page, so it says «Start».
  *
  * `here` is the list shown now: its text, view and count. `titleOf` names a
  * note seen before in this tab; a note not seen has no title at hand.
  */
-export function backLabel(
+export function backTitle(
   back: BackLink,
   here: { q: string; ctx: Context; count: number },
   titleOf: (file: string) => string | undefined,

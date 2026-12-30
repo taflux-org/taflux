@@ -248,13 +248,14 @@ die Dateien aus `docs/getting-started-demo/beispiel-markdown/`:
 **5.2 Andrea sieht nur das Team.** Abmelden, als
 `andrea.keller@ingenieurbuero.test` anmelden.
 
-- «Einstellungen» → «Bundles»: nur `team`. Das Bundle `leitung` steht
-  nirgends, auch nicht als Name.
-- «Auslieferung» und «Rollen je Bundle»: grau; nur ein admin darf.
+- «Einstellungen» → «Bundles und Rollen»: nur `team`, ohne Menü «…»;
+  ändern darf nur ein admin. Das Bundle `leitung` steht nirgends, auch
+  nicht als Name.
+- «Auslieferung»: nur der Hinweis, dass ein admin sie sieht.
 - In `team`: «Neuer Abschnitt» und «Bearbeiten» sind da.
 - Suche nach «Offerte»: kein Treffer aus `leitung`.
 
-**5.3 Rollen ändern.** Petra: «Einstellungen» → «Rollen je Bundle», bei
+**5.3 Rollen ändern.** Petra: «Einstellungen» → «Bundles und Rollen», bei
 `team` unter «confirmers» nur `admin` eintragen, speichern. Andrea (Seite
 neu laden): Sie kann im Bundle `team` noch ändern, aber nicht mehr
 bestätigen; die Notiz sagt, wer bestätigt.

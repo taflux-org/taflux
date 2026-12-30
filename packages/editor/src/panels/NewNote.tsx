@@ -1,6 +1,7 @@
-import { type JSX, useCallback, useId, useState } from "react";
+import { type JSX, useCallback, useEffect, useId, useState } from "react";
 import { type Adapter, errorReason, errorText } from "../lib/adapter.js";
 import { CLASSIFICATION_ORDER } from "../lib/classification.js";
+import { isInboxFolder, ownerOf } from "../lib/folder-tree.js";
 import { useI18n } from "../lib/i18n.js";
 import { suggestFileName } from "../lib/names.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
@@ -13,7 +14,8 @@ import { type BundleOption, BundlePicker } from "./BundlePicker.js";
  * This window asks first for the bundle the
  * note is for — always; there is no «decide later» — then for its title and
  * its first section. The note waits in that bundle's inbox, read by that
- * bundle's readers, until someone files it («Einordnen»).
+ * bundle's readers, until someone files it («Einordnen»). A folder of the
+ * bundle can be chosen too: it is where the note is proposed to go.
  *
  * The type is not asked here: the note starts with the placeholder type,
  * flagged for review, and gets its type on the note page like any section.
@@ -24,6 +26,8 @@ import { type BundleOption, BundlePicker } from "./BundlePicker.js";
 export interface NewNoteProps {
   adapter: Adapter;
   open: boolean;
+  /** A folder chosen before (the explorer): its bundle is picked, the folder proposed as the place. */
+  at?: string | undefined;
   onClose: () => void;
   /** After the write: the page reloads and opens the note. */
   onCreated: (file: string, sectionId: string) => void;
@@ -43,6 +47,9 @@ export function NewNote(props: NewNoteProps): JSX.Element {
   const { t, valueLabel, serverMessage } = useI18n();
   const [target, setTarget] = useState("");
   const [offered, setOffered] = useState<BundleOption[] | null>(null);
+  const [folders, setFolders] = useState<string[]>([]);
+  /** The folder proposed as the place; "": whoever files the note decides. */
+  const [place, setPlace] = useState("");
   const [noteTitle, setNoteTitle] = useState("");
   const [heading, setHeading] = useState("");
   const [body, setBody] = useState("");
@@ -52,6 +59,7 @@ export function NewNote(props: NewNoteProps): JSX.Element {
 
   const reset = (): void => {
     setTarget("");
+    setPlace("");
     setNoteTitle("");
     setHeading("");
     setBody("");
@@ -62,7 +70,31 @@ export function NewNote(props: NewNoteProps): JSX.Element {
     reset();
     props.onClose();
   };
-  const onLoaded = useCallback((list: BundleOption[]) => setOffered(list), []);
+  const onLoaded = useCallback((list: BundleOption[], all: string[]) => {
+    setOffered(list);
+    setFolders(all);
+  }, []);
+  const { at } = props;
+  useEffect(() => {
+    if (at === undefined || offered === null) return;
+    const bundle = ownerOf(at, offered);
+    if (!bundle) return;
+    setTarget(bundle.path);
+    setPlace(at === bundle.path ? "" : at);
+  }, [at, offered]);
+  /** Another bundle, another place: back in the first one, the folder one came from again. */
+  const takeTarget = (path: string): void => {
+    setTarget(path);
+    setPlace(at !== undefined && offered && at !== path && ownerOf(at, offered)?.path === path ? at : "");
+  };
+  const inTarget = [...new Set([...folders, ...(place ? [place] : [])])]
+    .sort()
+    .filter(
+      (f) =>
+        target !== "" &&
+        f.startsWith(`${target}/`) &&
+        !isInboxFolder(f, offered?.filter((b) => b.path === target) ?? []),
+    );
 
   const missing = !target
     ? t("nn.needTarget")
@@ -83,7 +115,8 @@ export function NewNote(props: NewNoteProps): JSX.Element {
       const write = (file: string) =>
         adapter.callTool("create_section", {
           file,
-          target_bundle: target,
+          // A folder in a bundle is taken as the proposed place (ADR 0013).
+          target_bundle: place || target,
           // "" is the decision «no title of its own» (create_section).
           note_title: noteTitle.trim(),
           title: heading.trim(),
@@ -127,7 +160,20 @@ export function NewNote(props: NewNoteProps): JSX.Element {
         <div className="dialog-title" id={titleId}>
           {t("nn.title")}
         </div>
-        <BundlePicker adapter={adapter} value={target} onChange={setTarget} onLoaded={onLoaded} offerMyArea />
+        <BundlePicker adapter={adapter} value={target} onChange={takeTarget} onLoaded={onLoaded} offerMyArea />
+        {inTarget.length > 0 && (
+          <label className="axis">
+            <span>{t("nn.place")}</span>
+            <select className="search-box" value={place} onChange={(e) => setPlace(e.target.value)}>
+              <option value="">{t("nn.placeNone")}</option>
+              {inTarget.map((f) => (
+                <option key={f} value={f}>
+                  {f.slice(target.length + 1)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {offered !== null && offered.length === 0 && <p className="meta warn">{t("nn.noBundles")}</p>}
         <label className="axis">
           <span>{t("nn.noteTitle")}</span>

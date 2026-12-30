@@ -341,6 +341,35 @@ appNotes.push({
     };
   }),
 });
+if (params.get("bundles") === "1") {
+  for (const [i, file] of [
+    "bundles/kunden/nordwind/offerten/lager.md",
+    "bundles/kunden/suedhang/baustelle.md",
+  ].entries()) {
+    const id = `sec-f0000${i + 1}`;
+    appNotes.splice(-1, 0, {
+      file,
+      frontmatter: { title: i === 0 ? "Offerte Lagerhalle" : "Baustelle Südhang" },
+      sections: [{ id, title: "Umfang", depth: 1, body: "Drei Hallen.", state: appState(id), derived: UNCONFIRMED }],
+    });
+  }
+}
+
+// `&folders=many`: thirty folders of eight notes in one bundle, for what needs a tree longer than the window.
+if (params.get("folders") === "many") {
+  const like = appNotes[0]!;
+  for (let f = 1; f <= 30; f++) {
+    for (let i = 1; i <= 8; i++) {
+      const nr = `${String(f).padStart(2, "0")}${i}`;
+      appNotes.push({
+        ...like,
+        file: `bundles/acme/ordner-${nr.slice(0, 2)}/notiz-${i}.md`,
+        frontmatter: { ...like.frontmatter, title: `Notiz ${nr}` },
+        sections: [{ ...like.sections[0]!, id: `sec-e00${nr}`, title: `Notiz ${nr}` }],
+      });
+    }
+  }
+}
 
 const appReview = [
   {
@@ -404,6 +433,77 @@ const appAdapter: Adapter = {
         });
       case "list_inbox":
         return ok({ inbox: [] });
+      // `&bundles=1`: three bundles, for what shows where a note lies and
+      // who may read it (ADR 0101). Not by default: the other tests lay out
+      // the page without them.
+      case "list_bundles":
+        return ok(
+          params.get("bundles") === "1"
+            ? {
+                admin: params.get("admin") === "1",
+                bundles: [
+                  {
+                    path: "bundles/acme",
+                    readers: ["everyone"],
+                    maintainers: ["redaktion"],
+                    confirmers: ["fachstelle", "geschaeftsleitung"],
+                    may_change: true,
+                    may_confirm: false,
+                  },
+                  {
+                    path: "bundles/kunden/nordwind",
+                    readers: ["verkauf", "geschaeftsleitung", "projektleitung"],
+                    maintainers: ["verkauf"],
+                    confirmers: [],
+                    may_change: false,
+                    may_confirm: false,
+                  },
+                  {
+                    path: "bundles/kunden/suedhang",
+                    readers: ["verkauf"],
+                    maintainers: ["verkauf"],
+                    confirmers: [],
+                    may_change: false,
+                    may_confirm: false,
+                  },
+                ].map((b, i) => ({
+                  ...b,
+                  bundle_id: `bnd_00000${i + 1}`,
+                  readers_declared: true,
+                  readable: true,
+                  depth: 1,
+                })),
+                plain_folders: [
+                  "bundles/kunden",
+                  ...new Set(appNotes.map((n) => n.file.slice(0, n.file.lastIndexOf("/")))),
+                ].filter((f) => f !== "bundles/acme"),
+              }
+            : { bundles: [], plain_folders: [] },
+        );
+      case "browse_notes": {
+        const words = (args.words as string[] | undefined)?.map((w) => w.toLowerCase());
+        const dir = (f: string): string => f.replace(/^bundles\//, "").replace(/\/?[^/]*$/, "");
+        const hits = appNotes.filter((n) =>
+          words
+            ? words.every((w) => `${n.file} ${n.frontmatter.title}`.toLowerCase().includes(w))
+            : dir(n.file) === args.folder,
+        );
+        const below = appNotes.filter((n) => `${dir(n.file)}/`.startsWith(`${args.folder}/`));
+        const offset = Number(args.offset ?? 0);
+        return ok({
+          notes: hits.slice(offset, offset + Number(args.limit ?? 100)).map((n) => ({
+            file: n.file,
+            title: n.frontmatter.title,
+            own_title: true,
+            sections: n.sections.length,
+          })),
+          total: hits.length,
+          offset,
+          ...(words
+            ? {}
+            : { below: { notes: below.length, sections: below.reduce((sum, n) => sum + n.sections.length, 0) } }),
+        });
+      }
       case "list_quarantine":
         return ok({ items: [] });
       case "list_relations":
@@ -585,6 +685,60 @@ function slowMeaning(a: Adapter): Adapter {
   };
 }
 
+/** `&noteDelay=ms`: a note comes that much later, as from a server far away. */
+const noteDelay = Number(params.get("noteDelay") ?? "0");
+function slowNotes(a: Adapter): Adapter {
+  if (!(noteDelay > 0)) return a;
+  return {
+    ...a,
+    callTool: async (name, args) => {
+      if (name === "note_context") await new Promise((r) => setTimeout(r, noteDelay));
+      return a.callTool(name, args);
+    },
+  };
+}
+
+/**
+ * `&ranked=1`: ranked by meaning, as with an embedding model, and nothing came by meaning only.
+ * `&ranked=mixed`: every second row came by meaning only, and the first view leaves out four rows.
+ */
+function rankedByMeaning(a: Adapter): Adapter {
+  const ranked = params.get("ranked");
+  if (ranked !== "1" && ranked !== "mixed") return a;
+  return {
+    ...a,
+    callTool: async (name, args) => {
+      const res = await a.callTool(name, args);
+      if (name !== "find_sections" || args?.ranking !== "meaning" || !res.structuredContent) return res;
+      const rows = (res.structuredContent as { rows: { file: string; id: string }[] }).rows;
+      const mixed =
+        ranked === "mixed"
+          ? {
+              meaning_rows: rows.filter((_, i) => i % 2 === 1).map((r) => `${r.file}#${r.id}`),
+              compact: Math.max(2, rows.length - 4),
+            }
+          : { meaning_rows: [], compact: 10 };
+      return { ...res, structuredContent: { ...res.structuredContent, ranked_by_meaning: true, ...mixed } };
+    },
+  };
+}
+
+/** `&bundles=1`: the overview names the readable bundles, as the server's does. */
+function namedBundles(a: Adapter): Adapter {
+  if (params.get("bundles") !== "1") return a;
+  return {
+    ...a,
+    callTool: async (name, args) => {
+      const res = await a.callTool(name, args);
+      if (name !== "directory_overview" || !res.structuredContent) return res;
+      return {
+        ...res,
+        structuredContent: { ...res.structuredContent, bundles: ["acme", "kunden/nordwind", "kunden/suedhang"] },
+      };
+    },
+  };
+}
+
 const view = params.get("view");
 if (view === "app") {
   // The app lays itself out over the whole window.
@@ -593,7 +747,10 @@ if (view === "app") {
 
 createRoot(document.getElementById("root")!).render(
   view === "app" ? (
-    <App adapter={slowMeaning(withFindSections(appAdapter))} initialLocale="en-US" />
+    <App
+      adapter={slowNotes(slowMeaning(rankedByMeaning(namedBundles(withFindSections(appAdapter)))))}
+      initialLocale="en-US"
+    />
   ) : (
     <I18nProvider locale="en-US">
       {view === "note" ? (

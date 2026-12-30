@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted and decided by the user, 2026-12-14. Design:
+Accepted and decided by the user, 2026-12-14; point 9 changed by
+[ADR 0101](0101-explorer-shows-bundles-folders-and-notes-in-a-navigation-drawer.md). Design:
 [`entwurf/ordner-verwalten.md`](../graveyard/entwurf/ordner-verwalten.md).
 
 ## Context

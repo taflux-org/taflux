@@ -1,5 +1,5 @@
 import type { QuarantineItem } from "../lib/adapter.js";
-import type { Row } from "../lib/corpus.js";
+import { noteName, type Row } from "../lib/corpus.js";
 import type { I18n } from "../lib/i18n.js";
 import type { Context } from "../lib/query.js";
 import { quarantineKey } from "../panels/ResultList.js";
@@ -28,9 +28,8 @@ export function previewItems(
   return rows.map((r) => ({
     key: `${r.file}#${r.id}`,
     title: r.title,
-    // The own area by name, never its id (ADR 0078); an untitled note's
-    // title is its path.
-    sub: `${place(r.noteTitle)} · ${place(r.folder)}#${r.id}`,
+    // The own area by name, never its id (ADR 0078).
+    sub: `${noteName(r)} · ${place(r.folder)}#${r.id}`,
     // A quarantined section is in no index and waits for a person: say so
     // here too, not «open · current».
     right: r.state.quarantine

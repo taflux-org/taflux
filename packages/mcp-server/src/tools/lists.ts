@@ -1,6 +1,7 @@
 import { personEntry, readableBundlesFor } from "@taflux/knowledge-store";
 import { z } from "zod";
 import { loadBundleMap } from "../bundle-registry.js";
+import { BROWSE_PAGE_SIZE, browseNotesOp } from "../operations/browse-notes.js";
 import { EDGE_PROPOSALS_MAX, listEdgeProposalsOp } from "../operations/edge-proposals.js";
 import { FIND_PAGE_SIZE, findSectionsOp, overviewOp } from "../operations/find-sections.js";
 import { listInboxOp } from "../operations/review-queue.js";
@@ -19,6 +20,7 @@ export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
   // Read at start, like the reranker switch: a bad value stops the server.
   const layout = meaningLayout();
   registerOverviewListTool(reg, ctx);
+  registerBrowseTool(reg, ctx);
   registerInboxTool(reg, ctx);
   registerEdgeProposalsTool(reg, ctx);
   reg(
@@ -214,6 +216,57 @@ async function withOwnArea<T extends { folder?: string[] }>(ctx: ToolContext, fi
     ...filters,
     folder: filters.folder.map((f) => (f === MY_AREA ? area.path : f)),
   };
+}
+
+/** The explorer's notes: directly in a folder, or by name. */
+export function registerBrowseTool(reg: RegisterTool, ctx: ToolContext): void {
+  reg(
+    "browse_notes",
+    {
+      title: "Notes in a folder, or by name",
+      description:
+        "For the editor only. The notes of the bundles you may read, one " +
+        `page of ${BROWSE_PAGE_SIZE} at most: either those directly in \`folder\`, with how ` +
+        "many notes and sections lie in it and below, or those whose path " +
+        "or title holds every one of `words` (umlauts and accents aside). " +
+        "Give exactly one of the two. Notes, not sections, and no text. " +
+        "Read from the directory; refused (directory_unavailable) before the " +
+        "index service has read the knowledge base. Read-only.",
+      inputSchema: {
+        folder: z.string().optional().describe("A folder as directory_overview names it; `@mine` for your own area."),
+        words: z.array(z.string()).max(20).optional(),
+        offset: z.number().int().min(0).optional(),
+        limit: z.number().int().positive().max(BROWSE_PAGE_SIZE).optional(),
+        fresh: z
+          .boolean()
+          .optional()
+          .describe("Right after your own write: wait (up to five seconds) for the newest commit, which holds it."),
+      },
+    },
+    async (args) => {
+      try {
+        const folder =
+          args.folder === undefined ? undefined : (await withOwnArea(ctx, { folder: [args.folder] })).folder[0];
+        const result = await browseNotesOp(
+          { fs: ctx.fs, ...(ctx.directory ? { directory: ctx.directory } : {}), who: askerOf(ctx) },
+          {
+            ...(folder !== undefined ? { folder } : {}),
+            ...(args.words ? { words: args.words } : {}),
+            ...(args.offset !== undefined ? { offset: args.offset } : {}),
+            ...(args.limit !== undefined ? { limit: args.limit } : {}),
+            ...(args.fresh ? { fresh: true } : {}),
+          },
+        );
+        return ok(
+          `${result.total} note(s)${result.behind ? " (directory not yet up to date)" : ""}\n` +
+            result.notes.map((n) => `- ${n.file} — ${n.title}`).join("\n"),
+          { ...result },
+        );
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
 }
 
 /** The counts and short lists of the start page and the search field. */

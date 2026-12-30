@@ -14,16 +14,18 @@ import { useI18n } from "./i18n.js";
 export interface AreaDisplay {
   place: (path: string) => string;
   readers: (list: readonly string[]) => string;
+  /** As `readers`, with `everyone` in the interface language, where nobody types the word. */
+  groups: (list: readonly string[]) => string;
 }
 
 export function useAreaDisplay(adapter: Adapter): AreaDisplay {
   const { t } = useI18n();
   const area = useMyAreaRow(adapter);
-  const [mine, onlyYou, onePerson] = [t("ctx.mine"), t("area.onlyYou"), t("area.onePerson")];
+  const [mine, onlyYou, onePerson, all] = [t("ctx.mine"), t("area.onlyYou"), t("area.onePerson"), t("ac.everyone")];
   // The same object while area and language stay: lists built from it
   // (the folder picker's rows) are not built anew on every render, which
   // would move the marked hit while one types.
-  return useMemo(() => areaDisplay(area ?? null, mine, onlyYou, onePerson), [area, mine, onlyYou, onePerson]);
+  return useMemo(() => areaDisplay(area ?? null, mine, onlyYou, onePerson, all), [area, mine, onlyYou, onePerson, all]);
 }
 
 export function areaDisplay(
@@ -31,7 +33,10 @@ export function areaDisplay(
   myArea: string,
   onlyYou: string,
   onePerson: string,
+  everyone = "everyone",
 ): AreaDisplay {
+  const readers = (list: readonly string[]): string =>
+    list.map((r) => (area && r === area.entry ? onlyYou : r.startsWith("person:") ? onePerson : r)).join(", ");
   return {
     place: (path) => {
       if (!area || area.path === "") return path;
@@ -41,7 +46,7 @@ export function areaDisplay(
       }
       return path;
     },
-    readers: (list) =>
-      list.map((r) => (area && r === area.entry ? onlyYou : r.startsWith("person:") ? onePerson : r)).join(", "),
+    readers,
+    groups: (list) => list.map((r) => (r === "everyone" ? everyone : readers([r]))).join(", "),
   };
 }

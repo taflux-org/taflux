@@ -191,6 +191,21 @@ describe("the review view shows every queue row, grouped by document", () => {
     }
   });
 
+  it("the reason stands in S, M and L (ADR 0105)", async () => {
+    const { adapter } = appAdapter();
+    render(<App adapter={withFindSections(adapter)} initialLocale="en-US" />);
+    await openReview();
+    const row = () => document.querySelector(".rrow")!;
+    const reason = row().querySelector(".marker")!.textContent!;
+    expect(reason).not.toBe("");
+    fireEvent.click(screen.getByRole("radio", { name: /^Focused/ }));
+    await waitFor(() => expect(document.querySelector(".rlist.bare")).not.toBeNull());
+    expect(row().querySelector(".marker")!.textContent).toBe(reason);
+    fireEvent.click(screen.getByRole("radio", { name: /^Detailed/ }));
+    await waitFor(() => expect(row().querySelector(".s")?.textContent).toBe(reason));
+    window.localStorage.removeItem("taflux.listDetail");
+  });
+
   it("a pending question outranks every other reason to be here", () => {
     // Unchanged from A0: the only row that costs something while it waits.
     expect(categoryOf({ ...STALE, proposed_changes: ASKED.proposed_changes })).toBe("asked");
@@ -223,7 +238,7 @@ describe("the cut-off is the reviewer's, and it reaches the server", () => {
     }
     expect(outer.some((c) => c.name === "list_review_queue")).toBe(false);
 
-    fireEvent.focus(searchBox());
+    fireEvent.click(screen.getByRole("button", { name: "Filters: folders and axes" }));
     fireEvent.change(await screen.findByLabelText("confirmed before"), {
       target: { value: "2025-01-01" },
     });

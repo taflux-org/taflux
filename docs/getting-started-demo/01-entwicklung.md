@@ -128,7 +128,7 @@ dem Befehl oben neu starten. Änderungen am Editor zeigt `vite` sofort.
 Im Browser `http://localhost:5173`.
 
 1. Die Liste der Personen erscheint. **Petra Schmid** wählen (admin).
-   Unter «Einstellungen» → «Rollen je Bundle» stehen alle Bundles mit ihren
+   Unter «Einstellungen» → «Bundles und Rollen» stehen alle Bundles mit ihren
    Rollen. «Auslieferung» ist nur für sie sichtbar.
 2. «Einstellungen» → «Konto» → «Abmelden», dann **Lukas Meier** wählen
    (Gruppen `projekt-b`, `projekt-c`). Er sieht nur die Bundles, die er

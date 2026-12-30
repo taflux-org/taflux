@@ -1,9 +1,13 @@
 import type { JSX, RefObject } from "react";
+import type { Rights } from "../lib/bundle-rights.js";
+import type { FolderRow } from "../lib/folder-tree.js";
 import { useI18n } from "../lib/i18n.js";
 import { Icon } from "../lib/icons.js";
+import type { ListDetail } from "../lib/preferences.js";
 import type { Context } from "../lib/query.js";
 import { Blank } from "../panels/Blank.js";
 import { ResultList } from "../panels/ResultList.js";
+import { ResultPlace } from "./ResultPlace.js";
 import type { ResultLists } from "./use-result-lists.js";
 
 /** The list does not answer the field: see `listWaitingOf`. */
@@ -28,6 +32,7 @@ export function listWaitingOf(ctx: Context, searching: boolean, q: string, listQ
  */
 export function ResultsPage(props: {
   ctx: Context;
+  detail: ListDetail;
   listQ: string;
   lists: ResultLists;
   listWaiting: ListWaiting;
@@ -39,9 +44,20 @@ export function ResultsPage(props: {
   endNote: string | null;
   dismissEndNote: () => void;
   place: (path: string) => string;
+  groups: (list: readonly string[]) => string;
+  rightsOf: ((file: string) => Rights) | null;
+  onShowFolder: (path: string) => void;
+  onOpenRoles: () => void;
   /** The text sent has words, not only filters. */
   hasTerms: boolean;
-  /** The filters in the field (`key:value`), each removable. */
+  /** Every section of each note is listed (`listsWholeNotes`). */
+  wholeNotes: boolean;
+  /** The folder the list was searched in, "" for everywhere; undefined: not said. */
+  folder: string | undefined;
+  folders: readonly FolderRow[];
+  onFolder: (path: string) => void;
+  onChooseFolder: () => void;
+  /** The filters in the field (`key:value`), each removable, but the folder said above. */
   tokens: string[];
   onRemoveToken: (token: string) => void;
   withheldImports: number;
@@ -65,6 +81,27 @@ export function ResultsPage(props: {
   const wordsCount = props.listCount - similarCount;
   const thorough = found.offerThorough && !listWaiting ? { thorough: { onSearch: found.searchThoroughly } } : {};
 
+  // Said above the list, not beside the field: there its width came and went
+  // with the text and moved the field. The mixed list with hits by meaning
+  // counts in its block headings, not here.
+  const count = !props.showEmpty && similarCount === 0 ? props.listCount : undefined;
+  // Nothing found everywhere: there is no wider place to offer.
+  const folder = props.showEmpty && props.folder === "" ? undefined : props.folder;
+  const head =
+    listQ.trim() && (count !== undefined || folder !== undefined) ? (
+      <ResultPlace
+        count={count}
+        folder={folder}
+        folders={props.folders}
+        place={props.place}
+        onFolder={props.onFolder}
+        onShow={props.onShowFolder}
+        onChoose={props.onChooseFolder}
+      />
+    ) : null;
+  /** The rows are there; the line above them then stands in the list itself. */
+  const resultList = !listed || found.rows !== null;
+
   const list =
     listed && found.unavailable && found.rows === null ? (
       // The directory is not ready yet (Entscheid 32): said, and asked
@@ -74,16 +111,23 @@ export function ResultsPage(props: {
           {t("srv.directory_unavailable")}
         </div>
       </div>
-    ) : !listed || found.rows !== null ? (
+    ) : resultList ? (
       <ResultList
         ctx={ctx}
+        detail={props.detail}
+        {...(head ? { head } : {})}
         place={props.place}
+        groups={props.groups}
+        rightsOf={props.rightsOf}
+        onShowFolder={props.onShowFolder}
+        onOpenRoles={props.onOpenRoles}
         rows={rows}
         quarantine={lists.qrows}
         selected={null}
         onSelect={props.onSelect}
         onSelectQuarantine={props.onSelectQuarantine}
         hasTerms={props.hasTerms}
+        wholeNotes={props.wholeNotes}
         tokens={props.tokens}
         onRemoveToken={props.onRemoveToken}
         withheld={props.withheldImports}
@@ -143,14 +187,7 @@ export function ResultsPage(props: {
           </button>
         </p>
       )}
-      {/* Above the list, not beside the field: there its width came and went
-          with the text and moved the field. The mixed list with hits by
-          meaning counts in its block headings, not here. */}
-      {listQ.trim() && !props.showEmpty && similarCount === 0 && (
-        <p className="rcount" aria-live="polite">
-          {t("list.count", { count: props.listCount })}
-        </p>
-      )}
+      {head && !(resultList && !props.showEmpty) && <div className="rhead">{head}</div>}
       <h1 className="sr-only" tabIndex={-1} ref={props.pageHeading}>
         {t("results.heading", { view: t(`ctx.${ctx}` as "ctx.all") })}
       </h1>

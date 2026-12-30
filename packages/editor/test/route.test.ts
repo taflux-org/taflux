@@ -100,7 +100,9 @@ describe("§3.1: Back leads to where one decided to go", () => {
   const table: [string, NavIntent, Route, Route, boolean, "push" | "replace"][] = [
     ["start → results (search sent)", "open-results", start, all, false, "push"],
     ["start → results (context chosen)", "switch-context", start, review, false, "push"],
-    ["search text or filter changed", "refine", all, all, false, "replace"],
+    // Another search is a step Back returns from (ADR 0109).
+    ["another search on the results page", "refine", all, all, false, "push"],
+    ["a folder found in the explorer", "find-folder", all, all, false, "push"],
     // Not in §3.1 as written.
     ["another context on the results page", "switch-context", all, review, false, "push"],
     ["choosing the context already shown", "switch-context", all, all, false, "replace"],
@@ -128,7 +130,7 @@ describe("§3.1: Back leads to where one decided to go", () => {
 });
 
 describe("an entry restores the page it was written for", () => {
-  const data: NavData = { ctx: "review", q: "spesen", mode: "advanced" };
+  const data: NavData = { ctx: "review", q: "spesen" };
 
   const states: [string, PageState, string?][] = [
     [
@@ -137,7 +139,6 @@ describe("an entry restores the page it was written for", () => {
         started: false,
         ctx: "review",
         q: "spe",
-        mode: "simple",
         sel: null,
         selQ: null,
         hits: null,
@@ -150,7 +151,6 @@ describe("an entry restores the page it was written for", () => {
         started: true,
         ctx: "all",
         q: "spesen type:policy",
-        mode: "advanced",
         sel: null,
         selQ: null,
         hits: null,
@@ -163,7 +163,6 @@ describe("an entry restores the page it was written for", () => {
         started: true,
         ctx: "review",
         q: "",
-        mode: "simple",
         sel: { id: "sec-aaaaaa", file: "n/a.md" },
         selQ: null,
         hits: null,
@@ -177,7 +176,6 @@ describe("an entry restores the page it was written for", () => {
         started: true,
         ctx: "quarantine",
         q: "",
-        mode: "simple",
         sel: null,
         selQ: "n/a.md#sec-aaaaaa",
         hits: null,
@@ -190,7 +188,6 @@ describe("an entry restores the page it was written for", () => {
         started: true,
         ctx: "quarantine",
         q: "",
-        mode: "simple",
         sel: null,
         selQ: "unaddr:n/a.md",
         hits: null,
@@ -212,7 +209,6 @@ describe("an entry restores the page it was written for", () => {
       started: true,
       ctx: "all",
       q: "pauschale",
-      mode: "simple",
       sel: { id: "sec-aaaaaa", file: "n/a.md" },
       selQ: null,
       hits: ["sec-aaaaaa", "sec-bbbbbb"],
@@ -242,7 +238,6 @@ describe("an entry restores the page it was written for", () => {
       started: true,
       ctx: "all",
       q: "",
-      mode: "simple",
       sel: { id: "sec-aaaaaa" },
       selQ: null,
       hits: null,
@@ -267,6 +262,15 @@ describe("an entry restores the page it was written for", () => {
     expect(routeHash(snap.route)).not.toContain("spesen");
   });
 
+  it("an entry of an older editor, with the mode of the search panel, is read without it", () => {
+    expect(readNavState({ v: 1, key: "k", ctx: "all", q: "a", mode: "advanced" })).toEqual({
+      v: 1,
+      key: "k",
+      ctx: "all",
+      q: "a",
+    });
+  });
+
   it("a state from elsewhere is not taken over", () => {
     expect(readNavState(null)).toBeNull();
     expect(readNavState("x")).toBeNull();
@@ -278,7 +282,6 @@ describe("an entry restores the page it was written for", () => {
       key: "k",
       ctx: "all",
       q: "a",
-      mode: "simple",
     });
   });
 });

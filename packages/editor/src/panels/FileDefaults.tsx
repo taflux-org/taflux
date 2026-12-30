@@ -1,6 +1,7 @@
 import { type JSX, useId, useRef, useState } from "react";
 import { type Adapter, errorReason, type NoteDefaults } from "../lib/adapter.js";
 import { useI18n } from "../lib/i18n.js";
+import { Icon } from "../lib/icons.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
 
@@ -137,10 +138,12 @@ export function FileDefaults(props: FileDefaultsProps): JSX.Element {
       <button
         type="button"
         ref={openButton}
-        className="btn-tiny"
+        className="iconbtn framed"
+        aria-label={t("fd.open")}
+        title={t("fd.open")}
         onClick={() => (props.guard ? props.guard(openBox) : openBox())}
       >
-        {t("fd.open")}
+        <Icon name="pen" size={15} />
       </button>
       {/* What is set is not shown beside the button («reisebuero · review
           every 6M»): unlabelled, in the head it would read as a stray word.

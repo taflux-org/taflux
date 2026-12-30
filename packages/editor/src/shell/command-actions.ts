@@ -13,10 +13,18 @@ export function commandActions(opts: {
   startReviewRun: () => void | Promise<void>;
   startQuarantineRun: () => void;
   openSettings: (c: SettingsCategory) => void;
+  openExplorer: () => void;
   t: I18n["t"];
 }): CommandAction[] {
   const { t } = opts;
   return [
+    {
+      id: "explorer",
+      group: "process" as const,
+      label: t("ex.command"),
+      keywords: `${t("ex.title")} explorer ${t("panel.folders")}`,
+      run: opts.openExplorer,
+    },
     ...(opts.pendingReview > 0
       ? [
           {

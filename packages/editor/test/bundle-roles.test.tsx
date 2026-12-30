@@ -2,13 +2,13 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it } from "vitest";
 import { I18nProvider } from "../src/lib/i18n.js";
 import { BundlePicker, offeredOf } from "../src/panels/BundlePicker.js";
-import { BundleRoles } from "../src/panels/BundleRoles.js";
+import { BundleTable } from "../src/panels/BundleTable.js";
 import { fakeAdapter } from "./helpers.js";
 
 afterEach(() => cleanup());
 
 /**
- * «Rollen je Bundle» in the settings (ADR 0014): every person
+ * The roles in «Bundles und Rollen» in the settings (ADR 0014): every person
  * sees who may read, change and confirm; only an admin changes it, through
  * `set_bundle_roles`. The four-eyes principle is switched in the same
  * dialog (ADR 0019).
@@ -41,6 +41,19 @@ const BUNDLES = [
     may_change: false,
     may_confirm: false,
   },
+  {
+    path: "lokal",
+    bundle_id: "bnd_000002",
+    readers: ["everyone"],
+    readers_declared: true,
+    maintainers: ["sicherheit"],
+    confirmers: ["sicherheit"],
+    confirmers_declared: true,
+    scope: "local",
+    readable: false,
+    may_change: false,
+    may_confirm: false,
+  },
 ];
 
 function open(admin: boolean) {
@@ -59,10 +72,17 @@ function open(admin: boolean) {
   });
   render(
     <I18nProvider locale="de-CH">
-      <BundleRoles adapter={fake.adapter} onToast={(m) => toasts.push(m)} onChanged={() => {}} />
+      <BundleTable adapter={fake.adapter} onToast={(m) => toasts.push(m)} onMutated={() => {}} reloadKey={0} />
     </I18nProvider>,
   );
   return { ...fake, toasts };
+}
+
+/** Opens the roles of a bundle from the menu of its row. */
+async function editRoles(path: string): Promise<HTMLElement> {
+  fireEvent.click(await screen.findByRole("button", { name: `Aktionen für «${path}»` }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Rollen…" }));
+  return screen.findByRole("group", { name: `Rollen von ${path}` });
 }
 
 describe("roles per bundle in the settings", () => {
@@ -76,26 +96,16 @@ describe("roles per bundle in the settings", () => {
     expect(bs.textContent).toContain("sicherheit, geschaeftsleitung");
   });
 
-  it("the four-eyes setting is shown in the table, with what it means", async () => {
-    open(true);
-    const boxes = await screen.findAllByRole("checkbox", {
-      name: /Vier-Augen-Prinzip/,
-    });
-    expect(boxes).toHaveLength(2);
-    for (const b of boxes) {
-      // In the table only shown; it is switched in the dialog.
-      expect((b as HTMLInputElement).disabled).toBe(true);
-      expect(b.getAttribute("title")).toMatch(/zuletzt geändert/);
-      expect(b.getAttribute("title")).not.toMatch(/Noch nicht umgesetzt/);
-    }
-    // Stored values are shown as they are.
-    expect((boxes[1] as HTMLInputElement).checked).toBe(true);
+  it("the four-eyes principle stands in the row where it holds, with what it means, and only there", async () => {
+    open(false);
+    const mark = await screen.findByText("Vier-Augen-Prinzip");
+    expect(mark.closest("tr")!.getAttribute("data-bundle")).toBe("grundlagen");
+    expect(mark.getAttribute("title")).toMatch(/zuletzt geändert/);
   });
 
   it("an admin switches it in the dialog; the hint names the two people it needs", async () => {
     const { calls } = open(true);
-    fireEvent.click(await screen.findByRole("button", { name: "Rollen von brandschutz" }));
-    const box = screen.getByRole("group", { name: "Rollen von brandschutz" });
+    const box = await editRoles("brandschutz");
     const toggle = within(box).getByRole("checkbox", {
       name: "Vier-Augen-Prinzip",
     }) as HTMLInputElement;
@@ -111,33 +121,39 @@ describe("roles per bundle in the settings", () => {
   // scope is sent, so a manifest without the key stays without it.
   it("where the rules hold: shown in the table, sent only when changed", async () => {
     const { calls } = open(true);
-    await screen.findByRole("button", { name: "Rollen von brandschutz" });
-    const row = document.querySelector('tr[data-bundle="brandschutz"]')!;
-    expect(row.textContent).toContain("gilt übergreifend");
-    fireEvent.click(screen.getByRole("button", { name: "Rollen von grundlagen" }));
-    const plain = screen.getByRole("group", { name: "Rollen von grundlagen" });
+    await screen.findByRole("button", { name: "Aktionen für «brandschutz»" });
+    const row = (path: string) => document.querySelector(`tr[data-bundle="${path}"]`)!;
+    expect(row("brandschutz").textContent).not.toContain("gilt nur in diesem Bundle");
+    expect(row("lokal").textContent).toContain("gilt nur in diesem Bundle");
+    const plain = await editRoles("grundlagen");
     fireEvent.click(within(plain).getByRole("button", { name: "Speichern" }));
     await waitFor(() => expect(calls.some((c) => c.name === "set_bundle_roles")).toBe(true));
     expect(calls.find((c) => c.name === "set_bundle_roles")!.args).not.toHaveProperty("scope");
     calls.length = 0;
-    fireEvent.click(await screen.findByRole("button", { name: "Rollen von brandschutz" }));
-    const box = screen.getByRole("group", { name: "Rollen von brandschutz" });
+    const box = await editRoles("brandschutz");
     fireEvent.click(within(box).getByRole("checkbox", { name: "Die Regeln gelten nur in diesem Bundle" }));
     expect(box.textContent).toMatch(/Styleguide/);
     fireEvent.click(within(box).getByRole("button", { name: "Speichern" }));
     await waitFor(() => expect(calls.find((c) => c.name === "set_bundle_roles")?.args.scope).toBe("local"));
   });
 
+  it("a bundle the admin may not read: its roles and no count, and no way here to change the roles", async () => {
+    open(true);
+    fireEvent.click(await screen.findByRole("button", { name: "Aktionen für «lokal»" }));
+    const items = (await screen.findAllByRole("menuitem")).map((m) => m.textContent);
+    expect(items).toEqual(["Umbenennen…", "Prüfen…", "Löschen"]);
+    expect(document.querySelector('tr[data-bundle="lokal"] .bt-count')!.textContent).toBe("—");
+  });
+
   it("someone who is not admin gets no way to change", async () => {
     open(false);
     await screen.findByText(/Nur ein admin/);
-    expect(screen.queryByRole("button", { name: /Rollen von/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Aktionen für/ })).toBeNull();
   });
 
   it("an admin changes them; empty confirmers means «the maintainers confirm»", async () => {
     const { calls, toasts } = open(true);
-    fireEvent.click(await screen.findByRole("button", { name: "Rollen von grundlagen" }));
-    const box = screen.getByRole("group", { name: "Rollen von grundlagen" });
+    const box = await editRoles("grundlagen");
     fireEvent.change(within(box).getByLabelText("maintainers – dürfen ändern"), {
       target: { value: "geschaeftsleitung, sicherheit" },
     });
@@ -157,8 +173,7 @@ describe("roles per bundle in the settings", () => {
 
   it("refuses to save without a maintainer group", async () => {
     open(true);
-    fireEvent.click(await screen.findByRole("button", { name: "Rollen von brandschutz" }));
-    const box = screen.getByRole("group", { name: "Rollen von brandschutz" });
+    const box = await editRoles("brandschutz");
     fireEvent.change(within(box).getByLabelText("maintainers – dürfen ändern"), { target: { value: " " } });
     expect(
       (

@@ -1,5 +1,5 @@
 import { Menu } from "@ark-ui/react/menu";
-import type { JSX } from "react";
+import type { JSX, KeyboardEvent } from "react";
 import { Icon } from "../lib/icons.js";
 
 /**
@@ -28,29 +28,25 @@ export function MoreMenu(props: {
   /** Opens upwards (default), because the menu sits at the foot of a card. */
   up?: boolean;
   /**
-   * Open from outside, such as by the context-menu key on a tree row
-   * (docs/graveyard/entwurf/ordnerbaum.md#tfx-5d6dabb); with `onOpenChange`.
-   */
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  /**
    * Not reached by Tab: in a tree the arrow keys move between rows, and Tab
-   * leaves the tree (Ark's tree view). The menu opens by click or by the
-   * row's context-menu key then.
+   * leaves the tree (Ark's tree view). The row itself leads to it
+   * then.
    */
   notTabbable?: boolean;
+  /** Keys at the «…» itself, before the menu's own. */
+  onTriggerKey?: (e: KeyboardEvent<HTMLElement>) => void;
 }): JSX.Element {
   const up = props.up !== false;
-  const { onOpenChange } = props;
   return (
     <span className="more-wrap">
       <Menu.Root
         lazyMount
         unmountOnExit
-        {...(props.open !== undefined ? { open: props.open } : {})}
-        {...(onOpenChange ? { onOpenChange: (d: { open: boolean }) => onOpenChange(d.open) } : {})}
         positioning={{
-          placement: up ? "top-start" : "bottom-start",
+          // Against the window: an area that scrolls, such as the explorer's
+          // favourites, would cut it off.
+          strategy: "fixed",
+          placement: up ? "top-start" : "bottom-end",
           gutter: 6,
         }}
       >
@@ -59,6 +55,7 @@ export function MoreMenu(props: {
           title={props.title}
           aria-label={props.title}
           {...(props.notTabbable ? { tabIndex: -1 } : {})}
+          {...(props.onTriggerKey ? { onKeyDown: props.onTriggerKey } : {})}
         >
           <Icon name="dots" size={18} />
         </Menu.Trigger>

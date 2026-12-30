@@ -23,7 +23,6 @@ export interface NavData {
   ctx: Context;
   /** The search text: may be confidential, so `history.state` only. */
   q: string;
-  mode: "simple" | "advanced";
   /** The open quarantine entry or unaddressed file (their list keys). */
   selQ?: string;
   /**
@@ -40,6 +39,17 @@ export interface NavData {
    * (not yet in the loaded corpus) in its note.
    */
   file?: string;
+  /**
+   * The bundle or folder found in the explorer (ADR 0109): Back shows it
+   * there again. A folder's name may be confidential, so not in the URL.
+   */
+  found?: string;
+  /**
+   * The text standing in the search field, where it is not the search the
+   * page shows (`q`): for a reload of the tab. Back leaves it out, since what
+   * was typed last is the search that followed.
+   */
+  typed?: string;
 }
 
 /**
@@ -142,7 +152,6 @@ export function readNavState(raw: unknown): NavState | null {
     return null;
   }
   if (typeof s.q !== "string") return null;
-  const mode = s.mode === "advanced" ? "advanced" : "simple";
   const hits = readHits(s.hits);
   const session = readSession(s.session);
   const from = readFrom(s.from);
@@ -151,9 +160,10 @@ export function readNavState(raw: unknown): NavState | null {
     key: s.key,
     ctx: ctx as Context,
     q: s.q,
-    mode,
     ...(typeof s.selQ === "string" ? { selQ: s.selQ } : {}),
     ...(typeof s.file === "string" ? { file: s.file } : {}),
+    ...(typeof s.found === "string" ? { found: s.found } : {}),
+    ...(typeof s.typed === "string" ? { typed: s.typed } : {}),
     ...(hits ? { hits } : {}),
     ...(session ? { session } : {}),
     ...(from ? { from } : {}),
@@ -177,9 +187,10 @@ function sameData(a: NavData, b: NavData): boolean {
   return (
     a.ctx === b.ctx &&
     a.q === b.q &&
-    a.mode === b.mode &&
     a.selQ === b.selQ &&
     a.file === b.file &&
+    a.found === b.found &&
+    a.typed === b.typed &&
     (a.hits ?? []).join() === (b.hits ?? []).join() &&
     JSON.stringify(a.session ?? null) === JSON.stringify(b.session ?? null)
   );
@@ -363,7 +374,6 @@ export interface PageState {
   started: boolean;
   ctx: Context;
   q: string;
-  mode: "simple" | "advanced";
   sel: { id: string; file?: string } | null;
   selQ: string | null;
   /** §4.3: hit sections of the open note; null without a hit bar. */
@@ -381,14 +391,12 @@ export interface PageState {
  */
 export function pageStateOf(route: Route, data: NavData | null, fallbackCtx: Context): PageState {
   const q = data?.q ?? "";
-  const mode = data?.mode ?? "simple";
   switch (route.page) {
     case "start":
       return {
         started: false,
         ctx: data?.ctx ?? fallbackCtx,
         q,
-        mode,
         sel: null,
         selQ: null,
         hits: null,
@@ -399,7 +407,6 @@ export function pageStateOf(route: Route, data: NavData | null, fallbackCtx: Con
         started: true,
         ctx: route.ctx,
         q,
-        mode,
         sel: null,
         selQ: null,
         hits: null,
@@ -411,7 +418,6 @@ export function pageStateOf(route: Route, data: NavData | null, fallbackCtx: Con
         started: true,
         ctx,
         q,
-        mode,
         sel: {
           id: route.sectionId,
           ...(data?.file ? { file: data.file } : {}),
@@ -427,7 +433,6 @@ export function pageStateOf(route: Route, data: NavData | null, fallbackCtx: Con
         started: true,
         ctx: "quarantine",
         q,
-        mode,
         sel: null,
         selQ,
         hits: null,
@@ -440,7 +445,6 @@ export function pageStateOf(route: Route, data: NavData | null, fallbackCtx: Con
         started: true,
         ctx: "quarantine",
         q,
-        mode,
         sel: null,
         selQ,
         hits: null,
@@ -455,7 +459,7 @@ export function pageStateOf(route: Route, data: NavData | null, fallbackCtx: Con
  * the shell can be in. `noteFile` is the note's file once resolved.
  */
 export function snapshotOf(p: PageState, noteFile?: string): NavSnapshot {
-  const base = { ctx: p.ctx, q: p.q, mode: p.mode };
+  const base = { ctx: p.ctx, q: p.q };
   if (!p.started) return { route: { page: "start" }, data: base };
   if (p.ctx === "quarantine" && p.selQ) {
     return {

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   buildTree,
@@ -10,14 +10,14 @@ import {
   rankFolderPaths,
   reversed,
   visibleRows,
+  wordRanges,
 } from "../src/lib/folder-tree.js";
-import { BundleTree } from "../src/panels/BundleTree.js";
+import { BundleTable } from "../src/panels/BundleTable.js";
 import { fakeAdapter } from "./helpers.js";
 
 /**
- * «Settings → Bundles» as a folder manager (docs/graveyard/entwurf/ordner-verwalten.md,
- * ADR 0088): the tree, and moving notes within a bundle with a preview
- * before and «Undo» after.
+ * The folder tree's model and its search rule, and «Settings → Bundles» on
+ * it. Moving notes and changing folders: explorer.test.tsx (ADR 0101).
  */
 
 afterEach(cleanup);
@@ -144,154 +144,48 @@ describe("the search rule for folders (docs/graveyard/entwurf/ordnerbaum.md#tfx-
   });
 });
 
-/**
- * Chooses the target of a move in the common picker's tree
- * (docs/graveyard/entwurf/ordnerbaum.md#tfx-104a988) and waits until «Preview» may go.
- */
-async function chooseTarget(name: string): Promise<void> {
-  const tree = await screen.findByRole("tree", { name: "Folders" });
-  fireEvent.click(within(tree).getByText(name));
-  await waitFor(() =>
-    expect((screen.getByRole("button", { name: "Preview" }) as HTMLButtonElement).disabled).toBe(false),
-  );
-}
-
-describe("moving notes in the tree", () => {
-  function tree() {
-    const made = fakeAdapter((name, args) => {
-      if (name === "list_bundles") {
-        return {
-          structuredContent: {
-            admin: false,
-            bundles: [{ ...B[0], readers: ["everyone"], readers_declared: true, depth: 1, may_change: true }],
-            plain_folders: ["wissen/a"],
-          },
-        };
-      }
-      if (name === "list_notes") {
-        return {
-          structuredContent: {
-            notes: [
-              { file: "wissen/eins.md", title: "Eins" },
-              { file: "wissen/a/zwei.md", title: "Zwei" },
-            ],
-          },
-        };
-      }
-      if (name === "move_notes") {
-        const moves = args.moves as { from: string; to: string }[];
-        return {
-          structuredContent: {
-            dry_run: args.dry_run === true,
-            moved: moves.map((m) => ({ ...m, fingerprint: `fp:${m.to}` })),
-            rewritten: ["wissen/a/zwei.md"],
-            reopened: [],
-            emptied: [],
-            problems: [],
-          },
-        };
-      }
-      return { structuredContent: {} };
+describe("umlauts and accents in the search for names (ADR 0101)", () => {
+  // Names are written without umlauts (ADR 0063); nobody should have to
+  // know that to find them.
+  it("«Lüftung» finds lueftungstechnik, and «lueftung» a title with Lüftung", () => {
+    expect(matchFolderPath("fachwissen/lueftungstechnik", "Lüftung")).toEqual({
+      ranges: [[11, 19]],
+      atNameStart: true,
     });
-    render(
-      <BundleTree adapter={made.adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />,
-    );
-    return made;
-  }
-  const moveCalls = (calls: { name: string; args: Record<string, unknown> }[]) =>
-    calls.filter((c) => c.name === "move_notes");
-
-  it("tick, choose a new folder, preview, move; then «Undo» moves back with the fingerprints", async () => {
-    const { calls } = tree();
-    fireEvent.click(await screen.findByRole("button", { name: "Open “wissen”" }));
-    fireEvent.click(await screen.findByRole("checkbox", { name: "Select “Eins”" }));
-    const bar = screen.getByRole("region", { name: "Selected notes" });
-    expect(bar.textContent).toContain("1 note selected");
-    fireEvent.click(within(bar).getByRole("button", { name: "Move to…" }));
-    await chooseTarget("wissen");
-    fireEvent.change(screen.getByLabelText("New folder inside the chosen one (optional)"), {
-      target: { value: "neu" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Preview" }));
-
-    // The preview first: nothing is moved before «Move».
-    const preview = await screen.findByTestId("move-preview");
-    await waitFor(() => expect(preview.textContent).toContain("1 note moves to “wissen/neu”."));
-    expect(preview.textContent).toContain("In 1 other note, links get the new address.");
-    expect(moveCalls(calls).map((c) => c.args.dry_run)).toEqual([true]);
-    fireEvent.click(within(preview).getByRole("button", { name: "Move" }));
-    await waitFor(() => expect(moveCalls(calls)).toHaveLength(2));
-    expect(moveCalls(calls)[1]!.args).toEqual({ moves: [{ from: "wissen/eins.md", to: "wissen/neu/eins.md" }] });
-
-    // The way back, bound to the notes as they were left.
-    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
-    await waitFor(() => expect(moveCalls(calls)).toHaveLength(3));
-    expect(moveCalls(calls)[2]!.args).toEqual({
-      moves: [{ from: "wissen/neu/eins.md", to: "wissen/eins.md", base_fingerprint: "fp:wissen/neu/eins.md" }],
-      dry_run: true,
-    });
+    expect(matchFolderPath("fachwissen/lueftungstechnik", "lu\u0308ftung")).not.toBeNull();
+    // The mark covers the text's own characters, not the folded ones.
+    expect(wordRanges("Die Lüftung", "lueftung")).toEqual([[4, 11]]);
+    expect(wordRanges("Café Grösse", "cafe groesse")).toEqual([
+      [0, 4],
+      [5, 11],
+    ]);
   });
 
-  it("a refusal in the preview keeps «Move» off and says why", async () => {
-    const made = fakeAdapter((name) => {
-      if (name === "list_bundles") {
-        return {
-          structuredContent: {
-            admin: false,
-            bundles: [{ ...B[0], readers: ["everyone"], readers_declared: true, depth: 1, may_change: true }],
-            plain_folders: [],
-          },
-        };
-      }
-      if (name === "list_notes") return { structuredContent: { notes: [{ file: "wissen/eins.md", title: "Eins" }] } };
-      if (name === "move_notes") {
-        return {
-          structuredContent: {
-            dry_run: true,
-            moved: [],
-            rewritten: [],
-            reopened: [],
-            emptied: [],
-            problems: [
-              {
-                from: "wissen/eins.md",
-                to: "wissen/neu/eins.md",
-                reason: "file_target_exists",
-                params: { file: "wissen/neu/eins.md" },
-                message: "exists",
-              },
-            ],
-          },
-        };
-      }
-      return { structuredContent: {} };
-    });
-    render(
-      <BundleTree adapter={made.adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />,
+  it("a part of an umlaut marks the whole letter; an asterisk typed by habit says nothing", () => {
+    expect(wordRanges("Lüge", "lu")).toEqual([[0, 2]]);
+    expect(matchFolderPath("bauphysik", "*physik*")).not.toBeNull();
+    expect(matchFolderPath("bauphysik", "*")).toEqual({ ranges: [], atNameStart: false });
+  });
+
+  it("puts bundles first where asked, each group ranked as before", () => {
+    const { hits } = rankFolderPaths(
+      ["alpha/bau", "bau", "x/bauten"],
+      "bau",
+      (p) => p,
+      25,
+      (p) => p === "x/bauten",
     );
-    fireEvent.click(await screen.findByRole("button", { name: "Open “wissen”" }));
-    fireEvent.click(await screen.findByRole("checkbox", { name: "Select “Eins”" }));
-    fireEvent.click(screen.getByRole("button", { name: "Move to…" }));
-    await chooseTarget("wissen");
-    fireEvent.change(screen.getByLabelText("New folder inside the chosen one (optional)"), {
-      target: { value: "neu" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Preview" }));
-    const preview = await screen.findByTestId("move-preview");
-    await waitFor(() => expect(preview.textContent).toContain('"wissen/neu/eins.md" already exists'));
-    expect((within(preview).getByRole("button", { name: "Move" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(made.calls.filter((c) => c.name === "move_notes").every((c) => c.args.dry_run === true)).toBe(true);
+    expect(hits.map((h) => h.item)).toEqual(["x/bauten", "alpha/bau", "bau"]);
   });
 });
 
-describe("the bundle tree on the common folder tree (docs/graveyard/entwurf/ordnerbaum.md#tfx-5d6dabb)", () => {
-  function settingsTree() {
-    const opened: string[] = [];
+describe("the bundles in the settings count as every folder tree does (docs/graveyard/entwurf/ordnerbaum.md#tfx-5d6dabb)", () => {
+  function settings(admin = false) {
     const made = fakeAdapter((name) => {
       if (name === "list_bundles") {
         return {
           structuredContent: {
-            admin: false,
+            admin,
             bundles: [
               {
                 path: "wissen",
@@ -303,8 +197,17 @@ describe("the bundle tree on the common folder tree (docs/graveyard/entwurf/ordn
                 notes: 3,
                 notes_in_subtree: 5,
               },
+              {
+                path: "projekte/alpha",
+                bundle_id: "bnd_000002",
+                readers: ["team-alpha"],
+                readers_declared: true,
+                depth: 2,
+                may_change: true,
+                notes_in_subtree: 0,
+              },
             ],
-            plain_folders: ["wissen/a", "wissen/inbox"],
+            plain_folders: ["wissen/a", "wissen/inbox", "projekte"],
           },
         };
       }
@@ -331,52 +234,31 @@ describe("the bundle tree on the common folder tree (docs/graveyard/entwurf/ordn
       }
       return { structuredContent: {} };
     });
-    render(
-      <BundleTree
-        adapter={made.adapter}
-        onOpen={(f) => opened.push(f)}
-        onMutated={() => {}}
-        onToast={() => {}}
-        reloadKey={0}
-      />,
-    );
-    return { ...made, opened };
+    render(<BundleTable adapter={made.adapter} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
+    return made;
   }
 
   it("counts the readable notes in a folder and below it, the inbox left out, as the search panel does", async () => {
-    settingsTree();
-    const row = (await screen.findByText("wissen")).closest(".ftv-row") as HTMLElement;
+    settings();
+    const row = (await screen.findByText("wissen")).closest("tr") as HTMLElement;
     // 1 in «wissen» and 2 in «wissen/a»; the 2 in the inbox are not counted.
-    await waitFor(() => expect(row.querySelector(".ns-count")?.textContent).toBe("3"));
+    await waitFor(() => expect(row.querySelector(".bt-count")?.textContent).toBe("3"));
   });
 
-  it("on a note Space ticks it and Enter opens it; the context-menu key opens a row's «…», which Tab does not reach", async () => {
-    const { opened } = settingsTree();
-    fireEvent.click(await screen.findByRole("button", { name: "Open “wissen”" }));
-    const box = (await screen.findByRole("checkbox", { name: "Select “Eins”" })) as HTMLInputElement;
-    const note = box.closest('[data-part="item"]') as HTMLElement;
-    fireEvent.keyDown(note, { key: " " });
-    await waitFor(() => expect(box.checked).toBe(true));
-    expect(screen.getByRole("region", { name: "Selected notes" }).textContent).toContain("1 note selected");
-    fireEvent.keyDown(note, { key: "Enter" });
-    expect(opened).toEqual(["wissen/eins.md"]);
-
-    const trigger = screen.getByRole("button", { name: "Actions for “wissen”" });
-    expect(trigger.getAttribute("tabindex")).toBe("-1");
-    const control = screen.getByText("wissen").closest('[data-part="branch-control"]') as HTMLElement;
-    fireEvent.keyDown(control, { key: "ContextMenu" });
-    expect(await screen.findByRole("menuitem", { name: "New subfolder…" })).toBeTruthy();
+  it("shows bundles, not the folders and notes inside: those are the explorer's (ADR 0101)", async () => {
+    const { calls } = settings();
+    expect(await screen.findByText("projekte/alpha")).toBeTruthy();
+    expect(screen.queryByText("wissen/a")).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: /^Select/ })).toBeNull();
+    expect(calls.some((c) => c.name === "list_notes")).toBe(false);
   });
 
-  it("the filter looks at the whole path; a hit below another stays closed under it", async () => {
-    settingsTree();
-    await screen.findByText("wissen");
-    fireEvent.change(screen.getByLabelText("Filter folders"), { target: { value: "wissen" } });
-    // «wissen/a» holds the word too, but only in «wissen»: the top hit is
-    // shown closed, so a word that stands in a whole branch does not open it.
-    await waitFor(() => expect(screen.getAllByText("wissen", { selector: "mark" })).toHaveLength(1));
-    expect(screen.queryByText("a")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Open “wissen”" }));
-    expect(await screen.findByText("a")).toBeTruthy();
+  it("empty bundles can be left out", async () => {
+    settings();
+    await screen.findByText("projekte/alpha");
+    await waitFor(() => expect(screen.getByText("wissen").closest("tr")!.textContent).toContain("3"));
+    fireEvent.click(screen.getByLabelText("Show empty bundles"));
+    await waitFor(() => expect(screen.queryByText("projekte/alpha")).toBeNull());
+    expect(screen.getByText("wissen")).toBeTruthy();
   });
 });

@@ -30,7 +30,7 @@ import { loadVocabulary } from "./write-path.js";
  * Of each end the asker sees file, id and title only when she may read
  * it, as everywhere else (ADR 0010): an admin administers the bundles, she
  * does not read them all. Bundle paths and group names she sees anyway in
- * «Roles per bundle».
+ * «Bundles and roles».
  *
  * From the directory, one query; refused without it (directory_unavailable),
  * as the editor's lists.

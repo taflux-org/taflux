@@ -1,8 +1,9 @@
 import { type JSX, type ReactNode, type Ref, useCallback, useRef } from "react";
-import { type FolderRow, matchFolderPath, rankFolderPaths } from "../folder-tree.js";
+import { type FolderRow, rankFolderPaths } from "../folder-tree.js";
 import { useI18n } from "../i18n.js";
 import { FolderMark } from "./FolderMark.js";
 import { FolderTreeView } from "./FolderTreeView.js";
+import { MarkedPath } from "./MarkedPath.js";
 import { TermCombobox } from "./TermCombobox.js";
 
 /**
@@ -68,21 +69,15 @@ export function FolderPicker(props: FolderPickerProps): JSX.Element {
 
   /** The path with every typed word marked. */
   const shown = (row: FolderRow): JSX.Element => {
-    const ranges = matchFolderPath(row.path, text)?.ranges ?? [];
-    const parts: (JSX.Element | string)[] = [];
-    let at = 0;
-    for (const [from, to] of ranges) {
-      parts.push(row.path.slice(at, from), <mark key={from}>{row.path.slice(from, to)}</mark>);
-      at = to;
-    }
-    parts.push(row.path.slice(at));
     return (
       <span className="fp-hit" title={row.path}>
         <FolderMark kind={row.kind} size={13} />
         {/* Cut at the front when too long, so the folder's own name stays
             (docs/graveyard/entwurf/ordnerbaum.md#tfx-104a988); the full path is the title. */}
         <span className="fp-path">
-          <bdi>{parts}</bdi>
+          <bdi>
+            <MarkedPath path={row.path} typed={text} />
+          </bdi>
         </span>
       </span>
     );

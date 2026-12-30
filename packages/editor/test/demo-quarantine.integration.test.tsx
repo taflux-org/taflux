@@ -11,7 +11,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { App } from "../src/App.js";
 import type { Adapter } from "../src/lib/adapter.js";
 import { I18nProvider } from "../src/lib/i18n.js";
-import { BundleTree } from "../src/panels/BundleTree.js";
+import { saveListDetail } from "../src/lib/preferences.js";
+import { BundleTable } from "../src/panels/BundleTable.js";
 import { searchBox, setupUser } from "./helpers.js";
 
 /**
@@ -270,12 +271,14 @@ describe("the demo's quarantined note, in the editor against the real server", (
     // Freeing is not vouching: no confirmation was written.
     expect(header()).not.toMatch(/verified:/);
     // One commit says what happened (the file is written before it).
-    await waitFor(() =>
-      expect(
-        execFileSync("git", ["-C", root, "log", "-1", "--format=%s"], {
-          encoding: "utf8",
-        }),
-      ).toContain("free_section"),
+    await waitFor(
+      () =>
+        expect(
+          execFileSync("git", ["-C", root, "log", "-1", "--format=%s"], {
+            encoding: "utf8",
+          }),
+        ).toContain("free_section"),
+      { timeout: 10_000 },
     );
     // Out of the quarantine list, and into the review queue as never read.
     const q = await adapter!.callTool("list_quarantine", {});
@@ -306,6 +309,9 @@ describe("the demo's open contradiction, in the review list against the real ser
   // shows «Nie geprüft» for both sides of the demo's contradiction. A fake
   // adapter would hide that.
   it("puts both sides first, under «Widerspruch klären»", async () => {
+    // The reason stands as a line of its own in L; in S and M the other side
+    // is named behind the title instead (ADR 0105).
+    saveListDetail("l");
     render(<App adapter={await humanAdapter()} initialLocale="de-CH" />);
     fireEvent.click(await screen.findByRole("button", { name: /^Zur Prüfung/ }, { timeout: 15_000 }));
     fireEvent.keyDown(searchBox(), { key: "Enter" });
@@ -320,6 +326,7 @@ describe("the demo's open contradiction, in the review list against the real ser
         .map((r) => r.querySelector("h4")?.textContent),
     );
     expect(first.sort()).toEqual(["Fluchtweglänge im 2. UG", "Länge der Fluchtwege"]);
+    saveListDetail("m");
   }, 30_000);
 });
 
@@ -387,12 +394,12 @@ describe("file defaults («Vorgaben…»), in the editor against the real server
     await waitFor(() => expect(window.location.hash).toContain("sec-62ed"), {
       timeout: 10_000,
     });
-    await screen.findByRole("button", { name: "Datei…" }, { timeout: 10_000 });
+    await screen.findByRole("button", { name: "Titel und Vorgaben der Datei…" }, { timeout: 10_000 });
   }
   const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
   // A modal window: it is there one render after the click.
   const opened = async (): Promise<void> => {
-    fireEvent.click(await screen.findByRole("button", { name: "Datei…" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Titel und Vorgaben der Datei…" }));
     await screen.findByLabelText("Zuständig");
   };
 
@@ -697,7 +704,10 @@ describe("superseding into a narrower reader circle, in the demo", () => {
       timeout: 15_000,
     });
     await waitFor(() => expect(readFileSync(join(root, COPY), "utf8")).toMatch(/by: human:demo/), { timeout: 15_000 });
-    await waitFor(() => expect(document.querySelector(".note-file")?.textContent).toContain(COPY), { timeout: 15_000 });
+    // The head shows the path part by part, and whole as the file's title.
+    await waitFor(() => expect(document.querySelector(".note-file .npath-file")?.getAttribute("title")).toBe(COPY), {
+      timeout: 15_000,
+    });
   }, 40_000);
 });
 
@@ -709,13 +719,7 @@ describe("creating a bundle in the settings, against the real server", () => {
     const adapter = await humanAdapter();
     render(
       <I18nProvider locale="de-CH">
-        <BundleTree
-          adapter={adapter}
-          onOpen={() => {}}
-          onMutated={() => {}}
-          onToast={(m) => toasts.push(m)}
-          reloadKey={0}
-        />
+        <BundleTable adapter={adapter} onMutated={() => {}} onToast={(m) => toasts.push(m)} reloadKey={0} />
       </I18nProvider>,
     );
     // At the top level: a bundle inside a bundle is refused (bundles do

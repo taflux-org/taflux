@@ -53,3 +53,27 @@ export function clearNavRecords(): void {
     // Nothing readable, nothing to clear.
   }
 }
+
+/**
+ * The folders open in the explorer, for the tab: with the same prefix, so
+ * signing in and out clears them too. A folder's name can say something one
+ * should not leave behind (ADR 0015), so not `localStorage`.
+ */
+const EXPLORER_KEY = `${NAV_PREFIX}explorer`;
+
+export function loadExplorerFolders(): string[] {
+  try {
+    const parsed = JSON.parse(window.sessionStorage.getItem(EXPLORER_KEY) ?? "[]") as unknown;
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveExplorerFolders(paths: readonly string[]): void {
+  try {
+    window.sessionStorage.setItem(EXPLORER_KEY, JSON.stringify(paths));
+  } catch {
+    // The explorer opens closed next time.
+  }
+}

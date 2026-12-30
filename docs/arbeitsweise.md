@@ -35,10 +35,16 @@ Verbindliche Arbeitsanweisung für Mensch und KI bei der Softwareentwicklung von
   - `node_modules/`, `dist/`
   - `demo/`, `demo-gross/`, `demo-ingenieurbuero/`
   - `backups/`, `docs/example-repo/`
-- In der Arbeitskopie im Container darf die KI `pnpm install` (für Linux), Builds, gezielte Tests und Throwaway Tests ausführen, um Fehler vor dem Zurückschreiben zu finden. Die Arbeitskopie ist vom Nutzerordner getrennt; ihr `node_modules/` wird nie zurückgeschrieben.
+- In der Arbeitskopie im Container darf die KI `pnpm install` (für Linux), Builds, gezielte Tests und Throwaway Tests ausführen, um Fehler vor dem Zurückschreiben zu finden. **Keine ganze Test-Suite**: Die führt der Nutzer auf seinem Mac aus, dort ist sie viel schneller. Die Arbeitskopie ist vom Nutzerordner getrennt; ihr `node_modules/` wird nie zurückgeschrieben.
 - Nie Tests, Builds oder Installationen im Nutzerordner oder in der Linux-Shell auf dem Mac des Nutzers (`mnt/`) ausführen.
 - **PostgreSQL nicht selbst bauen oder installieren.** Für Tests mit Datenbank gibt es ein fertiges Abbild mit `pg_search` und `pgvector`, gebaut mit `docker/postgres/Dockerfile`: `../taflux-docker/taflux-pg-test-amd64.tar.gz` neben dem Projektordner. Nur dieses Abbild in die Arbeitskopie holen und verwenden; den Ordner `taflux-docker` nur lesend anfragen.
-- **Tests in der Arbeitskopie begrenzen:** Jeden Lauf mit einer Zeitgrenze starten (z. B. `timeout 200`) und die ganze Ausgabe in eine Logdatei der Arbeitskopie schreiben. Läuft er in die Zeitgrenze, abbrechen und das Log auswerten, statt zu warten oder blind zu wiederholen. Eventuell loop mit check auf error im log und kill prozess.
+- **Tests und Builds in der Arbeitskopie nur mit `scripts/lauf-pruefen.sh` starten**, nie mit einem festen `sleep` oder einem blossen `timeout`:
+
+  ```bash
+  bash scripts/lauf-pruefen.sh <Sekunden> <Logdatei> <Befehl> [Argumente …]
+  ```
+
+  Das Skript schreibt die ganze Ausgabe in die Logdatei und prüft sie alle 10 Sekunden. Beim ersten Fehler und nach Ablauf der Zeit beendet es den Befehl samt allen Prozessen, die er gestartet hat. Danach das Log auswerten, nicht blind wiederholen. Exit Code: der des Befehls, `1` bei einem Fehler im Log, `124` nach Ablauf der Zeit.
 - Git nur in der Arbeitskopie verwenden (`git diff`, `git add -A` zur Änderungsübersicht). Im Nutzerprojekt keine Git-Befehle; Branch und Commit erstellt der Nutzer.
 - Im Nutzerordner niemals schreiben in:
   - `node_modules/`, `dist/`

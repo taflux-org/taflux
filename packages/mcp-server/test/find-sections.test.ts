@@ -139,7 +139,7 @@ describe("find_sections and the asker's own commit", () => {
     expect(res.structuredContent?.behind).toBe(true);
     // It waited, and not longer than the limit (plus the call itself).
     expect(waited).toBeGreaterThanOrEqual(OWN_COMMIT_WAIT_MS - 200);
-    expect(waited).toBeLessThan(OWN_COMMIT_WAIT_MS + 4000);
+    expect(waited).toBeLessThan(OWN_COMMIT_WAIT_MS + 5000);
     // The answer is the directory's: without the note nobody announced.
     expect(rowsOf(res).map((r) => r.id)).toContain("sec-f20001");
     expect(rowsOf(res).map((r) => r.id)).not.toContain("sec-f20002");

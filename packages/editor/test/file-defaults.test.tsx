@@ -41,7 +41,7 @@ describe("file defaults in the editor", () => {
       owner: "team-platform",
       review_interval: "6M",
     });
-    fireEvent.click(screen.getByText("File settings…"));
+    fireEvent.click(screen.getByRole("button", { name: "File settings…" }));
     // A modal window: it is there one render later.
     fireEvent.change(await screen.findByLabelText("Review interval"), {
       target: { value: "3M" },
@@ -57,15 +57,15 @@ describe("file defaults in the editor", () => {
 
   it("writes nothing when nothing changed", async () => {
     const { calls } = box({ owner: "team-platform" });
-    fireEvent.click(screen.getByText("File settings…"));
+    fireEvent.click(screen.getByRole("button", { name: "File settings…" }));
     fireEvent.click(await screen.findByText("Save"));
-    await waitFor(() => expect(screen.getByText("File settings…")).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("button", { name: "File settings…" })).toBeTruthy());
     expect(calls.some((c) => c.name === "set_file_defaults")).toBe(false);
   });
 
   it("offers the ceiling for maintenance by machines, with «none»", async () => {
     box();
-    fireEvent.click(screen.getByText("File settings…"));
+    fireEvent.click(screen.getByRole("button", { name: "File settings…" }));
     const select = (await screen.findByLabelText(
       // «Maintenance» as on the axis (glossar-de-en.md, I-8).
       "Most maintenance by machines allowed",
@@ -94,7 +94,7 @@ describe("the note's title in the «File settings…» window", () => {
 
   it("shows the stored title, and sends only it when only it changed", async () => {
     const { calls, saved } = titled("Projekt Nordlicht");
-    fireEvent.click(screen.getByText("File settings…"));
+    fireEvent.click(screen.getByRole("button", { name: "File settings…" }));
     const field = (await screen.findByLabelText("Title of the note")) as HTMLInputElement;
     expect(field.value).toBe("Projekt Nordlicht");
     fireEvent.change(field, { target: { value: "  Nordlicht  " } });
@@ -116,7 +116,7 @@ describe("the note's title in the «File settings…» window", () => {
 
   it("an emptied title is sent as empty text: the note becomes untitled", async () => {
     const { calls } = titled("Projekt Nordlicht");
-    fireEvent.click(screen.getByText("File settings…"));
+    fireEvent.click(screen.getByRole("button", { name: "File settings…" }));
     fireEvent.change(await screen.findByLabelText("Title of the note"), {
       target: { value: "" },
     });
@@ -137,7 +137,7 @@ describe("the note's title in the «File settings…» window", () => {
 
   it("says so when the server did not store a title equal to the first heading", async () => {
     const { toasts } = titled(undefined, { dropped: "same_as_heading" });
-    fireEvent.click(screen.getByText("File settings…"));
+    fireEvent.click(screen.getByRole("button", { name: "File settings…" }));
     fireEvent.change(await screen.findByLabelText("Title of the note"), {
       target: { value: "Stand" },
     });
@@ -149,7 +149,7 @@ describe("the note's title in the «File settings…» window", () => {
 
   it("an unchanged title sends nothing", async () => {
     const { calls } = titled("Projekt Nordlicht");
-    fireEvent.click(screen.getByText("File settings…"));
+    fireEvent.click(screen.getByRole("button", { name: "File settings…" }));
     await screen.findByLabelText("Title of the note");
     fireEvent.click(screen.getByText("Save"));
     expect(calls).toEqual([]);

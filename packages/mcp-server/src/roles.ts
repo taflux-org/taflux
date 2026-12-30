@@ -115,6 +115,8 @@ export const ROLE_RULES: Readonly<Record<string, RoleRule>> = {
   list_review_queue: { need: "none" },
   find_sections: { need: "none" },
   directory_overview: { need: "none" },
+  // Names of notes in readable bundles, for the explorer: reads only.
+  browse_notes: { need: "none" },
   // The inbox notes of the readable bundles: reads only, as
   // list_review_queue, whose `inbox` it gives.
   list_inbox: { need: "none" },

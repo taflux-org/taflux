@@ -305,7 +305,6 @@ export type Key =
   | "ba.lockedTitle"
   | "ba.resetFailed"
   | "ba.deleted"
-  | "bt.bundles"
   | "bt.treeClean"
   | "bt.treeWarnings"
   | "bt.noBundles"
@@ -313,10 +312,7 @@ export type Key =
   | "bt.firstBundle"
   | "bt.isBundle"
   | "bt.root"
-  | "bt.declaredHere"
-  | "bt.inherited"
   | "bt.inheritedMark"
-  | "bt.foldersNote"
   | "bt.plainFolder"
   | "bt.fileInto"
   | "bt.filedInto"
@@ -441,17 +437,17 @@ export type Key =
   | "ctx.quarantine"
   | "ctx.mine"
   | "search.placeholder"
+  | "search.hint"
+  | "search.hintFolder"
   | "search.clear"
   | "search.listLabel"
-  | "mode.toAdvanced"
-  | "mode.toSimple"
-  | "mode.advNote"
+  | "panel.filters"
+  | "panel.filterHint"
   | "panel.run"
   | "panel.help"
   | "panel.axes"
   | "panel.any"
   | "panel.folders"
-  | "panel.allFolders"
   | "panel.folderHint"
   | "panel.recent"
   | "panel.narrow"
@@ -487,6 +483,10 @@ export type Key =
   | "list.withheld"
   | "list.receipt"
   | "list.receiptAll"
+  | "detail.title"
+  | "detail.s"
+  | "detail.m"
+  | "detail.l"
   | "list.removeFilter"
   | "list.loadMore"
   | "list.loadingMore"
@@ -764,7 +764,6 @@ export type Key =
   | "set.delivery"
   | "set.kinds"
   | "set.relations"
-  | "set.people"
   | "set.accountability"
   | "set.lead.accountability"
   | "set.operational_notices"
@@ -820,7 +819,6 @@ export type Key =
   | "set.lead.delivery"
   | "set.lead.kinds"
   | "set.lead.relations"
-  | "set.lead.people"
   | "set.lead.review"
   | "set.cycle.title"
   | "set.cycle.text"
@@ -1068,10 +1066,8 @@ export type Key =
   | "title.page"
   | "hit.region"
   | "hit.position"
-  | "hit.for"
   | "hit.prev"
   | "hit.next"
-  | "hit.close"
   | "panel.views"
   | "panel.viewShown"
   | "session.region"
@@ -1098,6 +1094,7 @@ export type Key =
   | "list.wordsHeading"
   | "list.similarHeading"
   | "list.blockShown"
+  | "list.below"
   | "list.showAll"
   | "list.moreWords"
   | "list.moreSimilar"
@@ -1198,7 +1195,6 @@ export type Key =
   | "roles.nobody"
   | "roles.likeMaintainers"
   | "roles.fourEyesHint"
-  | "roles.edit"
   | "roles.editFor"
   | "roles.confirmersEmpty"
   | "roles.groups"
@@ -1248,9 +1244,7 @@ export type Key =
   | "rel.contradictedLocally"
   | "prec.parallel"
   | "prec.contradictedLocally"
-  | "roles.th.scope"
   | "roles.scopeLocal"
-  | "roles.scopeShared"
   | "roles.scopeLocalToggle"
   | "roles.scopeHint"
   | "srv.contradiction_between_local"
@@ -1495,7 +1489,6 @@ export type Key =
   | "ft.newBundleHere"
   | "ft.rename"
   | "ft.newSubfolder"
-  | "ft.selectNotes"
   | "ft.merge"
   | "ft.mergeTitle"
   | "ft.dissolve"
@@ -1505,26 +1498,19 @@ export type Key =
   | "ft.deleteInbox"
   | "ft.deleteAsk"
   | "ft.roles"
-  | "ft.noNotes"
   | "ft.noNotesHere"
   | "ft.moved"
   | "ft.undo"
   | "ft.undoTitle"
   | "ft.close"
-  | "ft.otherBundleAsk"
-  | "ft.otherBundleYes"
-  | "ft.otherBundleNo"
   | "ft.subfolderTitle"
   | "ft.renameTitle"
   | "ft.newName"
   | "ft.selectNote"
-  | "ft.nextPage"
   | "ft.selectionLabel"
-  | "ft.selectedAll"
   | "ft.selected"
   | "ft.moveTitle"
   | "ft.moveTo"
-  | "ft.clearSelection"
   | "ft.failed"
   | "ft.subfolderIn"
   | "ft.subfolderHow"
@@ -1562,7 +1548,88 @@ export type Key =
   | "srv.vocab_related_reverse"
   | "srv.vocab_role_protected"
   | "srv.vocab_role_protected_merge"
-  | "ops.ops_related_term_missing";
+  | "ops.ops_related_term_missing"
+  | "ac.readers"
+  | "ac.readersMore"
+  | "ac.open"
+  | "ac.title"
+  | "ac.read"
+  | "ac.change"
+  | "ac.confirm"
+  | "ac.you"
+  | "ac.mayRead"
+  | "ac.mayChange"
+  | "ac.mayConfirm"
+  | "ac.scope"
+  | "ac.roles"
+  | "ac.everyone"
+  | "bc.label"
+  | "bc.show"
+  | "cl.what"
+  | "bt.outerFolder"
+  | "sug.bundle"
+  | "sug.folder"
+  | "ex.title"
+  | "ex.open"
+  | "ex.command"
+  | "ex.close"
+  | "ex.search"
+  | "ex.tree"
+  | "ex.hits"
+  | "ex.folders"
+  | "ex.notes"
+  | "ex.none"
+  | "ex.moreNotes"
+  | "ex.inInbox"
+  | "ex.inboxLine"
+  | "ex.countNotes"
+  | "ex.countSections"
+  | "ex.info"
+  | "ex.newNote"
+  | "ex.select"
+  | "ex.offRole"
+  | "ex.offInbox"
+  | "ex.selectAllIn"
+  | "ex.selectCancel"
+  | "ex.home"
+  | "ex.homeAll"
+  | "nn.place"
+  | "set.shortcuts"
+  | "set.lead.shortcuts"
+  | "sc.explorer"
+  | "sc.search"
+  | "sc.press"
+  | "sc.editor"
+  | "sc.reset"
+  | "sc.needsModifier"
+  | "sc.taken"
+  | "sc.browser"
+  | "ex.favs"
+  | "ex.favAddNamed"
+  | "ex.favRemoveNamed"
+  | "ex.favFull"
+  | "ex.favFailed"
+  | "ex.rest"
+  | "ex.pin"
+  | "ex.unpin"
+  | "ex.viewTree"
+  | "ex.viewList"
+  | "ex.listTop"
+  | "ex.listEmpty"
+  | "bt.filter"
+  | "bt.checked"
+  | "bt.neverChecked"
+  | "bt.noHit"
+  | "scope.all"
+  | "scope.label"
+  | "scope.unlisted"
+  | "scope.title"
+  | "scope.pick"
+  | "scope.everywhere"
+  | "place.in"
+  | "place.up"
+  | "nn.placeNone"
+  | "back.resultsShort";
 
 export interface ParamMap {
   "ax.curateNone": { term: string | number };
@@ -1685,11 +1752,13 @@ export interface ParamMap {
   "signin.who": { name: string | number; groups: string | number };
   "boot.start": { command: string | number };
   "search.placeholder": { view: string | number };
+  "search.hintFolder": { folder: string | number };
   "panel.impliedNote": { view: string | number };
   "panel.inContextN": { n: string | number };
   "panel.inContextFirstN": { n: string | number; total: string | number };
   "sug.nothing": { input: string | number };
   "sug.moreFolders": { count: number };
+  "foot.cmdk": { key: string | number };
   "list.withheld": { count: number };
   "list.loadMore": { count: number };
   "blank.filtered": { view: string | number };
@@ -2010,7 +2079,6 @@ export interface ParamMap {
   "back.note": { title: string | number };
   "title.page": { page: string | number };
   "hit.position": { n: string | number; total: string | number };
-  "hit.for": { q: string | number };
   "session.reviewPos": { n: string | number; total: string | number };
   "session.quarantinePos": { n: string | number; total: string | number };
   "session.reviewAll": { count: number };
@@ -2022,6 +2090,7 @@ export interface ParamMap {
   "session.doneElsewhere": { count: string | number };
   "list.count": { count: number };
   "list.blockShown": { shown: string | number; total: string | number };
+  "list.below": { title: string | number };
   "list.showAll": { parts: string | number };
   "list.moreWords": { count: number };
   "list.moreSimilar": { count: number };
@@ -2192,8 +2261,6 @@ export interface ParamMap {
   "ft.moved": { count: number };
   "ft.renameTitle": { folder: string | number };
   "ft.selectNote": { title: string | number };
-  "ft.nextPage": { count: string | number };
-  "ft.selectedAll": { count: number; folder: string | number };
   "ft.selected": { count: number };
   "ft.moveTitle": { count: number };
   "ft.subfolderIn": { folder: string | number };
@@ -2218,6 +2285,30 @@ export interface ParamMap {
     term: string | number;
     role: string | number;
   };
+  "ac.readers": { groups: string | number };
+  "ac.readersMore": { group: string | number; more: string | number };
+  "ac.title": { bundle: string | number };
+  "ac.you": { what: string | number };
+  "bc.show": { folder: string | number };
+  "ex.none": { query: string | number };
+  "ex.moreNotes": { count: number };
+  "ex.inboxLine": { count: number };
+  "ex.countNotes": { count: number };
+  "ex.countSections": { count: number };
+  "ex.offRole": { groups: string | number };
+  "ex.selectAllIn": { folder: string | number };
+  "sc.editor": { key: string | number };
+  "sc.needsModifier": { mod: string | number };
+  "sc.taken": { key: string | number };
+  "sc.browser": { key: string | number };
+  "ex.favAddNamed": { name: string | number };
+  "ex.favRemoveNamed": { name: string | number };
+  "ex.favFull": { count: string | number };
+  "ex.rest": { count: string | number };
+  "bt.noHit": { query: string | number };
+  "scope.label": { folder: string | number };
+  "scope.unlisted": { folder: string | number };
+  "place.up": { name: string | number; parent: string | number };
 }
 
 export type Params<K extends Key> = K extends keyof ParamMap

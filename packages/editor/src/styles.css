@@ -23,6 +23,8 @@
   --ink-mute: #8b8271;
   --accent: #2f6f6a;
   --accent-soft: #2f6f6a14;
+  /* The same on `--raised`, but opaque: what lies over a row needs its ground. */
+  --row-shown: #eff3ee;
   --warn: #a6452f;
   --hl: #f3e2b9;
   --hover: #f1eee3;
@@ -212,40 +214,9 @@ code {
     padding: 0;
   }
 }
-.viewcell {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  flex: none;
-}
-.searchcell {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  flex: 1;
-}
-.searchcell .sw {
+.qbar2 .sw {
   max-width: none;
   flex: 1;
-}
-.viewbtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  border: 1px solid var(--edge-2);
-  background: var(--paper);
-  padding: 5px 10px 5px 12px;
-  border-radius: 8px;
-  font: 500 14.5px var(--sans);
-  color: var(--accent);
-}
-.viewbtn:hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-.viewbtn svg {
-  color: var(--ink-mute);
 }
 .viewmenu,
 .moremenu {
@@ -288,12 +259,6 @@ code {
   margin-left: auto;
   font-size: 11.5px;
   color: var(--ink-mute);
-}
-/* «My area» below the views (ADR 0078): a place, not a view. */
-.viewmenu-sep {
-  border: none;
-  border-top: 1px solid var(--edge-2);
-  margin: 5px 4px;
 }
 .viewmenu .meta {
   margin-left: auto;
@@ -416,6 +381,31 @@ code {
 .sw.big input {
   font-size: 16px;
 }
+/* Where the search looks, a symbol at the start of the field. Its width is
+   fixed: whatever the field holds, the text begins at the same place. */
+.scopebtn,
+.scopeslot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  flex: none;
+  width: 40px;
+  height: 28px;
+  margin-left: -5px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-mute);
+}
+.scopebtn:hover {
+  background: var(--hover);
+}
+.scopebtn.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
 .smode {
   display: flex;
   gap: 2px;
@@ -453,8 +443,13 @@ code {
 }
 .pcols {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 220px;
-  gap: 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+@media (max-width: 620px) {
+  .pcols {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .pcols > div {
   min-width: 0;
@@ -536,11 +531,17 @@ code {
   font-weight: 500;
   background: #ece8db;
 }
-/* The folder of the row marked in the list beside the tree. */
-.ftv-row.shown {
-  box-shadow: inset 0 0 0 1px var(--accent);
+/* The row one is at (the explorer): a ground, no frame. A frame is the focus,
+   and there is only one of it. */
+.ftv-row.shown,
+.ex-tree .ftv-line:hover > .ftv-row.shown {
+  background: var(--row-shown);
 }
-.ftv-row:focus-visible {
+/* In the explorer always, not only where the browser sees a keyboard at work:
+   after a click, and for ⌘E, it would draw none. */
+.ftv-row:focus-visible,
+.explorer .ftv-row:focus,
+.explorer .ex-list [data-row]:focus {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
@@ -716,14 +717,6 @@ code {
   border-top: 1px solid var(--edge);
   margin: 14px 0 4px;
 }
-.sugcols {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 230px;
-}
-.sugcols > .treecol {
-  border-left: 1px solid var(--edge);
-  padding: 8px 12px 10px;
-}
 .sug {
   width: 100%;
   text-align: left;
@@ -741,6 +734,33 @@ code {
 .sug .k {
   font-family: var(--mono);
   font-size: 12.5px;
+}
+/* A folder: its mark, then the path, which may break anywhere when long. */
+.sug .k.path {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  font-family: var(--sans);
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+.sug .k.path > span:last-child {
+  min-width: 0;
+}
+.sug .k.path .fmark {
+  align-self: flex-start;
+  margin-top: 3px;
+}
+.mp-way {
+  color: var(--ink-mute);
+}
+.mp-name {
+  font-weight: 500;
+}
+.sug mark {
+  background: var(--hl);
+  color: inherit;
+  border-radius: 2px;
 }
 .sug .colon {
   opacity: 0.5;
@@ -825,44 +845,85 @@ code {
   letter-spacing: -0.01em;
   margin: 0 0 42px;
 }
-.ctxpick {
+/* The views below the search field, on the start page and above the list
+   (ADR 0105): words, not buttons with a frame. On a narrow screen the row
+   scrolls sideways. */
+.viewlinks {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  gap: 2px 6px;
+  min-width: 0;
+  margin-left: -8px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
-.ctxopt {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  border: 1px solid var(--edge-2);
-  background: var(--paper);
-  border-radius: 9px;
-  padding: 7px 13px;
-  font-size: 13.5px;
+.viewlink {
+  flex: none;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  font: 400 13.5px var(--sans);
   color: var(--ink-soft);
+  white-space: nowrap;
 }
-.ctxopt:hover {
-  border-color: var(--ink-mute);
-}
-.ctxopt.on {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+.viewlink:hover {
   color: var(--accent);
-  font-weight: 500;
+  background: var(--accent-soft);
 }
-.ctxopt .n {
+.viewlink:focus-visible {
+  outline-offset: -2px;
+}
+.viewlink[aria-current] {
+  font-weight: 600;
+  color: var(--ink);
+  background: none;
+  cursor: default;
+}
+.viewlink .n {
+  margin-left: 6px;
   font-size: 11.5px;
+  font-weight: 400;
   color: var(--ink-mute);
 }
-.ctxopt.on .n {
+/* How much the list shows, at the end of the row of views. */
+.detailswitch {
+  display: flex;
+  flex: none;
+  margin-left: auto;
+  border: 1px solid var(--edge-2);
+  border-radius: 7px;
+  overflow: hidden;
+}
+.detailswitch-i {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 24px;
+  font: 500 11.5px var(--sans);
+  color: var(--ink-mute);
+  cursor: pointer;
+}
+.detailswitch-i + .detailswitch-i {
+  border-left: 1px solid var(--edge);
+}
+.detailswitch-i:hover {
   color: var(--accent);
 }
-/* «My area» (ADR 0078): a place beside the views, not a view. */
-.ctxopt.ctxarea {
-  margin-left: 10px;
+.detailswitch-i[data-state="checked"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.detailswitch-i[data-focus-visible] {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.home .viewlinks {
+  margin: 10px 0 0 6px;
 }
 .homesearch {
-  margin: 12px 0 0;
+  margin: 0;
 }
 .homesearch .sw {
   max-width: none;
@@ -936,7 +997,8 @@ code {
 /* The list does not answer the field yet: other text typed and not sent,
    or a search on its way (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md
    #tfx-341cf45). Blurred like the list behind an open search panel. */
-.rlist.waiting > :not(.searching) {
+.rlist.waiting > .rows > :not(.rhead),
+.rlist.waiting .rhead > :not(.rplace) {
   filter: blur(var(--search-backdrop-blur))
     brightness(var(--search-backdrop-dim));
   pointer-events: none;
@@ -944,7 +1006,8 @@ code {
   transition: filter 0.15s ease;
 }
 /* Behind an open search panel the whole page is blurred already. */
-body:has(.sbox.focus) .rlist.waiting > :not(.searching) {
+body:has(.sbox.focus) .rlist.waiting > .rows > :not(.rhead),
+body:has(.sbox.focus) .rlist.waiting .rhead > :not(.rplace) {
   filter: none;
 }
 .rlist > .searching {
@@ -978,7 +1041,8 @@ body:has(.sbox.focus) .rlist.waiting > :not(.searching) {
     animation: none;
     border-top-color: var(--edge);
   }
-  .rlist.waiting > :not(.searching) {
+  .rlist.waiting > .rows > :not(.rhead),
+  .rlist.waiting .rhead > :not(.rplace) {
     filter: opacity(0.45);
     transition: none;
   }
@@ -1056,11 +1120,11 @@ body:has(.sbox.focus) .rlist.waiting > :not(.searching) {
 }
 /* The mixed list's two blocks, «Wortsuche» and «Bedeutungssuche»: each
    heading stays on top while its own rows pass (a sticky element sticks
-   inside its section only), the group heads of the notes below it. A quiet
+   inside its section only), and with it the way to the other block. A quiet
    grey heading between the blocks went unnoticed. Its text starts where the
-   group heads' dash starts, and its line runs as far as their lines; the
-   background covers the whole width, so no row shows beside it when it
-   sticks. */
+   names of the notes start, and its line runs as far as their lines; the
+   background covers the whole width and the mark of a note 3 px beside it,
+   so nothing shows next to it when it sticks. */
 .rblock-h {
   position: sticky;
   top: 0;
@@ -1069,15 +1133,24 @@ body:has(.sbox.focus) .rlist.waiting > :not(.searching) {
   height: 40px;
   display: flex;
   align-items: flex-end;
-  margin: 26px 0 8px;
-  padding: 0 13px 8px;
+  margin: 26px 0 8px -3px;
+  padding: 0 13px 8px 16px;
   background:
-    linear-gradient(var(--accent), var(--accent)) 13px 100% / calc(100% - 26px) 2px
+    linear-gradient(var(--accent), var(--accent)) 16px 100% / calc(100% - 29px) 2px
       no-repeat,
     var(--raised);
   font-size: 15px;
   font-weight: 600;
   color: var(--ink);
+}
+.rblock-h h3 {
+  margin: 0;
+  font: inherit;
+}
+.rblock-h .linkish {
+  margin-left: auto;
+  font-size: 12.5px;
+  font-weight: 400;
 }
 .rblock:first-child .rblock-h {
   margin-top: 6px;
@@ -1088,9 +1161,6 @@ body:has(.sbox.focus) .rlist.waiting > :not(.searching) {
   font-size: 13px;
   color: var(--ink-mute);
   white-space: pre;
-}
-.rblock .grp {
-  top: 40px;
 }
 /* «Load more» under the list (Schritt 10): the next 100 rows. */
 .loadmore {
@@ -1124,6 +1194,20 @@ body:has(.sbox.focus) .rlist.waiting > :not(.searching) {
   font: 400 15.5px var(--serif);
   margin: 0 0 1px;
 }
+/* The section it stands below, behind the title: the title takes the room it
+   needs, this what is left. */
+.rowhead h4:has(+ .rparent) {
+  flex: 0 1 auto;
+}
+.rparent {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  color: var(--ink-mute);
+}
 .rrow .s {
   font-size: 12.5px;
   color: var(--ink-mute);
@@ -1132,7 +1216,7 @@ body:has(.sbox.focus) .rlist.waiting > :not(.searching) {
   white-space: nowrap;
   display: block;
 }
-/* Indented by the number of visible ancestors, not by heading level. */
+/* Indented by the number of ancestors, where a list holds whole notes. */
 .rrow.lv1 {
   padding-left: 29px;
 }
@@ -1153,18 +1237,35 @@ body:has(.sbox.focus) .rlist.waiting > :not(.searching) {
 .marker.flag {
   color: var(--warn);
 }
+/* A section: its title and what is said below or behind it. The title's
+   button reaches over all of it; only the links lie above. */
+.rsec {
+  position: relative;
+}
+.rsec:hover {
+  background: var(--hover);
+}
+.rsec > .rrow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.rsec .prec .linkish {
+  position: relative;
+  z-index: 1;
+}
 .grpwrap {
   margin-top: 22px;
 }
 .grpwrap:first-child {
   margin-top: 6px;
 }
-.grpwrap .rrow:last-child {
+.grpwrap > .rsec:last-child .rrow {
   border-bottom: none;
 }
 /* The lines on precedence under a row (2026-11-19): part of the row, so
    the row's line moves below them. */
-.rrow:has(+ .prec) {
+.rsec.told .rrow {
   border-bottom: none;
   padding-bottom: 2px;
 }
@@ -1180,7 +1281,7 @@ body:has(.sbox.focus) .rlist.waiting > :not(.searching) {
 .prec.lv2 {
   padding-left: 45px;
 }
-.grpwrap .prec:last-child {
+.grpwrap > .rsec:last-child .prec {
   border-bottom: none;
 }
 .prec .pl {
@@ -1195,38 +1296,45 @@ body:has(.sbox.focus) .rlist.waiting > :not(.searching) {
 .prec .linkish:hover {
   color: var(--accent);
 }
-/* The group head is a rubric, not an entry. */
+/* The group head is a rubric, not an entry: the note, where it lies, who
+   reads it. */
 .grp {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   width: 100%;
-  text-align: left;
-  border: none;
-  background: var(--paper);
-  padding: 5px 13px 7px;
-  position: sticky;
-  top: 0;
-  z-index: 1;
+  padding: 5px 13px 2px 0;
   font-size: 11px;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   color: var(--ink-mute);
 }
-.grp::before,
 .grp::after {
   content: "";
   height: 1px;
   background: var(--edge-2);
   flex: 1;
 }
-.grp::before {
-  max-width: 14px;
-  flex: none;
-  width: 14px;
+.grp-t {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 60px;
+  flex: 0 1 auto;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  font-size: 11px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
 }
-.grp:hover {
-  color: var(--ink-soft);
+/* The mark of a note, in the margin: it says where one begins. */
+.grp-t > svg {
+  flex: none;
+  opacity: 0.75;
+}
+.grp-t:hover b {
+  color: var(--accent);
 }
 .grp b {
   font-weight: 600;
@@ -1235,20 +1343,252 @@ body:has(.sbox.focus) .rlist.waiting > :not(.searching) {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* No title of its own (2026-11-13): said, quieter. */
-.grp b.untitled {
-  font-weight: 500;
-  font-style: italic;
-  color: var(--ink-mute);
-}
-.grp .gp {
-  font: 400 10.5px var(--mono);
+/* A file name stands as it is written. */
+.grp b.file {
+  font: 500 12px var(--mono);
   letter-spacing: 0;
   text-transform: none;
+}
+/* Where a note lies, part by part (NotePath.tsx). */
+.npath {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.npath ol {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* The parts in the middle give way first, down to their mark and «…»; the
+   bundle and the last folder keep their names longest. */
+.npath li {
+  display: flex;
+  align-items: center;
+  flex: 0 1000 auto;
+  min-width: 34px;
+}
+.npath li.keeps {
+  flex-shrink: 1;
+  min-width: 48px;
+}
+.npath li + li::before {
+  content: "›";
+  flex: none;
+  padding: 0 3px;
+  color: var(--ink-mute);
+}
+.npath button,
+.npath .npath-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 1px 3px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  font: 400 12px var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-mute);
+}
+.npath button:hover {
+  background: var(--hover);
+  color: var(--accent);
+}
+.npath .fmark {
+  flex: none;
+}
+.npath-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 45%;
+}
+.npath-file {
+  font: 400 12px var(--sans);
+  color: var(--ink-soft);
+}
+/* Who may read (AccessButton.tsx). */
+.access {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  max-width: 260px;
+  padding: 1px 7px;
+  border: 1px solid var(--edge-2);
+  border-radius: 999px;
+  background: none;
+  font: 400 11.5px var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-soft);
+}
+.access:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.access-t {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.access-pop {
+  z-index: 60;
+  width: 320px;
+  max-width: calc(100vw - 24px);
+  padding: 12px 14px;
+  border: 1px solid var(--edge-2);
+  border-radius: 10px;
+  background: var(--raised);
+  box-shadow: 0 10px 30px #0000001f;
+  font: 400 13px/1.5 var(--sans);
+  color: var(--ink);
+}
+.access-pop:focus-visible {
+  outline: none;
+}
+.access-h {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+}
+.access-pop dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 3px 14px;
+  margin: 8px 0;
+}
+.access-pop dt {
+  color: var(--ink-mute);
+}
+.access-pop dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.access-pop p {
+  margin: 4px 0;
+}
+@media (max-width: 640px) {
+  /* The note's name and who reads it matter most where there is no room. */
+  /* The path on a line of its own: the bundle must stay visible. */
+  .grp {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .grp .npath {
+    order: 3;
+    flex: 1 0 100%;
+    padding-left: 13px;
+  }
+}
+/* Who reads the note stands at the right edge, the line before it: one quiet
+   column whatever the length of name and path (ADR 0105). */
+.grp::after {
+  order: 1;
+}
+.grp .access {
+  order: 2;
+}
+/* S and M (ADR 0105): the same rows set close, without lines and without the
+   beginning of the text; the notes are told apart by the space between them. */
+.dense .grpwrap {
+  margin-top: 12px;
+}
+.dense .grpwrap:first-child {
+  margin-top: 6px;
+}
+.dense .grp {
+  padding-top: 3px;
+  padding-bottom: 1px;
+}
+.dense .grp::after {
+  background: none;
+}
+.dense .grp-t {
+  font-size: 12.5px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.dense .rrow,
+.dense .prec {
+  border-bottom: none;
+}
+.dense .rrow {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+/* What is said of a section goes on behind its title, in the same line, so it
+   cannot be taken for the next one's. Too long, it wraps, set in. */
+.dense .rsec.told {
+  padding: 1px 13px 1px 29px;
+  text-indent: -16px;
+  font-size: 12.5px;
+}
+.dense .rsec.told.lv1 {
+  padding-left: 45px;
+}
+.dense .rsec.told.lv2 {
+  padding-left: 61px;
+}
+.dense .rsec.told > .rrow {
+  display: inline-block;
+  width: auto;
+  max-width: 100%;
+  padding: 0;
+  text-indent: 0;
+}
+.dense .rsec.told > .prec,
+.dense .prec .pl {
+  display: inline;
+  padding: 0;
+  white-space: normal;
+}
+.dense .prec .pl {
+  margin-left: 10px;
+}
+.dense .prec .linkish {
+  text-indent: 0;
+}
+.dense .prec .pl.flag {
+  color: var(--warn);
+}
+/* Without lines the eye does not find the way across: what is to be said of
+   a section stands right behind its title. */
+.dense .rowhead h4 {
+  flex: 0 1 auto;
+}
+.dense .rblock-h {
+  margin-top: 14px;
+  margin-bottom: 4px;
+}
+/* S: path and readers keep their place, so nothing moves when they appear.
+   They do so for the line of the note only: over a section one reads that
+   section, and something lighting up further up distracts. */
+.bare .grp-t {
+  flex-shrink: 0;
+  max-width: 70%;
+}
+.bare .npath,
+.bare .access {
+  opacity: 0;
+}
+.bare .grp:hover :is(.npath, .access),
+.bare .grp:focus-within :is(.npath, .access),
+.bare .access[data-state="open"] {
+  opacity: 1;
+}
+/* Without a pointer nothing can appear, and a button one does not see must
+   not be hit: there S leaves both out, M shows them. */
+@media (hover: none) {
+  .bare .npath,
+  .bare .access {
+    display: none;
+  }
 }
 .empty-list {
   padding: 22px 16px;
@@ -1278,16 +1618,18 @@ body:has(.sbox.focus) .workbody.results {
 .workbody.results {
   background: var(--raised);
 }
-/* The sticky group heads take the page's colour, or they stand out as bands. */
+/* The column is as wide as the search field, or starts under the brand where
+   the window is smaller (`--list-x`, `--list-w`, use-list-column.ts); without
+   them, centred. The mark before a note's name stands in the margin of the
+   rows: its drawing starts 3 px inside its box, so the box goes 3 px out and
+   the drawing lines up with the search field and the lines between the rows. */
 .workbody.results .grp {
-  background: var(--raised);
+  width: auto;
+  margin-left: -3px;
 }
-/* The column starts under the view button («Alle Notizen»), at any width
-   (`--list-x`, set by App.tsx); without it, centred. */
-.workbody.results .rlist > .ctx,
 .workbody.results .rows > * {
   box-sizing: border-box;
-  max-width: 860px;
+  max-width: var(--list-w, 860px);
   margin-left: auto;
   margin-right: auto;
 }
@@ -1298,24 +1640,9 @@ body:has(.sbox.focus) .workbody.results {
   padding-left: 16px;
   padding-right: 16px;
 }
-/* Above the list, the column of the rows (inside their 16 px): a flex item
-   with auto margins would shrink to its content and stand in the middle. */
-.workbody.results .rlist > .ctx,
-.workbody.results .rlist > .thorough-box {
-  box-sizing: border-box;
-  max-width: 860px;
-  width: min(860px, calc(100% - var(--list-x, 16px) - 16px));
-  margin-left: var(--list-x, auto);
-  margin-right: auto;
-}
-/* Filters on the left, the way through the list on the right; on a narrow
-   window the right part wraps below, still on the right. */
-.rtools .rnav {
+/* On the right; in a narrow window it wraps below, still on the right. */
+.rhead .rnav {
   margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
 }
 .workbody.results > .detail {
   flex: 1;
@@ -1366,12 +1693,6 @@ body:has(.sbox.focus) .workbody.results {
 .dhead .p {
   font: 400 10.5px var(--mono);
   color: var(--ink-mute);
-}
-.note-file {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
 }
 /* The move was refused for references: why, and superseding instead. */
 .mv-refused .warn {
@@ -3333,10 +3654,13 @@ button.rel-item:hover {
   border-radius: 8px;
   background: #0000000f;
 }
+/* The readers whole, in a column of their own: they are what a bundle is
+   for. Cut only when the names of the groups need more than half the row. */
 .ns-readers {
   font-size: 11px;
   color: var(--ink-mute);
-  max-width: 40%;
+  min-width: 110px;
+  max-width: 300px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3377,19 +3701,6 @@ button.rel-item:hover {
 .ft-tree .ftv-row[data-selected] {
   font-weight: 400;
   background: none;
-}
-.ft-menu {
-  margin-left: auto;
-  opacity: 0;
-}
-.ftv-line:hover .ft-menu,
-.ftv-line:focus-within .ft-menu {
-  opacity: 1;
-}
-@media (hover: none) {
-  .ft-menu {
-    opacity: 1;
-  }
 }
 .ft-tree .ftv-meta {
   display: flex;
@@ -3718,15 +4029,9 @@ button.rel-item:hover {
   background: var(--raised);
   font-size: 13px;
 }
-.hitbar .hitq {
-  color: var(--ink-mute);
-}
 .hitbar .hitnav {
   display: inline-flex;
   gap: 2px;
-}
-.hitbar .hitclose {
-  margin-left: auto;
 }
 /* A section the page moved to (flash.ts): a stripe at its left edge in the
    accent colour lights up and fades — for every way there (2026-11-13).
@@ -3830,16 +4135,148 @@ button.rel-item:hover {
   margin-left: auto;
 }
 
-/* The match count above the list (2026-10-03), where its width moves
-   nothing. Same column as the rows. */
-.rcount {
-  max-width: 860px;
-  width: min(860px, calc(100% - var(--list-x, 16px) - 16px));
+/* The second row of the bar: the views and how much the list shows. Same
+   ground as the bar and the only edge above the list; its text on the line of
+   the column. */
+.viewbar {
+  flex: none;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--edge);
+  background: var(--paper);
+}
+.qbar.with-search {
+  border-bottom: none;
+  padding-bottom: 6px;
+}
+.viewbar .detailswitch {
+  background: var(--raised);
+}
+/* The count, the place searched and the filters, while there are no rows. */
+.viewbar-in,
+.workbody.results > .rhead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: var(--list-w, 860px);
+  width: min(var(--list-w, 860px), calc(100% - var(--list-x, 16px) - 16px));
   box-sizing: border-box;
-  margin: 10px auto 0 var(--list-x, auto);
+  margin-right: auto;
+  margin-left: var(--list-x, auto);
   padding: 0 13px;
+}
+.workbody.results > .rhead {
+  flex: none;
+  margin-top: 14px;
+}
+/* Three distances: small inside a note, three times that between two notes
+   and after the line about the whole list. */
+.rows > .rhead {
+  padding: 14px 13px 0;
+}
+.rows > .grpwrap:first-child {
+  margin-top: 14px;
+}
+.rlist:not(.dense) .grpwrap {
+  margin-top: 36px;
+}
+.rlist:not(.dense) .rows > .grpwrap:first-child {
+  margin-top: 16px;
+}
+.rlist:not(.dense) .rblock > .grpwrap:first-child,
+.rlist:not(.dense) .rhead + .grpwrap {
+  margin-top: 24px;
+}
+.rlist:not(.dense) .rblock-h + .grpwrap {
+  margin-top: 14px;
+}
+.dense .rhead + .grpwrap,
+.dense .rblock > .grpwrap:first-child {
+  margin-top: 18px;
+}
+.dense .rblock-h + .grpwrap {
+  margin-top: 8px;
+}
+/* Above the heading of a search the line stays, and the heading below it: at
+   rest they stand where they stop, so nothing moves up before it stays. The
+   shadow covers what rounding leaves between the two. A small screen has no
+   room for both, there only the heading stays. */
+.rhead + .rblock > .rblock-h:first-child {
+  margin-top: 0;
+}
+@media (min-width: 761px) {
+  .rows > .rhead.stays {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    margin-left: calc(var(--list-x-in, 16px) - 3px);
+    max-width: calc(var(--list-w, 860px) + 3px);
+    padding-left: 16px;
+    background: var(--raised);
+    box-shadow: 0 1px 0 var(--raised);
+  }
+  .rows:has(> .rhead.stays) {
+    scroll-padding-top: var(--head-h, 34px);
+  }
+  .rhead.stays ~ .rblock > .rblock-h {
+    top: var(--head-h, 34px);
+  }
+}
+.rhead {
   font-size: 12.5px;
   color: var(--ink-mute);
+}
+.rplace {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 5px;
+  min-width: 0;
+}
+/* Without a count before it the symbol stands on the line of the text. */
+.rplace > .rplace-part:first-child {
+  margin-left: -5px;
+}
+.rcount {
+  margin: 0;
+}
+.rplace-path ol {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rplace-path li {
+  display: flex;
+  align-items: center;
+}
+.rplace-path li + li::before {
+  content: "›";
+  padding: 0 2px;
+}
+.rplace-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 5px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  font: 400 12.5px var(--sans);
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.rplace-part.here {
+  font-weight: 500;
+  color: var(--ink);
+}
+button.rplace-part:hover {
+  background: var(--accent-soft);
+}
+.rplace .iconbtn {
+  width: 22px;
+  height: 22px;
 }
 
 /* Command mode: air between the groups (views, tasks, settings), as in the
@@ -3992,78 +4429,69 @@ button.rel-item:hover {
   z-index: 6;
   background: var(--raised);
 }
-/* The file's lines in the row of the link back (2026-11-13): path with
-   «Move…» above, title with «Defaults…» below. */
-.nb-file {
-  grid-area: file;
-  min-width: 0;
-}
-.nb-file .note-file {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-  font: 400 10.5px var(--mono);
-  color: var(--ink-mute);
-}
-.note-file .nf-line {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  min-width: 0;
-}
-/* The file's own title, small after the path (2026-11-13): it names the
-   document without competing with the section headings below. */
-/* No title of its own: said, quietly (2026-11-13). */
-.note-file .nf-title.untitled {
-  font-style: italic;
-  color: var(--ink-mute);
-}
-.note-file .nf-title {
-  margin: 0;
-  font: 400 15px/1.3 var(--serif);
-  color: var(--ink-soft);
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-/* One row: back · file · run · outline. Its inner box is as wide as the
-   note below, with the same side padding, so the file's lines start where
-   the text starts when the outline stands beside it (`has-side`). */
+/* Two rows, one line below both (NoteBar.tsx). As wide as the note below,
+   with the same side padding. */
 .notebar {
   container-type: inline-size;
-  padding: 8px 0;
+  padding: 8px 0 12px;
   background: var(--raised);
   border-bottom: 1px solid var(--edge);
 }
-.nb-in {
-  display: grid;
-  align-items: center;
-  column-gap: 28px;
-  row-gap: 6px;
-  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
-  grid-template-areas: "back file run toc act";
-  min-height: 40px;
+.nb-in,
+.nb-file {
   max-width: 1280px;
   margin: 0 auto;
   padding: 0 34px;
   box-sizing: border-box;
 }
-.notebar.has-side .nb-in {
-  grid-template-columns: 230px minmax(0, 1fr) auto auto auto;
+.notebar.has-side > * {
   max-width: 1560px;
 }
-/* Neither a way back nor the brand (the harness): without the outline
-   column the file's lines start where the text starts. */
-.notebar:not(.has-side) .nb-in.no-back {
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
-  grid-template-areas: "file run toc act";
+.nb-in {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 40px;
 }
-/* B2 (2026-11-13): the app's buttons at the row's end, the brand where the
-   way back would be. No app bar above a note any more. */
-.nb-act {
-  grid-area: act;
+.nb-file {
+  margin-top: 6px;
 }
+/* What one reads: the title, its two buttons, the path, the readers. */
+.note-file {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  min-width: 0;
+}
+.note-file .nf-title {
+  margin: 0;
+  font: 650 25px/1.25 var(--sans);
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* No title of its own: said, quietly. */
+.note-file .nf-title.untitled {
+  font-weight: 400;
+  font-style: italic;
+  color: var(--ink-mute);
+}
+.nf-acts {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+.nf-path {
+  min-width: 0;
+}
+.iconbtn.framed {
+  border: 1px solid var(--edge-2);
+  color: var(--ink-soft);
+}
+/* The app's buttons at the row's end, the brand where the way back would
+   be. No app bar above a note. */
 .nb-act .qact {
   margin-left: 0;
 }
@@ -4077,14 +4505,8 @@ button.rel-item:hover {
   padding-left: 14px;
   border-left: 1px solid var(--edge);
 }
-/* Buttons in the file's lines in the interface's face, not the path's
-   monospace (2026-11-13). */
-.note-file button {
-  font-family: var(--sans);
-  font-size: 12px;
-}
 .nb-back {
-  grid-area: back;
+  flex: 1;
   min-width: 0;
 }
 .nb-back .backlink {
@@ -4095,7 +4517,7 @@ button.rel-item:hover {
   text-overflow: ellipsis;
 }
 .nb-run {
-  grid-area: run;
+  flex: none;
 }
 /* The outline button at the right end of the head's row (2026-11-13): as
    tall as the run's buttons beside it, so it reads as one of them. */
@@ -4118,7 +4540,6 @@ button.rel-item:hover {
   white-space: nowrap;
 }
 .nb-toc {
-  grid-area: toc;
   position: relative;
 }
 /* The run and match bars as part of the line: no box of their own. */
@@ -4147,9 +4568,6 @@ button.rel-item:hover {
   .hitbar.inbar .pos-short {
     display: inline;
   }
-  .hitbar.inbar .hitq {
-    display: none;
-  }
   .nb-back .backlink {
     display: inline-grid;
     place-items: center;
@@ -4167,19 +4585,15 @@ button.rel-item:hover {
   }
 }
 @media (max-width: 600px) {
-  .nb-in {
-    padding: 0 12px;
-    column-gap: 10px;
-  }
-}
-/* Narrow: the file's lines move below the link back and the run. */
-@container (max-width: 720px) {
   .nb-in,
-  .notebar:not(.has-side) .nb-in.no-back {
-    grid-template-columns: minmax(0, 1fr) auto auto auto;
-    grid-template-areas:
-      "back run toc act"
-      "file file file file";
+  .nb-file {
+    padding: 0 12px;
+  }
+  .nb-in {
+    gap: 10px;
+  }
+  .note-file .nf-title {
+    font-size: 19px;
   }
 }
 
@@ -4440,13 +4854,44 @@ button.rel-item:hover {
   font-size: 12.5px;
 }
 
-/* Roles per bundle in the settings (ADR 0014). */
-.bundle-roles table {
+/* «Bundles and roles» in the settings (ADR 0014, ADR 0102). */
+.bundle-table table {
   width: 100%;
+  margin-top: 10px;
 }
-.bundle-roles td,
-.bundle-roles th {
+.bundle-table td,
+.bundle-table th {
   vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.bundle-table thead th {
+  white-space: nowrap;
+}
+.bundle-table tbody th {
+  min-width: 210px;
+  background: none;
+  font: 500 13.5px var(--sans);
+  color: var(--ink);
+  text-align: left;
+}
+.bundle-table .bt-outer th {
+  font-weight: 400;
+  color: var(--ink-mute);
+}
+.bundle-table td .meta,
+.bundle-table th .meta {
+  display: block;
+  font-weight: 400;
+}
+.bundle-table .bt-form .meta {
+  display: revert;
+}
+.bundle-table .bt-count {
+  font-variant-numeric: tabular-nums;
+}
+.bundle-table .bt-menu {
+  width: 34px;
+  padding: 2px;
 }
 .roles-edit {
   margin-top: 12px;
@@ -4749,4 +5194,494 @@ button.rel-item:hover {
 .milkdown-host sup[data-type="footnote_reference"] {
   cursor: pointer;
   color: var(--accent, inherit);
+}
+
+/* ---- the explorer (Explorer.tsx, ADR 0101) ------------------------------ */
+.qlead {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+/* The explorer at the very left, as on the start page; the brand stands just
+   left of the field. */
+.qbar.with-search .qlead {
+  justify-content: space-between;
+}
+.explorer-btn {
+  flex: none;
+}
+.ex-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: #23201a33;
+}
+.ex-pos {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 61;
+  display: flex;
+  width: min(420px, calc(100vw - 32px));
+}
+.explorer {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  background: var(--raised);
+  border-right: 1px solid var(--edge-2);
+  box-shadow: 8px 0 30px #0000001f;
+  animation: ex-in 0.14s ease-out;
+}
+.explorer:focus-visible {
+  outline: none;
+}
+@keyframes ex-in {
+  from {
+    transform: translateX(-24px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .explorer {
+    animation: none;
+  }
+}
+.ex-box {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.ex-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 12px 6px 18px;
+}
+.ex-head h2 {
+  margin: 0;
+  font: 400 20px var(--serif);
+}
+.ex-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 14px 10px;
+  padding: 0 10px;
+  border: 1px solid var(--edge-2);
+  border-radius: 9px;
+  color: var(--ink-mute);
+}
+.ex-search:focus-within {
+  border-color: var(--accent);
+}
+.ex-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+  border: none;
+  outline: none;
+  background: none;
+  font: 400 14px var(--sans);
+  color: var(--ink);
+}
+.ex-tree,
+.ex-hits {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 8px 12px;
+}
+.ex-tree[hidden] {
+  display: none;
+}
+/* Beside the list instead of over the page (ADR 0107). The page keeps its own
+   edges and layout, only further to the right. */
+.explorer.docked {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 420px;
+  box-sizing: border-box;
+  box-shadow: none;
+  animation: none;
+}
+.app.with-explorer {
+  box-sizing: border-box;
+  padding-left: 420px;
+}
+/* What one can do at a row lies over its right end and takes no room from the
+   name. It fades in from the left, so the text below does not end abruptly. */
+.ex-box .ftv-line {
+  position: relative;
+}
+.ex-tree .ftv-line:hover > .ftv-row {
+  background: #f0ece0;
+}
+.ex-acts {
+  position: absolute;
+  /* Inside the frame of the focus, which is 2 px wide. */
+  inset: 2px 2px 2px auto;
+  display: flex;
+  align-items: center;
+  border-radius: 0 5px 5px 0;
+  --acts-ground: var(--raised);
+  background: linear-gradient(90deg, transparent, var(--acts-ground) 16px);
+  padding: 0 2px 0 22px;
+}
+.ftv-line:hover .ex-acts {
+  --acts-ground: #f0ece0;
+}
+.ftv-line:has(> .ftv-row.shown) .ex-acts {
+  --acts-ground: var(--row-shown);
+}
+/* The frame of a symbol, a note or a favourite inside its own edge: outside
+   it would lie half under what stands beside it. */
+.ex-acts button:focus-visible,
+.ex-list .ex-leaf button:focus-visible,
+.ex-fav:focus-visible {
+  outline-offset: -2px;
+}
+.ex-acts {
+  opacity: 0;
+  pointer-events: none;
+}
+.ftv-line:hover .ex-acts,
+.ftv-line:focus-within .ex-acts,
+.ftv-line:has(> .ftv-row.shown) .ex-acts {
+  opacity: 1;
+  pointer-events: auto;
+}
+.ex-acts .iconbtn {
+  width: 26px;
+  height: 24px;
+}
+.ex-acts .iconbtn.fav {
+  color: var(--accent);
+}
+.ex-acts .iconbtn.fav svg {
+  fill: currentColor;
+}
+.ex-acts .more {
+  min-width: 28px;
+  height: 24px;
+  padding: 0 5px;
+}
+/* Every row is as tall, in the tree, the list and the favourites: the
+   symbols (24 px), the frame of the focus and some air between. In the list
+   a note's button is the row, so its frame goes around all of it. */
+.ex-tree .ftv-row,
+.ex-list .ex-leaf button,
+.ex-fav {
+  box-sizing: border-box;
+  min-height: 30px;
+}
+.ex-list .ftv-row,
+.ex-list .ex-leaf button {
+  padding: 3px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+/* What is in the open folder stands one column further in: a folder has its
+   arrow there, a note nothing. On the start level there is no folder above. */
+.ex-list .ex-here ~ .ftv-line .ex-leaf button {
+  padding-left: calc(27px + var(--indent, 0px));
+}
+.ex-list .ftv-line:hover .ex-leaf button {
+  background: #f0ece0;
+}
+/* Without a pointer a note is opened by the first touch, so its heart is
+   always there; a folder shows its symbols once it is chosen. */
+@media (hover: none) {
+  .ftv-line:has(> .ftv-leaf) .ex-acts,
+  .ftv-line:has(> .ex-leaf) .ex-acts,
+  .ex-favs .ex-acts {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+.ex-tree .ftv-line {
+  display: flex;
+  align-items: center;
+  border-radius: 7px;
+}
+.ex-tree .ftv-line > .ftv-row {
+  flex: 1;
+  min-width: 0;
+}
+.ex-tree .ftv-row {
+  font-size: 13.5px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+.ex-leaf {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.ex-leaf button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--ink-soft);
+}
+.ex-leaf button > svg {
+  flex: none;
+  color: var(--ink-mute);
+}
+.ex-leaf button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ex-leaf button:disabled {
+  opacity: 0.45;
+}
+.ex-leaf.ex-current button {
+  font-weight: 600;
+  color: var(--accent);
+}
+/* In the list the button is the row, and its frame as wide as the others. */
+.ftv-leaf .ex-leaf.section {
+  padding-left: var(--indent);
+}
+.ex-leaf.section button {
+  font-size: 12.5px;
+  color: var(--ink-mute);
+}
+.ex-leaf.rest button {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.ex-leaf.rest button,
+.ex-leaf.inbox button {
+  color: var(--accent);
+  font-size: 12.5px;
+}
+.ex-hit {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: 13.5px;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.ex-hit > svg,
+.ex-hit > .fmark {
+  flex: none;
+  position: relative;
+  top: 2px;
+}
+.ex-hit:hover {
+  background: var(--hover);
+}
+.ex-hit.cur {
+  background: #ece8db;
+  color: var(--ink);
+}
+.ex-hit-t {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ex-hit mark {
+  background: var(--hl);
+  color: inherit;
+}
+.ex-hits .psec {
+  padding: 8px 10px 4px;
+}
+.ex-foot {
+  flex: none;
+  padding: 10px 16px 12px;
+  border-top: 1px solid var(--edge);
+  background: var(--paper);
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+.ex-foot.ft-selection {
+  margin: 0;
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+.ex-foot p {
+  margin: 4px 0;
+}
+.ex-foot dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 1px 12px;
+  margin: 4px 0 0;
+}
+.ex-foot dt {
+  color: var(--ink-mute);
+}
+.ex-foot dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ex-foot.ft-selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ex-box .ft-undo {
+  margin: 0 14px 8px;
+}
+.ex-head h2 {
+  flex: 1;
+}
+.ex-head {
+  gap: 2px;
+}
+.ex-favs {
+  flex: none;
+  max-height: 32%;
+  overflow: auto;
+  padding: 0 8px 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--edge);
+}
+.ex-favs .psec {
+  padding: 2px 10px 4px;
+}
+.ex-favs ul,
+.ex-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ex-favs li {
+  display: flex;
+  align-items: center;
+  border-radius: 7px;
+}
+.ex-favs li:hover {
+  background: #f0ece0;
+}
+.ex-fav {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 7px;
+  background: none;
+  font: 400 13.5px var(--sans);
+  color: var(--ink-soft);
+  text-align: left;
+  cursor: pointer;
+}
+.ex-fav > svg {
+  flex: none;
+  color: var(--ink-mute);
+}
+.ex-fav .t {
+  flex: none;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ex-fav .p {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--ink-mute);
+}
+.ex-list button.ftv-row {
+  border: none;
+  background: none;
+  font: 400 13.5px var(--sans);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ex-list .ex-up {
+  color: var(--ink-mute);
+}
+.ex-list .ex-here .ftv-row {
+  font-weight: 600;
+  cursor: default;
+}
+/* The bundles on the start page. */
+.homebundles {
+  margin-top: 26px;
+}
+.homebundles .dsec {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.homebundles .dsec .linkish {
+  letter-spacing: 0;
+  text-transform: none;
+}
+.homebundles ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 2px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.homebundles li button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 7px;
+  background: none;
+  text-align: left;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+.homebundles li button:hover {
+  background: var(--hover);
+}
+.homebundles .t {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.homebundles .n {
+  font-size: 12px;
+  color: var(--ink-mute);
+}
+/* Settings: keyboard shortcuts. */
+.shortcut-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 130px auto;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 12px 0;
+  max-width: 560px;
+}
+.shortcut-row .search-box {
+  margin: 0;
+  text-align: center;
+}
+.shortcut-row .warn {
+  grid-column: 1 / -1;
+  margin: 0;
 }

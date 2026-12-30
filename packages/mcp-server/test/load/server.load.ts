@@ -15,7 +15,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
  *
  * Run with `pnpm --filter @taflux/mcp-server test:load`; `pnpm test` does
  * not include it. Two stocks:
- *  - small: the demo «Ingenieurbüro» (`taflux demo init`, about 50 notes);
+ *  - small: the demo «Ingenieurbüro» (`taflux demo init`, about 50 notes) and
+ *    one note of 8 sections, written to by 8 callers at once;
  *  - large: the demo plus 300 generated notes of 5 sections each
  *    (about 1 500 sections), each with a taflux header and section ids.
  *
@@ -39,6 +40,12 @@ const NODE_TSX = [process.execPath, "--import", "tsx"] as const;
 const PACKAGE_DIR = fileURLToPath(new URL("../../", import.meta.url));
 const SERVER_SRC = fileURLToPath(new URL("../../src/server.ts", import.meta.url));
 const FILE = "brandschutz/fluchtwege.md";
+/**
+ * A note with several sections, for writes at once into the same note. The
+ * demo has none with more than two, and with one section nothing is at once.
+ */
+const SHARED_FILE = "brandschutz/lasttest.md";
+const SHARED_SECTIONS = 8;
 
 /** The demo tree, generated once per run. */
 let demoTree: string | undefined;
@@ -63,6 +70,35 @@ const WORDS =
   "Freigabe Kosten Plan Statik Norm Kunde Projekt Vertrag Ansatz Grenze " +
   "Stunde Tag";
 
+/**
+ * A note with a taflux header and an id per section: without them the
+ * sections were text written past taflux, in no index and no list.
+ */
+function noteText(title: string, ids: readonly string[], para: (k: number) => string): string {
+  const states = ids
+    .map(
+      (id) =>
+        `    - { id: ${id}, type: guideline, validity: current, tier: recommended, classification: internal, curation: human_only }`,
+    )
+    .join("\n");
+  return (
+    `---\ntitle: ${title}\ntype: guideline\nx-taflux-state:\n  sections:\n${states}\n---\n\n` +
+    `# ${title} {#${ids[0]}}\n\n${para(0)}\n\n` +
+    ids
+      .slice(1)
+      .map((id, k) => `## Teil ${k + 1} {#${id}}\n\n${para(k + 1)}\n`)
+      .join("\n")
+  );
+}
+
+function makeShared(root: string): void {
+  const ids = Array.from({ length: SHARED_SECTIONS }, (_, k) => `sec-${(0x100000 + k).toString(16)}`);
+  writeFileSync(
+    join(root, SHARED_FILE),
+    noteText("Lasttest", ids, (k) => `Anfangstext ${k}.`),
+  );
+}
+
 function makeLarge(root: string): void {
   const words = WORDS.split(" ");
   const dir = join(root, "grundlagen", "gen");
@@ -70,21 +106,8 @@ function makeLarge(root: string): void {
   for (let n = 0; n < 300; n++) {
     const para = (k: number) =>
       `${Array.from({ length: 60 }, (_, i) => words[(n * 7 + k * 13 + i * 3) % words.length]).join(" ")}.`;
-    // With a taflux header and an id per section: without
-    // them the sections were text written past taflux, in no index and no
-    // list, so the large stock measured nothing more than the small one.
     const ids = [0, 1, 2, 3, 4].map((k) => `sec-${(0x200000 + n * 5 + k).toString(16)}`);
-    const states = ids
-      .map(
-        (id) =>
-          `    - { id: ${id}, type: guideline, validity: current, tier: recommended, classification: internal, curation: human_only }`,
-      )
-      .join("\n");
-    const text =
-      `---\ntitle: Notiz ${n}\ntype: guideline\nx-taflux-state:\n  sections:\n${states}\n---\n\n` +
-      `# Notiz ${n} {#${ids[0]}}\n\n${para(0)}\n\n` +
-      [1, 2, 3, 4].map((k) => `## Teil ${k} {#${ids[k]}}\n\n${para(k)}\n`).join("\n");
-    writeFileSync(join(dir, `notiz-${String(n).padStart(3, "0")}.md`), text);
+    writeFileSync(join(dir, `notiz-${String(n).padStart(3, "0")}.md`), noteText(`Notiz ${n}`, ids, para));
   }
 }
 
@@ -105,6 +128,7 @@ async function startStock(size: "small" | "large"): Promise<Stock> {
     recursive: true,
     filter: (src) => !src.includes(`${join("repo", ".git")}`),
   });
+  makeShared(root);
   if (size === "large") makeLarge(root);
   execSync("git init -q && git add -A && git -c user.name=t -c user.email=t@t commit -qm init", { cwd: root });
   const port = 9100 + Math.floor(Math.random() * 800);
@@ -125,7 +149,9 @@ async function startStock(size: "small" | "large"): Promise<Stock> {
       // Since ADR 0051 no endpoint starts without a known person.
       TAFLUX_SINGLE_PERSON_ID: "messung",
       TAFLUX_SINGLE_PERSON_NAME: "Messung",
-      TAFLUX_SINGLE_PERSON_GROUPS: "everyone",
+      // The maintainers of every bundle the test writes into: a write needs
+      // that role (ADR 0014).
+      TAFLUX_SINGLE_PERSON_GROUPS: "everyone,geschaeftsleitung,administration,sicherheit",
       TAFLUX_EMBEDDER: "hashing",
       TAFLUX_BUNDLE_ROOT: root,
       TAFLUX_GIT_AUTHOR_NAME: "t",
@@ -266,6 +292,8 @@ for (const size of ["small", "large"] as const) {
       stock = await startStock(size);
     });
     afterAll(() => {
+      // Nothing to clear when the start failed: that error should stand alone.
+      if (!stock) return;
       stock.child.kill("SIGKILL");
       rmSync(stock.root, { recursive: true, force: true });
     });
@@ -311,12 +339,13 @@ for (const size of ["small", "large"] as const) {
         ).structuredContent.sections.map((s) => s.id);
       const stamp = Date.now().toString(36);
 
-      const own = await ids(FILE);
+      const own = await ids(SHARED_FILE);
+      expect(own).toHaveLength(SHARED_SECTIONS);
       await race(
         stock,
         `write, one note (${size})`,
         own.map((id, i) => ({
-          file: FILE,
+          file: SHARED_FILE,
           section_id: id,
           body: `Absatz ${i} ${stamp}.`,
         })),

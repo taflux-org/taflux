@@ -8,7 +8,7 @@ import { useI18n } from "../lib/i18n.js";
  * open contradictions stand between which bundles, which groups can
  * resolve them, and where none can, what would let one.
  *
- * Suggestions only, with a link to «Roles per bundle»: rights stay a
+ * Suggestions only, with a link to «Bundles and roles»: rights stay a
  * deliberate step of the admin there. Groups, not persons: taflux knows
  * persons only from their sign-in (`list_open_contradictions`).
  */

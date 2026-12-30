@@ -164,7 +164,8 @@ describe("§4.5: the table of contents", () => {
     fireEvent.click(screen.getByRole("button", { name: /^All notes/ }));
     fireEvent.change(searchBox(), { target: { value: "pauschale" } });
     fireEvent.keyDown(searchBox(), { key: "Enter" });
-    await waitFor(() => expect(document.querySelectorAll(".rlist .rrow h4")).toHaveLength(1));
+    // Not while the search is on its way: see `searchOpensNote` in note-page.test.tsx.
+    await waitFor(() => expect(document.querySelectorAll(".rlist:not(.waiting) .rrow h4")).toHaveLength(1));
     fireEvent.click(document.querySelector(".rlist .rrow h4")!);
     await waitFor(() => expect(document.querySelector("#sec-card-sec-aa0002")).not.toBeNull());
     expect(screen.queryByRole("button", { name: /^Outline/ })).toBeNull();

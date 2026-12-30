@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { checkLocales } from "../scripts/gen-i18n-types.mjs";
 import { errorReason, type ReviewItem } from "../src/lib/adapter.js";
 import { I18nProvider, makeI18n } from "../src/lib/i18n.js";
-import { BundleTree } from "../src/panels/BundleTree.js";
+import { BundleTable } from "../src/panels/BundleTable.js";
 import { reviewReasonText } from "../src/panels/NotePanel.js";
 import { fakeAdapter } from "./helpers.js";
 
@@ -103,7 +103,7 @@ describe("tree-shape findings", () => {
     );
     render(
       <I18nProvider locale="de-CH">
-        <BundleTree adapter={adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />
+        <BundleTable adapter={adapter} onMutated={() => {}} onToast={() => {}} reloadKey={0} />
       </I18nProvider>,
     );
     await waitFor(() => screen.getByText(/«bundles\/a» ist ein Bundle im Bundle unter «\(Repository-Wurzel\)»/));

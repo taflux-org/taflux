@@ -13,10 +13,15 @@ import {
   getFilter,
   MY_AREA,
   normalizeKey,
+  parseQuery,
   setFilter,
 } from "../lib/query.js";
 import { CATEGORIES, defaultCutoff } from "../lib/review.js";
+import { pressed, shortcutLabel, shortcuts, useShortcuts } from "../lib/shortcuts.js";
+import { FolderMark } from "../lib/ui/FolderMark.js";
 import { FolderTreeView } from "../lib/ui/FolderTreeView.js";
+import { MarkedPath } from "../lib/ui/MarkedPath.js";
+import { SearchScope } from "./SearchScope.js";
 
 /**
  * The search field and its panel.
@@ -25,10 +30,11 @@ import { FolderTreeView } from "../lib/ui/FolderTreeView.js";
  * writes `ordner:…`, a picker writes `achse:wert`, and typed filters are
  * reflected in the tree and the pickers.
  *
- * Two modes: pickers (axis selects and folder tree) and expressions (typing
- * `achse:wert`). Typing suggests keys and values and, once a word is typed,
- * the best matches from the same set as the result list. `?` alone shows the
- * help.
+ * The focus in the field opens a short panel: recent searches and what is in
+ * the view. The symbol at the start and the filter button add the pickers,
+ * folder tree and axis selects (ADR 0105). Typing `achse:wert` suggests keys
+ * and values and, once a word is typed, the best matches from the same set as
+ * the result list. `?` alone shows the help.
  *
  * Escape clears the text first, then closes the panel, so no invisible text
  * keeps filtering.
@@ -45,8 +51,6 @@ export interface SearchFieldProps {
   q: string;
   setQ: (q: string) => void;
   ctx: Context;
-  mode: "simple" | "advanced";
-  setMode: (m: "simple" | "advanced") => void;
   big: boolean;
   /** Enter without a highlighted suggestion, or «Search now». */
   onStart: () => void;
@@ -71,6 +75,8 @@ export interface SearchFieldProps {
    * here first). Each new value opens it once; 0 or absent does nothing.
    */
   openRequest?: number;
+  /** As `openRequest`, but opens the panel at its folder tree. */
+  folderRequest?: number;
 }
 
 interface Suggestion {
@@ -145,8 +151,15 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
   trackPointer();
   const { q, setQ, ctx } = props;
   const { t, keyLabel, valueLabel } = useI18n();
+  const keys = useShortcuts();
   const fmt = useMemo(() => ({ key: keyLabel, value: valueLabel }), [keyLabel, valueLabel]);
   const [open, setOpen] = useState(false);
+  /**
+   * The pickers, asked for by the symbol at the start of the field or by the
+   * filter button: shown whatever word stands last in the text, until one
+   * types again. The text itself stays as it is.
+   */
+  const [browsing, setBrowsing] = useState(false);
   /**
    * Index of the item chosen with ↑/↓, the one Enter runs; -1 means the input
    * itself. Only the keys set it (ADR 0043), not the mouse (onMouseEnter): a row
@@ -170,6 +183,10 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
     return AXIS_VALUES[k as Exclude<AxisKey, "kind">];
   };
 
+  /** A folder's kind, for its mark and its word in the suggestions. */
+  const kindOf = (path: string): FolderRow["kind"] => props.folders.find((f) => f.path === path)?.kind ?? "folder";
+  const isBundle = (path: string): boolean => kindOf(path) === "bundle";
+
   const updateFilter = (key: FilterKey, value: string): void => setQ(setFilter(q, key, value, fmt));
 
   useEffect(() => {
@@ -179,6 +196,42 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
     return () => window.clearTimeout(timer);
   }, [props.openRequest]);
 
+  useEffect(() => {
+    if (!open) setBrowsing(false);
+  }, [open]);
+
+  /**
+   * Opens the pickers and puts the focus where one asked to go: on the tree,
+   * where the arrow keys and the first letters of a name work at once, or on
+   * the first filter one can set.
+   */
+  function browse(to: "tree" | "filters"): void {
+    setBrowsing(true);
+    setOpen(true);
+    window.setTimeout(to === "tree" ? focusTree : focusFilters, 0);
+  }
+  function focusFilters(): void {
+    wrap.current?.querySelector<HTMLElement>(".metagrid :is(select, input):not(:disabled)")?.focus();
+  }
+  /** The symbol and the filter button: a second press closes the panel. */
+  function toggleBrowse(to: "tree" | "filters"): void {
+    if (open && browsing) setOpen(false);
+    else browse(to);
+  }
+  function focusTree(): boolean {
+    const row = wrap.current?.querySelector<HTMLElement>('.ptree [role="tree"] [tabindex="0"]');
+    row?.focus();
+    return Boolean(row);
+  }
+  // Compared with the last request seen, not with 0: a field built anew, on
+  // the way back from a note, must not answer an old request.
+  const seenFolderRequest = useRef(props.folderRequest);
+  useEffect(() => {
+    if (seenFolderRequest.current === props.folderRequest) return;
+    seenFolderRequest.current = props.folderRequest;
+    browse("tree");
+  });
+
   // Close on outside click; toggle with ⌘K / Ctrl+K.
   useEffect(() => {
     const onMouseDown = (e: MouseEvent): void => {
@@ -187,11 +240,15 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
       }
     };
     const onKeyDown = (e: KeyboardEvent): void => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      if (pressed(e, shortcuts().search)) {
         e.preventDefault();
+        // Still open while the focus is elsewhere, in the docked explorer say:
+        // then the key brings it back instead of closing.
+        const inside = wrap.current?.contains(document.activeElement) === true;
         setOpen((wasOpen) => {
-          if (!wasOpen) window.setTimeout(() => inp.current?.focus(), 0);
-          return !wasOpen;
+          const open = !(wasOpen && inside);
+          if (open) window.setTimeout(() => inp.current?.focus(), 0);
+          return open;
         });
       }
     };
@@ -215,8 +272,11 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
     if (cur !== -1) setCur(-1);
   }
 
+  /** The next focus leaves the panel closed. */
+  const quietFocus = useRef(false);
   // On a view change the query applies to the new view: on the start page the
-  // cursor moves to the end and the panel reopens. Compared with the previous
+  // cursor moves to the end, ready to type. The panel stays closed there: it
+  // would cover the views, which one may want to compare. Compared with the previous
   // view rather than a "first run" flag, because StrictMode runs effects twice
   // on mount.
   const prevCtx = useRef(ctx);
@@ -226,12 +286,12 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
     prevCtx.current = ctx;
     const el = inp.current;
     if (!el) return;
-    if (props.big) {
+    if (document.activeElement === el) {
+      setOpen(true);
+    } else if (props.big) {
+      quietFocus.current = true;
       el.focus();
       el.setSelectionRange(el.value.length, el.value.length);
-      setOpen(true);
-    } else if (document.activeElement === el) {
-      setOpen(true);
     }
   }, [ctx]);
 
@@ -244,9 +304,15 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
    */
   const command = q.startsWith("/");
   const cmdText = q.slice(1).trim().toLocaleLowerCase();
-  const suggesting = !command && (token.replace(/:.*/, "").length >= 1 || token.includes(":"));
+  const suggesting = !browsing && !command && (token.replace(/:.*/, "").length >= 1 || token.includes(":"));
   const tokenKey = token.includes(":") ? normalizeKey(token.slice(0, token.indexOf(":"))) : "";
-  const folderMode = tokenKey === "folder";
+  const folderMode = suggesting && tokenKey === "folder";
+  /**
+   * `ordner:` alone: the tree to choose from. With something typed after it:
+   * the list of hits. Never both, so the hits have the whole width for their
+   * paths and no folder stands twice (ADR 0103).
+   */
+  const folderTree = folderMode && token.endsWith(":");
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `props.kinds` and `props.folders` stand for `valuesOf`, which is a new function on every render.
   const { list: suggestions, moreFolders } = useMemo((): { list: Suggestion[]; moreFolders: number } => {
@@ -259,10 +325,11 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
       // `key:frag` → values of that key.
       const k = normalizeKey(token.slice(0, colon)) as FilterKey;
       const frag = token.slice(colon + 1).toLowerCase();
+      if (folderTree) return { list: [], moreFolders: 0 };
       if (keys.includes(k) && k === "folder") {
         // Every word anywhere in the path, a word at the start of a folder
         // name first, at most 25 (docs/graveyard/entwurf/ordnerbaum.md#tfx-6c6ead7).
-        const ranked = rankFolderPaths(valuesOf(k), frag, (v) => valueLabel(k, v));
+        const ranked = rankFolderPaths(valuesOf(k), frag, (v) => valueLabel(k, v), FOLDER_HITS_SHOWN, isBundle);
         for (const h of ranked.hits) out.push({ type: "pair", key: k, val: h.item, frag });
         moreFolders = ranked.more;
       } else if (keys.includes(k)) {
@@ -289,7 +356,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
       }
     }
     return { list: out.slice(0, folderMode ? FOLDER_HITS_SHOWN : MAX_SUGGESTIONS), moreFolders };
-  }, [token, suggesting, folderMode, ctx, props.kinds, props.folders, keyLabel, valueLabel]);
+  }, [token, suggesting, folderMode, folderTree, ctx, props.kinds, props.folders, keyLabel, valueLabel]);
 
   const words = q.split(/\s+/).filter((w) => w && !w.includes(":") && w !== "?");
   const results = suggesting && words.length ? props.preview.slice(0, MAX_PREVIEW_ITEMS) : [];
@@ -351,17 +418,6 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
    * one sees what Enter does. With the mouse on a row, Enter runs nothing.
    */
   const marked = cur >= 0 ? cur : command && hov < 0 && navItems.length ? 0 : -1;
-  /**
-   * The folder of the row marked in the list: the tree beside it opens its
-   * way and marks it, so the flat list of hits shows where each lies in the
-   * whole (docs/graveyard/entwurf/ordnerbaum.md#tfx-104a988). Chosen only by Enter or
-   * a click, as before.
-   */
-  const markedItem = marked >= 0 ? navItems[marked] : undefined;
-  const shownFolder =
-    markedItem?.kind === "sug" && markedItem.s.key === "folder" && markedItem.s.type === "pair"
-      ? markedItem.s.val
-      : undefined;
 
   // ARIA combobox (phase 4): the input announces the suggestion list and the
   // highlighted entry. Only attributes; the keyboard logic above is unchanged
@@ -474,7 +530,10 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
     // The keys go on from the row under the mouse, if any, else from the
     // marked row (in command mode without a choice: the first).
     const from = hov >= 0 ? hov : marked;
-    if (e.key === "ArrowDown") {
+    if (e.key === "ArrowDown" && folderTree && navItems.length === 0) {
+      e.preventDefault();
+      focusTree();
+    } else if (e.key === "ArrowDown") {
       e.preventDefault();
       setHov(-1);
       setCur(Math.min(from + 1, navItems.length - 1));
@@ -488,8 +547,20 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
 
   const ctxLabel = t(`ctx.${ctx}` as "ctx.all");
   const folder = getFilter(q, "folder");
-  const advanced = props.mode === "advanced";
-  const modeLabel = advanced ? t("mode.toSimple") : t("mode.toAdvanced");
+  /** A folder chosen in the tree: written, and Enter in the field searches. */
+  const chooseFolder = (path: string): void => {
+    updateFilter("folder", path);
+    focus();
+  };
+  /** Escape in the pickers closes the panel; the text stays. */
+  const onPickerKey = (e: React.KeyboardEvent): void => {
+    if (e.key !== "Escape") return;
+    e.preventDefault();
+    focus();
+    setOpen(false);
+  };
+  const placed = ctx !== "quarantine" && ctx !== "mine";
+  const pickersOpen = open && browsing && !help && !command;
 
   return (
     // The help (`?`) is an Ark popover: its button says it opens a dialog,
@@ -516,7 +587,21 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
       {open && <div className="sw-scrim" aria-hidden="true" data-testid="search-scrim" />}
       <div className={`sw${props.big ? " big" : ""}${open ? " open" : ""}`} ref={wrap}>
         <div className={`sbox${open ? " focus" : ""}`}>
-          <Icon name="search" size={15} />
+          {/* The same width with or without a place to choose: the text
+              stays where it is when a command or the help is typed. */}
+          {placed && !command && !help ? (
+            <SearchScope
+              folders={props.folders}
+              chosen={parseQuery(q).filters.folder ?? []}
+              label={(path) => valueLabel("folder", path)}
+              expanded={pickersOpen}
+              onOpen={() => toggleBrowse("tree")}
+            />
+          ) : (
+            <span className="scopeslot">
+              <Icon name="search" size={15} />
+            </span>
+          )}
           <input
             ref={inp}
             value={q}
@@ -526,12 +611,21 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
             aria-controls={listOpen ? listId : undefined}
             aria-activedescendant={listOpen && marked >= 0 && navItems[marked] ? optionId(marked) : undefined}
             aria-label={t("search.placeholder", { view: ctxLabel })}
-            placeholder={t("search.placeholder", { view: ctxLabel })}
+            placeholder={
+              // The view stands right below the field and is not named twice.
+              placed ? t("search.hintFolder", { folder: keyLabel("folder") }) : t("search.hint")
+            }
             onChange={(e) => {
               setQ(e.target.value);
+              setBrowsing(false);
               setOpen(true);
             }}
-            onFocus={() => setOpen(true)}
+            onFocus={() => {
+              if (quietFocus.current) quietFocus.current = false;
+              else setOpen(true);
+            }}
+            // A click opens it too: the field may have the focus already.
+            onClick={() => setOpen(true)}
             onKeyDown={onKey}
           />
           {q && (
@@ -548,16 +642,18 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
           <span className="smode">
             <button
               type="button"
-              className={`iconbtn${advanced ? " on" : ""}`}
-              title={modeLabel}
-              aria-label={modeLabel}
+              className={`iconbtn${pickersOpen ? " on" : ""}`}
+              title={t(ctx === "quarantine" ? "panel.narrow" : "panel.filters")}
+              aria-label={t(ctx === "quarantine" ? "panel.narrow" : "panel.filters")}
+              aria-expanded={pickersOpen}
               onClick={() => {
-                props.setMode(advanced ? "simple" : "advanced");
-                setOpen(true);
-                focus();
+                // A command or the help in the field has no filters.
+                if (help) closeHelp();
+                else if (command) setQ("");
+                toggleBrowse("filters");
               }}
             >
-              <Icon name={advanced ? "term" : "sliders"} size={15} />
+              <Icon name="sliders" size={15} />
             </button>
             <Popover.Trigger
               className={`iconbtn${help ? " on" : ""}`}
@@ -602,7 +698,22 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
 
         {open && !help && suggesting && (
           <div className="pop">
-            <div className={folderMode ? "sugcols" : ""}>
+            {folderTree ? (
+              <div className="pbody">
+                <div className="psec">{t("panel.folders")}</div>
+                <FolderTree
+                  folders={props.folders}
+                  folder={folder}
+                  setFolder={chooseFolder}
+                  onKey={onPickerKey}
+                  // A letter goes on typing the name in the field.
+                  onTypeKey={(key) => {
+                    setQ(`${q}${key}`);
+                    focus();
+                  }}
+                />
+              </div>
+            ) : (
               <div>
                 {items.length > 0 && (
                   <div role="listbox" id={listId} aria-label={t("search.listLabel")}>
@@ -625,14 +736,26 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                               onMouseMove={(e) => pointAt(i, e)}
                               onClick={() => apply(it)}
                             >
-                              <span className="k">
-                                {it.s.type === "key" ? (
+                              <span className={folderMode ? "k path" : "k"}>
+                                {folderMode ? (
+                                  <>
+                                    <FolderMark kind={kindOf(it.s.val ?? "")} size={14} />
+                                    <span>
+                                      <MarkedPath
+                                        path={valueLabel("folder", it.s.val ?? "")}
+                                        typed={it.s.frag}
+                                        quietParent
+                                      />
+                                    </span>
+                                  </>
+                                ) : it.s.type === "key" ? (
                                   <>
                                     {mark(keyLabel(it.s.key), it.s.frag)}
                                     <span className="colon">:</span>
                                   </>
                                 ) : (
                                   <>
+                                    {it.s.key === "folder" && <FolderMark kind={kindOf(it.s.val ?? "")} size={13} />}
                                     {keyLabel(it.s.key)}:
                                     {mark(
                                       // biome-ignore lint/style/noNonNullAssertion: a suggestion of type "value" carries its val.
@@ -642,7 +765,15 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                                   </>
                                 )}
                               </span>
-                              <span className="r">{it.s.type === "key" ? t("sug.key") : t("sug.value")}</span>
+                              <span className="r">
+                                {it.s.type === "key"
+                                  ? t("sug.key")
+                                  : it.s.key !== "folder"
+                                    ? t("sug.value")
+                                    : isBundle(it.s.val ?? "")
+                                      ? t("sug.bundle")
+                                      : t("sug.folder")}
+                              </span>
                             </button>
                           ),
                         )}
@@ -685,22 +816,11 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                 )}
                 {!items.length && <div className="pbody muted">{t("sug.nothing", { input: token })}</div>}
               </div>
-              {folderMode && (
-                <div className="treecol">
-                  <div className="psec">{t("panel.folders")}</div>
-                  <FolderTree
-                    folders={props.folders}
-                    folder={folder}
-                    setFolder={(f) => updateFilter("folder", f)}
-                    reveal={shownFolder}
-                  />
-                </div>
-              )}
-            </div>
+            )}
             <div className="pfoot">
               <span>{t("foot.select")}</span>
               <span>{t("foot.apply")}</span>
-              <span>{t("foot.cmdk")}</span>
+              <span>{t("foot.cmdk", { key: shortcutLabel(keys.search) })}</span>
               <span>{t("foot.hit")}</span>
             </div>
           </div>
@@ -779,35 +899,32 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
         {open && !help && !suggesting && !command && (
           <div className="pop">
             <div className="pbody">
-              {props.mode === "advanced" && (
+              {!browsing && (
                 <div className="advnote">
-                  <span>{t("mode.advNote")}</span>
+                  <span>{t("panel.filterHint")}</span>
                   <button type="button" className="helprow" onClick={openHelp}>
                     <Icon name="help" size={13} />
                     {t("panel.help")}
                   </button>
                 </div>
               )}
-              <div className={props.mode === "simple" && ctx !== "quarantine" ? "pcols" : ""}>
-                <div>
-                  {props.mode === "simple" && ctx === "quarantine" && (
-                    <QuarantinePickers q={q} updateFilter={updateFilter} />
-                  )}
-                  {props.mode === "simple" && ctx !== "quarantine" && (
-                    <AxisPickers q={q} ctx={ctx} valuesOf={valuesOf} updateFilter={updateFilter} />
-                  )}
-                </div>
-                {props.mode === "simple" && ctx !== "quarantine" && (
+              <div className={browsing && ctx !== "quarantine" ? "pcols" : ""}>
+                {browsing && ctx !== "quarantine" && (
                   <div>
                     <div className="psec">{t("panel.folders")}</div>
-                    <FolderTree folders={props.folders} folder={folder} setFolder={(f) => updateFilter("folder", f)} />
+                    <FolderTree folders={props.folders} folder={folder} setFolder={chooseFolder} onKey={onPickerKey} />
                     <p className="hintline">{t("panel.folderHint")}</p>
                   </div>
                 )}
+                <div>
+                  {browsing && ctx === "quarantine" && <QuarantinePickers q={q} updateFilter={updateFilter} />}
+                  {browsing && ctx !== "quarantine" && (
+                    <AxisPickers q={q} ctx={ctx} valuesOf={valuesOf} updateFilter={updateFilter} />
+                  )}
+                </div>
               </div>
-              {/* Picker mode needs a visible way out of the panel; in expression
-                mode Enter does it. */}
-              {props.mode === "simple" && (
+              {/* From the pickers a visible way out; in the field Enter does it. */}
+              {browsing && (
                 <div className="runrow">
                   <button
                     type="button"
@@ -1016,17 +1133,19 @@ function mark(text: string, frag: string): ReactNode {
 }
 
 /**
- * The folder tree, used in the picker panel and beside `ordner:`
- * suggestions: «all folders», then the tree (FolderTreeView). Every count,
- * «all folders» too, holds the readable notes below, an inbox's left out
+ * The folder tree of the search panel: in the pickers, and after `ordner:`
+ * alone. «Everywhere», then the tree (FolderTreeView). Every count,
+ * «everywhere» too, holds the readable notes below, an inbox's left out
  * (docs/graveyard/entwurf/ordnerbaum.md#tfx-5d6dabb).
  */
 export function FolderTree(props: {
   folders: FolderRow[];
   folder: string;
   setFolder: (f: string) => void;
-  /** A folder to show without choosing it (the row marked in the list). */
-  reveal?: string | undefined;
+  /** A key on a row, before the tree acts on it. */
+  onKey: (e: React.KeyboardEvent) => void;
+  /** A letter typed in the tree goes to the field instead of jumping to a name. */
+  onTypeKey?: (key: string) => void;
 }): JSX.Element {
   const { t } = useI18n();
   const mine = t("ctx.mine");
@@ -1037,18 +1156,24 @@ export function FolderTree(props: {
   const total = rows.reduce((sum, r) => (r.depth === 0 ? sum + r.count : sum), 0);
   return (
     <div className="ptree">
-      <button type="button" className={`fbtn${props.folder === "" ? " on" : ""}`} onClick={() => props.setFolder("")}>
+      <button
+        type="button"
+        className={`fbtn${props.folder === "" ? " on" : ""}`}
+        onClick={() => props.setFolder("")}
+        onKeyDown={props.onKey}
+      >
         <Icon name="folders" size={13} />
-        {t("panel.allFolders")}
+        {t("scope.all")}
         <span className="n">{total}</span>
       </button>
       <FolderTreeView
         rows={rows}
         label={t("panel.folders")}
-        // "" is «all folders» here, which is no row of the tree.
+        // "" is «everywhere» here, which is no row of the tree.
         {...(props.folder !== "" ? { selected: props.folder } : {})}
         onSelect={props.setFolder}
-        {...(props.reveal ? { reveal: props.reveal } : {})}
+        onRowKey={(_row, e) => props.onKey(e)}
+        {...(props.onTypeKey ? { onTypeKey: props.onTypeKey } : {})}
         meta={(r) => <span className="n">{r.count}</span>}
       />
     </div>

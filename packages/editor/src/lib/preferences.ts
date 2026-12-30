@@ -21,6 +21,9 @@ const STORAGE_KEYS = {
   showCanonical: "taflux.canon",
   recentSearches: "taflux.recent",
   searchCacheMinutes: "taflux.searchCacheMinutes",
+  explorerView: "taflux.explorerView",
+  explorerPinned: "taflux.explorerPinned",
+  listDetail: "taflux.listDetail",
 } as const;
 
 const MAX_RECENT_SEARCHES = 8;
@@ -71,6 +74,42 @@ export function loadLocale(): Locale | null {
 
 export function saveLocale(locale: Locale): void {
   write(STORAGE_KEYS.locale, locale);
+}
+
+/** How the explorer shows folders: all as a tree, or one at a time as a list. */
+export type ExplorerView = "tree" | "list";
+
+export function loadExplorerView(): ExplorerView {
+  return read(STORAGE_KEYS.explorerView) === "list" ? "list" : "tree";
+}
+
+export function saveExplorerView(view: ExplorerView): void {
+  write(STORAGE_KEYS.explorerView, view);
+}
+
+/** Whether the explorer stands beside the list where there is room (ADR 0107). */
+export function loadExplorerPinned(): boolean {
+  return read(STORAGE_KEYS.explorerPinned) === "1";
+}
+
+export function saveExplorerPinned(pinned: boolean): void {
+  write(STORAGE_KEYS.explorerPinned, pinned ? "1" : "0");
+}
+
+/**
+ * How much the list of results shows (ADR 0105): S the titles and warnings,
+ * M also where a note lies and who reads it, L also the beginning of the text.
+ */
+export const LIST_DETAILS = ["s", "m", "l"] as const;
+export type ListDetail = (typeof LIST_DETAILS)[number];
+
+export function loadListDetail(): ListDetail {
+  const stored = read(STORAGE_KEYS.listDetail);
+  return LIST_DETAILS.find((d) => d === stored) ?? "m";
+}
+
+export function saveListDetail(detail: ListDetail): void {
+  write(STORAGE_KEYS.listDetail, detail);
 }
 
 export function loadShowCanonical(): boolean {

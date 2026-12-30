@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { App } from "../src/App.js";
 import type { Adapter } from "../src/lib/adapter.js";
+import { saveListDetail } from "../src/lib/preferences.js";
 import { searchBox } from "./helpers.js";
 
 /**
@@ -104,10 +105,11 @@ describe("the mixed list", () => {
       (r) => heading.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING,
     );
     expect(rowsAfter.map((r) => r.querySelector("h4")?.textContent)).toEqual(["Bedeutung eins"]);
-    // Counted in the headings only; above the list the way to the other
-    // block, and «Show all» there as under the list.
+    // Counted in the headings only. Each heading has the way to the other
+    // block; «Show all» stands above and under the rows.
     expect(document.querySelector(".rcount")).toBeNull();
-    expect(screen.getByRole("button", { name: "Search by meaning" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Search by meaning" }).closest(".rblock")?.id).toBe("rblock-words");
+    expect(screen.getByRole("button", { name: "Word search" }).closest(".rblock")?.id).toBe("rblock-similar");
     const showAll = screen.getAllByRole("button", {
       name: "Show all (+1 word search · +1 search by meaning)",
     });
@@ -120,6 +122,22 @@ describe("the mixed list", () => {
     expect(screen.queryByRole("button", { name: /^Show all/ })).toBeNull();
     expect(screen.getByRole("heading", { name: "Word search · 3" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Search by meaning · 2" })).toBeTruthy();
+  });
+
+  it("in L a match names the section it stands below, unless the note is called the same", async () => {
+    saveListDetail("l");
+    const rows = [
+      { ...row("sec-aa0001", "Wort eins"), parent: "Oberhalb" },
+      { ...row("sec-aa0002", "Wort zwei"), parent: "Notiz Wort zwei" },
+      row("sec-aa0003", "Wort drei"),
+    ];
+    await search(adapter({ rows, meaning: [], compact: 3 }), "wort");
+    await waitFor(() => expect(titles()).toHaveLength(3));
+    const below = () => Array.from(document.querySelectorAll(".rparent")).map((e) => e.textContent);
+    expect(below()).toEqual(["in Oberhalb"]);
+    expect(document.querySelector(".rparent")?.closest(".rrow")?.id).toBe("row-sec-aa0001");
+    fireEvent.click(screen.getByRole("radio", { name: /Normal/ }));
+    await waitFor(() => expect(below()).toEqual([]));
   });
 
   it("nothing by words is no empty list when something came by meaning", async () => {

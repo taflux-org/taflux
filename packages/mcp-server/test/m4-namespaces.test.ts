@@ -871,8 +871,11 @@ describe("M4 — the actor filter, not a second protocol", () => {
     // 0080); the expectations below name the ones an agent must not see.
     // accept_edge_suggestions (ADR 0087) is one of them, and move_notes,
     // rename_bundle_folder and delete_bundle (ADR 0088); set_source and
-    // remove_source (ADR 0100), the second for people only.
-    expect(humanTools).toHaveLength(76);
+    // remove_source (ADR 0100), the second for people only; browse_notes
+    // (ADR 0101).
+    expect(humanTools).toHaveLength(77);
+    expect(humanTools).toContain("browse_notes");
+    expect(agentTools).not.toContain("browse_notes");
     expect(agentTools).not.toContain("remove_source");
     for (const t of ["move_notes", "rename_bundle_folder", "delete_bundle"]) {
       expect(humanTools).toContain(t);

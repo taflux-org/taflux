@@ -23,7 +23,7 @@ import type { Jump } from "./nav.js";
 /** The parts of the note's head row that come from the shell. */
 export interface NoteHeadParts {
   /** The link back; absent when there is none (a direct link). */
-  back?: { label: string; onBack: () => void };
+  back?: { label: string; title: string; onBack: () => void };
   /** The brand, as the way home when there is no way back. */
   home: ReactNode;
   /** The run's bar or the match bar. */
@@ -58,6 +58,8 @@ export function NoteDetail(props: {
   onToast: (message: string, isError?: boolean) => void;
   onConfirmed: (sectionId: string) => void;
   onFileInbox: () => void;
+  onShowFolder: (path: string) => void;
+  onOpenRoles: () => void;
   onMoved: (to: string, ids?: Record<string, string>) => void;
 }): JSX.Element {
   const { adapter, open, sectionId, editing, wide, hits, jump, head } = props;
@@ -175,15 +177,15 @@ export function NoteDetail(props: {
         runSectionId={props.reviewing ? sectionId : null}
         edgeBriefs={open.edges}
         searchTargets={searchTargets}
-        // Variant E: one row at the top of the note's scrolling area, which
-        // stays (B2): at its start the way back, or the brand when there is
-        // none (a direct link); the file's lines (path, title, outline,
-        // «Move…»); the run's or match bar and the buttons at its end. So
-        // the outline is in reach wherever one is.
+        // Two rows at the top of the note's scrolling area, which stay: the
+        // ways on, then what one reads (NoteBar). So the outline is in reach
+        // wherever one is.
         stickyHead={(fileLine) => (
           <div className="notehead" ref={props.noteHead}>
             <NoteBar
-              {...(head.back ? { backLabel: head.back.label, onBack: head.back.onBack } : { home: head.home })}
+              {...(head.back
+                ? { backLabel: head.back.label, backTitle: head.back.title, onBack: head.back.onBack }
+                : { home: head.home })}
               backNavLabel={t("back.nav")}
               run={head.run}
               file={fileLine}
@@ -203,6 +205,8 @@ export function NoteDetail(props: {
         {...(props.reviewing ? { reviewRows: noteRows } : {})}
         onConfirmed={props.onConfirmed}
         onFileInbox={props.onFileInbox}
+        onShowFolder={props.onShowFolder}
+        onOpenRoles={props.onOpenRoles}
         onMoved={props.onMoved}
       />
     </SectionLinkContext.Provider>
@@ -274,11 +278,16 @@ export function PendingDetail(props: { loading: boolean }): JSX.Element {
  * its one section; the list is not beside the entry, so the way to the rest
  * of quarantine is here (`onAllQuarantine`).
  */
-export function PageBack(props: { label: string; onBack: () => void; onAllQuarantine?: () => void }): JSX.Element {
+export function PageBack(props: {
+  label: string;
+  title: string;
+  onBack: () => void;
+  onAllQuarantine?: () => void;
+}): JSX.Element {
   const { t } = useI18n();
   return (
     <nav className="pageback" aria-label={t("back.nav")}>
-      <button type="button" className="linkish backlink" onClick={props.onBack}>
+      <button type="button" className="linkish backlink" onClick={props.onBack} title={props.title}>
         <span aria-hidden="true">← </span>
         {props.label}
       </button>

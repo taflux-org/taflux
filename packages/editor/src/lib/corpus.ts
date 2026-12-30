@@ -99,6 +99,8 @@ export interface Row {
   id: string;
   title: string;
   depth: number;
+  /** The title of the section it stands below in its note; absent at the top. */
+  parent?: string;
   body: string;
   state: SectionState;
   /** Trust and the last confirmation are derived by the server (§3.2). */
@@ -314,11 +316,18 @@ function touchedBy(
   return out;
 }
 
+/** The section at `i` stands below the nearest one before it with a higher heading. */
+function parentOf(sections: readonly { title: string; depth: number }[], i: number): { parent?: string } {
+  const at = sections[i];
+  const parent = at && sections.slice(0, i).findLast((s) => s.depth < at.depth);
+  return parent ? { parent: parent.title } : {};
+}
+
 export function rowsOf(corpus: Corpus): Row[] {
   const contradicted = contradictedIds(corpus);
   const exceptions = exceptionIds(corpus);
   return corpus.notes.flatMap((n) =>
-    n.sections.map((s) => ({
+    n.sections.map((s, i) => ({
       file: n.file,
       noteTitle: n.title,
       ...(hasOwnTitle(n.frontmatter) ? {} : { noteUntitled: true }),
@@ -326,6 +335,7 @@ export function rowsOf(corpus: Corpus): Row[] {
       id: s.id,
       title: s.title,
       depth: s.depth,
+      ...parentOf(n.sections, i),
       body: s.body,
       state: s.state,
       derived: s.derived,
@@ -365,7 +375,7 @@ export async function loadQuarantine(adapter: Adapter, token?: string): Promise<
  * from the queue's own fields, so nothing fetched is dropped.
  *
  * Order: documents by their most urgent category (`categoryRank`), then by
- * title; within a document, document order, which the indentation relies on.
+ * title; within a document, document order.
  */
 export function reviewRows(
   items: readonly ReviewItem[],
@@ -382,7 +392,8 @@ export function reviewRows(
   const exceptions = exceptionIds(corpus);
   const rows: Row[] = items.map((item) => {
     const note = byFile.get(item.file);
-    const sec = note?.sections.find((s) => s.id === item.section_id);
+    const at = note?.sections.findIndex((s) => s.id === item.section_id) ?? -1;
+    const sec = note?.sections[at];
     const fileName = item.file.split("/").pop()?.replace(/\.md$/, "");
     return {
       file: item.file,
@@ -391,6 +402,7 @@ export function reviewRows(
       id: item.section_id,
       title: sec?.title ?? item.title,
       depth: sec?.depth ?? 1,
+      ...parentOf(note?.sections ?? [], at),
       body: sec?.body ?? "",
       state: sec?.state ?? stateFromQueueItem(item),
       derived: sec?.derived ?? {
@@ -448,8 +460,7 @@ export interface Group<T> {
 
 /**
  * Groups rows by document, in order of first appearance. The group head names
- * the file even when only a subsection passed the filter, which gives the
- * indentation inside the group its meaning.
+ * the file even when only a subsection passed the filter.
  */
 export function groupByNote<
   T extends {
@@ -480,8 +491,10 @@ export function groupByNote<
 /**
  * Indentation levels (0–2) for the rows of one group.
  *
- * Counted from the ancestors visible in the list, not from the heading level:
- * a lone h3 whose h2 was filtered out stands flush left.
+ * Counted from the ancestors in the list, not from the heading level: a note
+ * that starts with an h3 stands flush left. Only for rows that are every
+ * section of the note, in its order (`listsWholeNotes`): with an h2 left out,
+ * its h3 would be counted below the h2 before it.
  */
 export function indentLevels(rows: readonly { depth: number }[]): number[] {
   const stack: number[] = [];
@@ -492,6 +505,14 @@ export function indentLevels(rows: readonly { depth: number }[]): number[] {
     return level;
   });
 }
+
+/**
+ * What lists call a note: its title, or without one the file's name. Not the
+ * first heading, which stands right below it in the list, and not the whole
+ * path, which stands beside it.
+ */
+export const noteName = (n: { file: string; noteTitle: string; noteUntitled?: boolean }): string =>
+  n.noteUntitled || n.noteTitle === n.file ? (n.file.split("/").pop() ?? n.file) : n.noteTitle;
 
 /** One curated edge at a section, as the reading view names it. */
 export interface EdgeBrief {

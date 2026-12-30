@@ -97,6 +97,8 @@ export interface FoundRow {
   id: string;
   title: string;
   depth: number;
+  /** The title of the section it stands below in its note; absent at the top. */
+  parent?: string;
   body: string;
   state: {
     id: string;
@@ -557,7 +559,18 @@ export async function findSectionsOp(deps: FindDeps, args: FindArgs): Promise<Fi
     }
   }
 
-  const precedence = await precedenceOf(lists.store, readable, roles, rows);
+  const [precedence, parents] = await Promise.all([
+    precedenceOf(lists.store, readable, roles, rows),
+    lists.store.parentTitles(
+      rows.map((r) => ({ path: r.file, section_id: r.id })),
+      readable,
+    ),
+  ]);
+  const parentOf = new Map(parents.map((p) => [`${p.path}#${p.section_id}`, p.title]));
+  rows = rows.map((r) => {
+    const parent = parentOf.get(`${r.file}#${r.id}`);
+    return parent === undefined ? r : { ...r, parent };
+  });
   return {
     rows,
     total,

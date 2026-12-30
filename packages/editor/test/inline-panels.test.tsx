@@ -23,7 +23,7 @@ describe("an inline box is a named group, not a dialog", () => {
   it("MoveNote's box: a named group inside a modal window of the same name", async () => {
     const { adapter } = fakeAdapter(() => ({ structuredContent: {} }));
     render(<MoveNote adapter={adapter} file="a.md" onMoved={() => {}} onToast={() => {}} />);
-    fireEvent.click(screen.getByText("Move…"));
+    fireEvent.click(screen.getByRole("button", { name: "Move…" }));
     const dialog = await screen.findByRole("dialog", {
       name: "Move this note",
     });
@@ -37,13 +37,13 @@ describe("focus in, Escape out, focus back", () => {
     const { adapter } = fakeAdapter(() => ({ structuredContent: {} }));
     render(<MoveNote adapter={adapter} file="a.md" onMoved={() => {}} onToast={() => {}} />);
     const user = setupUser();
-    await user.click(screen.getByText("Move…"));
+    await user.click(screen.getByRole("button", { name: "Move…" }));
     const field = await screen.findByLabelText("Destination folder");
     await waitFor(() => expect(document.activeElement).toBe(field));
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Move this note" })).toBeNull());
     // The box replaced the button; focus finds the button rendered anew.
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByText("Move…")));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Move…" })));
   });
 
   it("MoveNote: with the list open, Escape closes the list and keeps the box", async () => {
@@ -54,7 +54,7 @@ describe("focus in, Escape out, focus back", () => {
     );
     render(<MoveNote adapter={adapter} file="a.md" onMoved={() => {}} onToast={() => {}} />);
     const user = setupUser();
-    await user.click(screen.getByText("Move…"));
+    await user.click(screen.getByRole("button", { name: "Move…" }));
     await waitFor(() => expect(calls.some((c) => c.name === "list_bundles")).toBe(true));
     await user.type(await screen.findByLabelText("Destination folder"), "st");
     await screen.findByRole("listbox");
@@ -67,9 +67,9 @@ describe("focus in, Escape out, focus back", () => {
     const { adapter } = fakeAdapter(() => ({ structuredContent: {} }));
     render(<MoveNote adapter={adapter} file="a.md" onMoved={() => {}} onToast={() => {}} />);
     const user = setupUser();
-    await user.click(screen.getByText("Move…"));
+    await user.click(screen.getByRole("button", { name: "Move…" }));
     await user.click(await screen.findByText("Cancel"));
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByText("Move…")));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Move…" })));
   });
 
   it("deleting a section: the question starts on «Keep it», Escape keeps it", async () => {

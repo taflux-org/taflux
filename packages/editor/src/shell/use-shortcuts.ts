@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Route } from "../lib/route.js";
+import { belongsToEditor, pressed, shortcuts } from "../lib/shortcuts.js";
 import { isTyping, useDocumentKeydown } from "../lib/ui/keys.js";
 
 type Page = Route["page"];
@@ -24,7 +25,7 @@ export function useToc(page: Page, noteFile: string | undefined): [boolean, (ope
 }
 
 /**
- * ⌘K / Ctrl+K on a page without a search field (a note, a quarantine
+ * The search's key (⌘K / Ctrl+K by default) on a page without a search field (a note, a quarantine
  * entry, an unaddressed file): to the results page of the same view, with
  * the search open. The search field handles ⌘K itself where it exists, so
  * this listens only where it does not; one key, one meaning: «search».
@@ -36,7 +37,7 @@ export function useToc(page: Page, noteFile: string | undefined): [boolean, (ope
 export function useSearchShortcut(page: Page, goToResults: (requestSearch: () => void) => void): number {
   const [searchRequest, setSearchRequest] = useState(0);
   useDocumentKeydown(page !== "list" && page !== "start", (e) => {
-    if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "k") return;
+    if (!pressed(e, shortcuts().search)) return;
     e.preventDefault();
     goToResults(() => setSearchRequest((n) => n + 1));
   });
@@ -49,4 +50,69 @@ export function useSearchShortcut(page: Page, goToResults: (requestSearch: () =>
     }
   }, [page, searchRequest]);
   return searchRequest;
+}
+
+/**
+ * The explorer: open or not, and at which folder. Its key (⌘E / Ctrl+E by
+ * default) opens and closes the drawer on every page, except with the cursor
+ * in a section's text while the key is the text editor's «code». Under
+ * another window it does nothing: two would stand over each other.
+ *
+ * `docked`: it stands beside the list and is always open (ADR 0107). The key
+ * then leads into its search, and so does the button.
+ *
+ * The search's key leads into the explorer's search while the drawer is open:
+ * the page's lies behind it. Beside the list both are in sight, and the key
+ * belongs to the side the focus is on; pressed once more it leads to the page's
+ * (ADR 0108).
+ */
+export function useExplorer(docked: boolean): {
+  open: boolean;
+  at: string | undefined;
+  /** Counts the calls of `show`, so the same folder can be asked for again. */
+  request: number;
+  show: (at?: string) => void;
+  close: () => void;
+} {
+  const [state, setState] = useState<{ open: boolean; at?: string; request: number }>({ open: false, request: 0 });
+  const show = useCallback(
+    (at?: string) => setState((s) => ({ open: true, request: s.request + 1, ...(at === undefined ? {} : { at }) })),
+    [],
+  );
+  const close = useCallback(() => setState((s) => ({ open: false, request: s.request })), []);
+  // Beside the list there is no drawer to come back once the room is gone.
+  useEffect(() => {
+    if (docked && state.open) setState((s) => ({ ...s, open: false }));
+  }, [docked, state.open]);
+  useDocumentKeydown(true, (e) => {
+    const key = shortcuts().explorer;
+    if (!pressed(e, key) || belongsToEditor(e, key)) return;
+    e.preventDefault();
+    const windows = document.querySelectorAll('[role="dialog"], [role="alertdialog"]').length;
+    if (state.open && !docked) {
+      if (windows <= 1) close();
+    } else if (windows === 0) show();
+  });
+  const isOpen = docked || state.open;
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent): void => {
+      if (!pressed(e, shortcuts().search)) return;
+      const explorer = document.querySelector<HTMLElement>(".explorer");
+      const field = explorer?.querySelector<HTMLInputElement>(".ex-search input");
+      if (!explorer || !field) return;
+      const at = document.activeElement;
+      if (docked && (at === field || !explorer.contains(at))) return;
+      // A window over the drawer keeps its keys.
+      if (!docked && document.querySelectorAll('[role="dialog"], [role="alertdialog"]').length > 1) return;
+      e.preventDefault();
+      e.stopPropagation();
+      field.focus();
+      field.select();
+    };
+    // Before the page's own search hears it.
+    window.addEventListener("keydown", onKeyDown, { capture: true });
+    return () => window.removeEventListener("keydown", onKeyDown, { capture: true });
+  }, [isOpen, docked]);
+  return { open: isOpen, at: state.at, request: state.request, show, close };
 }

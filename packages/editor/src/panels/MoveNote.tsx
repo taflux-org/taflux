@@ -3,6 +3,7 @@ import { type Adapter, errorReason } from "../lib/adapter.js";
 import { useAreaDisplay } from "../lib/area-display.js";
 import { buildTree, type FolderRow, ownerOf, visibleRows } from "../lib/folder-tree.js";
 import { useI18n } from "../lib/i18n.js";
+import { Icon } from "../lib/icons.js";
 import { newFolderNameProblem } from "../lib/names.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
 import { FolderPicker } from "../lib/ui/FolderPicker.js";
@@ -328,7 +329,9 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
     <button
       type="button"
       ref={openButton}
-      className="btn-tiny"
+      className="iconbtn framed"
+      aria-label={t("mv.open")}
+      title={t("mv.open")}
       onClick={() => {
         const go = (): void => {
           seenFingerprint.current = props.noteFingerprint;
@@ -338,7 +341,7 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
         else go();
       }}
     >
-      {t("mv.open")}
+      <Icon name="folderMove" size={16} />
     </button>
   );
 
