@@ -33,8 +33,9 @@ Docker Compose reads it at the start and gives each service only the values it n
 are in `docker/compose/`; they use the same `.env`.
 
 The template is [`.env.example`](../../../.env.example). It names every value that Docker Compose reads from
-`.env`, with its default and what is allowed. This page explains what each one does. taflux knows a
-few more values; they are [below](#values-without-docker-compose).
+`.env`, with its default and what is allowed. This page explains what each one does. Why a service gets a
+value, or why it must not get it, stands in [`compose.yaml`](../../../compose.yaml), next to the line. Read it before
+you change something there. taflux knows a few more values; they are [below](#values-without-docker-compose).
 
 | Where | What belongs there |
 | --- | --- |

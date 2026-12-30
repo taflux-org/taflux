@@ -24,16 +24,17 @@
 # limit: docs/technical/deployment/services-and-networks.md.
 #
 # Guide (setup, operation): docs/technical/guides/run-with-docker-compose.md.
+#
+# The comments here say why something is built this way. What each value of
+# .env does, its default and what is allowed: .env.example, and
+# docs/technical/deployment/settings.md.
 
 # Search: Qwen3-Embedding-4B for the vectors, of which the first 256
 # dimensions go into the search index (MRL) and the full 2560 are used for
-# re-scoring; Qwen3-Reranker-4B reorders the head of the hits in the agents'
-# search: the best 3 of the word search and the best 5 of the vectors, and
-# only when the two disagree (ADR 0041, model ADR 0045). The three values
-# can be changed in .env. The editor's search runs without reranker
-# (ADR 0045). Both models run directly on the Mac (llama-server, GPU) and are
-# reachable only through the service `models`. Applies to all three
-# endpoints.
+# re-scoring; Qwen3-Reranker-4B reorders the best hits in the agents' search
+# (ADR 0041, model ADR 0045). Both models run directly on the Mac
+# (llama-server, GPU) and are reachable only through the service `models`.
+# Applies to all three endpoints.
 x-search-env: &search-env
   TAFLUX_EMBEDDER: llama
   TAFLUX_EMBED_URL: http://models:8080/v1/embeddings
@@ -41,19 +42,14 @@ x-search-env: &search-env
   TAFLUX_EMBED_DIMENSION: "2560"
   TAFLUX_EMBED_TRUNCATABLE: "true"
   TAFLUX_VECTOR_COARSE_DIMENSION: "256"
-  # Limits of a search by meaning that is narrowed to a folder or a filter
-  # (ADR 0072). Empty: the default in the code (20 000 each).
+  # Limits of a search by meaning in a folder or with a filter (ADR 0072).
   TAFLUX_VECTOR_MAX_SCAN_TUPLES: ${TAFLUX_VECTOR_MAX_SCAN_TUPLES:-}
   TAFLUX_VECTOR_EXACT_LIMIT: ${TAFLUX_VECTOR_EXACT_LIMIT:-}
-  # Duration of each step of a tool call in the log: names of tools,
-  # separated by commas, or `all`. Empty: off.
+  # Duration of each step of a tool call in the log.
   TAFLUX_TIMING: ${TAFLUX_TIMING:-}
-  # Stopwords and stemmer of the word search (design suche-nach-bedeutung-im-
-  # editor §8.3c, measured with the test searches). Must be the same for the
-  # index service and the endpoints; a change rebuilds the search index (the
-  # vectors come from the cache). Default for German texts; texts in several
-  # languages: see .env.example. `none` switches off (empty takes the
-  # default here).
+  # Language of the word search. Must be the same for the index service and
+  # the endpoints, hence here; a change rebuilds the search index (the vectors
+  # come from the cache).
   TAFLUX_FTS_STOPWORDS: ${TAFLUX_FTS_STOPWORDS:-German}
   TAFLUX_FTS_STEMMER: ${TAFLUX_FTS_STEMMER:-German}
   TAFLUX_FTS_EXTRA_STOPWORDS: ${TAFLUX_FTS_EXTRA_STOPWORDS:-wer,wann,warum,wieso,weshalb,woher,wohin,beim,ans,aufs,durchs,fürs,übers,ums,vors,unterm,hinterm,dass}
@@ -61,11 +57,8 @@ x-search-env: &search-env
   # Without it any container on the Mac could use the models:
   # host.docker.internal also reaches services on 127.0.0.1.
   TAFLUX_EMBED_API_KEY: ${TAFLUX_MODEL_API_KEY:?set it in .env}
-  # Local: the texts do not leave the computer. `external` (Cohere etc.)
-  # requires `reranker: external` on the space in schema/trust-spaces.md and
-  # a way out of its own: compose.models-external.yaml, also for the embedding
-  # model.
-  # Can be switched off entirely in .env with TAFLUX_RERANKER=none (ADR 0045).
+  # Local: the texts do not leave the computer. A provider needs a way out of
+  # its own: compose.models-external.yaml, also for the embedding model.
   TAFLUX_RERANKER: ${TAFLUX_RERANKER:-local}
   TAFLUX_RERANK_URL: http://models:8080/v1/rerank
   TAFLUX_RERANK_MODEL: qwen3-reranker-4b
@@ -74,22 +67,21 @@ x-search-env: &search-env
   TAFLUX_RERANK_WHEN: ${TAFLUX_RERANK_WHEN:-different-hits}
   TAFLUX_RERANK_API_KEY: ${TAFLUX_MODEL_API_KEY:?set it in .env}
 
-# Index service: it alone reads the notes and writes the search databases;
-# the three endpoints only search. Every endpoint reports its commits to it
-# and asks it for the counts that need the closed index (answer: numbers
-# only). The key keeps a container that should only search from triggering
-# full re-reads.
-# The person on whose behalf the agent endpoints act (ADR 0051): if not
-# given, the same as in the editor (single-person mode), otherwise a system
-# user of its own from TAFLUX_AGENT_PERSON_* in .env, for example
-# `claude-agent` with the group `agenten`. Without a person an agent
-# endpoint does not start, except in the profile write-only. Empty with
-# compose.idp.yaml: there the person comes from the IdP's token.
+# The person on whose behalf the agent endpoints act (ADR 0051): the one of
+# their own (TAFLUX_AGENT_PERSON_*), otherwise the same as in the editor.
+# Without a person an agent endpoint does not start, except in the profile
+# write-only. Empty with compose.idp.yaml: there the person comes from the
+# IdP's token.
 x-agent-person: &agent-person
   TAFLUX_SINGLE_PERSON_ID: ${TAFLUX_AGENT_PERSON_ID:-${TAFLUX_SINGLE_PERSON_ID:-}}
   TAFLUX_SINGLE_PERSON_NAME: ${TAFLUX_AGENT_PERSON_NAME:-${TAFLUX_SINGLE_PERSON_NAME:-}}
   TAFLUX_SINGLE_PERSON_GROUPS: ${TAFLUX_AGENT_PERSON_GROUPS:-${TAFLUX_SINGLE_PERSON_GROUPS:-}}
 
+# Index service: it alone reads the notes and writes the search databases; the
+# endpoints only search. The editor and the local endpoint report their commits
+# to it and ask it for the counts that need the closed index (answer: numbers
+# only). The key keeps a container that should only search from triggering full
+# re-reads.
 x-indexer-client: &indexer-client
   TAFLUX_INDEXER_URL: http://taflux-indexer:8850
   TAFLUX_INDEXER_TOKEN: ${TAFLUX_INDEXER_TOKEN:?set it in .env}
@@ -117,26 +109,23 @@ services:
       TAFLUX_PROFILE: read-write
       TAFLUX_TRANSPORT: http
       TAFLUX_HTTP_PORT: "8848"
-      # Reranker in the editor's search by meaning (Enter in the search
-      # field): off (default, ADR 0045) or on. The agents' search is not
-      # affected.
+      # Off by default: it makes every search slower and brings little (ADR 0045).
+      # The agents' search is not affected.
       TAFLUX_EDITOR_SEARCH_RERANK: ${TAFLUX_EDITOR_SEARCH_RERANK:-off}
-      # The mixed list of the editor's search (without reranker; design
-      # suche-nach-bedeutung-im-editor §8.3c): fetched per search, shown for
-      # sure per block, lower bound of the cosine for hits by meaning only
-      # (measured with the test searches).
+      # The mixed list of the editor's search, without reranker. The defaults
+      # were measured with the test searches
+      # (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4).
       TAFLUX_MEANING_FETCH: ${TAFLUX_MEANING_FETCH:-6}
       TAFLUX_MEANING_SHOWN: ${TAFLUX_MEANING_SHOWN:-3}
       TAFLUX_MEANING_MIN_COSINE: ${TAFLUX_MEANING_MIN_COSINE:-0.35}
       # Search like all services, plus the way to the index service. A list,
       # because YAML allows the key `<<` only once per mapping.
       <<: [*search-env, *indexer-client]
-      # The search index lives in Postgres (pgvector, pg_search), written
-      # only by the index service (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md
-      # §1.3). The editor and the local agent share the database of the most
-      # closed space; it is the same index, built from the same tree.
-      # Read only: the role taflux_closed may only read this database; the
-      # index service writes it.
+      # The search index lives in Postgres (pgvector, pg_search), written only
+      # by the index service (ADR 0007). The editor and the local agent share
+      # the database of the most closed space; it is the same index, built from
+      # the same tree. Read only: the role taflux_closed may only read this
+      # database; the index service writes it.
       TAFLUX_INDEX: postgres
       TAFLUX_PG_URL: postgres://taflux_closed:${TAFLUX_PG_CLOSED_PASSWORD:?set it in .env}@postgres:5432/taflux_closed
       # Single-person mode (ADR 0016): one person alone, without an IdP;
@@ -147,21 +136,19 @@ services:
       TAFLUX_SINGLE_PERSON_ID: ${TAFLUX_SINGLE_PERSON_ID:-}
       TAFLUX_SINGLE_PERSON_NAME: ${TAFLUX_SINGLE_PERSON_NAME:-}
       TAFLUX_SINGLE_PERSON_GROUPS: ${TAFLUX_SINGLE_PERSON_GROUPS:-}
-      # Rolling review cycle: this service only, never two.
-      # Once a day it reopens overdue sections, at most
-      # TAFLUX_REVIEW_CYCLE_CAP open per bundle. The time applies in the
-      # container's time zone (without TZ: UTC, i.e. 04:00 Swiss winter time).
+      # Rolling review cycle: this service only, never two. Once a day it
+      # reopens overdue sections. The time is UTC: the container has no TZ.
       TAFLUX_REVIEW_CYCLE: ${TAFLUX_REVIEW_CYCLE:-on}
       TAFLUX_REVIEW_CYCLE_AT: ${TAFLUX_REVIEW_CYCLE_AT:-03:00}
       TAFLUX_REVIEW_CYCLE_CAP: ${TAFLUX_REVIEW_CYCLE_CAP:-10}
-      # Take over new notes from the inbox repo of cloud (step 8): every
-      # 10 s with `git fetch` into a copy of its own, read only there,
-      # onward into quarantine. The inbox repo is mounted read only.
+      # Take over new notes from the inbox repo of cloud: every 10 s with
+      # `git fetch` into a copy of its own, read only there, onward into
+      # quarantine. The inbox repo is mounted read only.
       TAFLUX_INBOX_SOURCES: cloud=/inbox-cloud
       TAFLUX_INBOX_COPY_DIR: /inbox-copy
       # git tidies up at night instead of after commits (git-maintenance.ts).
       # Every service that writes into the knowledge base gets the same
-      # value; only this one runs it. Empty: git tidies up after commits.
+      # value; only this one runs it.
       TAFLUX_GIT_MAINTENANCE_AT: ${TAFLUX_GIT_MAINTENANCE_AT:-}
     volumes:
       - "${TAFLUX_BUNDLE_DIR:-./bundle}:/bundle"
@@ -241,23 +228,22 @@ services:
       TAFLUX_ACTOR: agent
       TAFLUX_GIT_AUTHOR_NAME: ${TAFLUX_CLOUD_AUTHOR_NAME:-taflux-cloud-agent}
       TAFLUX_GIT_AUTHOR_EMAIL: ${TAFLUX_CLOUD_AUTHOR_EMAIL:-cloud-agent@taflux.invalid}
-      # Without the folder of the knowledge base (step 11, decision 13): only
+      # Without the folder of the knowledge base (ADR 0031): only
       # its inbox repo (/inbox) and a folder of its own (/state, logs and
       # count requests). The image sets TAFLUX_BUNDLE_ROOT=/bundle; set
       # empty, otherwise it does not start.
       TAFLUX_BUNDLE_ROOT: ""
       TAFLUX_STATE_DIR: /state
-      # write-only (default): it only writes, new notes and proposals into
-      # quarantine, and reads no database. read-write only together with
-      # `cloud_access: read_write` on the space in schema/trust-spaces.md and
-      # TAFLUX_CLOUD_PG_URL in .env; if these do not match, it does not
-      # start.
+      # write-only: it only writes, new notes and proposals into quarantine,
+      # and reads no database. read-write only together with `cloud_access:
+      # read_write` on the space in schema/trust-spaces.md and the address of
+      # its database; if these do not match, it does not start.
       TAFLUX_PROFILE: ${TAFLUX_CLOUD_PROFILE:-write-only}
       TAFLUX_TRANSPORT: http
       TAFLUX_HTTP_PORT: "8848"
-      # Search like all services, but NO way to the index service
-      # (decisions 15 and 24): the cloud endpoint calls nobody in the
-      # closed area; with TAFLUX_INDEXER_URL it does not start.
+      # Search like all services, but NO way to the index service: the cloud
+      # endpoint calls nobody in the closed area; with TAFLUX_INDEXER_URL it
+      # does not start.
       <<: [*search-env, *agent-person]
       # A database of its own, credentials of its own, read only, only with
       # read-write: the cloud endpoint cannot read the most closed index at
@@ -267,13 +253,11 @@ services:
       # them from inside, counts and writes only the number into this
       # database. The endpoint waits at most 2 s for it.
       TAFLUX_INDEX: postgres
-      # On a server of its own in the network dmz (step 13): the cloud
-      # endpoint cannot even reach the PostgreSQL with taflux_closed over
-      # the network. Empty with write-only (default); with read-write in
-      # .env:
-      #   TAFLUX_CLOUD_PG_URL=postgres://taflux_cloud:<password>@postgres-cloud:5432/taflux_cloud
+      # On a server of its own in the network dmz: the cloud endpoint cannot
+      # even reach the PostgreSQL with taflux_closed over the network. Empty
+      # with write-only.
       TAFLUX_PG_URL: ${TAFLUX_CLOUD_PG_URL:-}
-      # Inbox repo (step 8): create_section writes every new note into
+      # Inbox repo: create_section writes every new note into
       # quarantine there, never into the main repo. The editor takes it over
       # from inside; afterwards the index service asks for its deletion
       # (POST /inbox/remove, with this key).
@@ -282,7 +266,7 @@ services:
     volumes:
       - inbox-cloud:/inbox
       - cloud-state:/state
-    # Only in the network dmz (step 13): no way to the editor, the local
+    # Only in the network dmz: no way to the editor, the local
     # endpoint, the index service or the PostgreSQL with taflux_closed.
     # Check: docker/check-separation.sh.
     networks: [dmz]
@@ -308,8 +292,8 @@ services:
     command: ["node", "packages/mcp-server/dist/bin/indexer.js"]
     environment:
       <<: *search-env
-      # Only on the fixed address in the network taflux (inside)
-      # (step 13). With 0.0.0.0 it would also listen in the network dmz,
+      # Only on the fixed address in the network taflux (inside).
+      # With 0.0.0.0 it would also listen in the network dmz,
       # i.e. for the cloud endpoint.
       TAFLUX_INDEXER_HOST: ${TAFLUX_INDEXER_INSIDE_IP:-172.30.10.10}
       TAFLUX_INDEXER_PORT: "8850"
@@ -319,21 +303,19 @@ services:
       TAFLUX_INDEXER_SPACES: local,cloud
       TAFLUX_PG_URL_LOCAL: postgres://taflux_indexer:${TAFLUX_PG_INDEXER_PASSWORD:?set it in .env}@postgres:5432/taflux_closed
       TAFLUX_PG_URL_CLOUD: postgres://taflux_indexer:${TAFLUX_PG_INDEXER_PASSWORD:?set it in .env}@postgres-cloud:5432/taflux_cloud
-      # The count requests of the cloud endpoint (decision 24): read here,
+      # The count requests of the cloud endpoint: read here,
       # answered with the number in the database taflux_cloud.
       TAFLUX_COUNT_REQUESTS_CLOUD: /cloud-state/.taflux/audit/count-requests.jsonl
-      # Have files the editor took over deleted from the inbox repo of cloud
-      # (step 8): a call from inside to outside, only the status of the
+      # Have files the editor took over deleted from the inbox repo of
+      # cloud: a call from inside to outside, only the status of the
       # answer counts. The key is the same TAFLUX_INBOX_TOKEN the cloud
       # endpoint checks (see taflux-cloud); one value in .env for both.
       TAFLUX_INBOX_REMOVE_CLOUD: http://taflux-cloud:8848/inbox/remove
       TAFLUX_INBOX_TOKEN_CLOUD: ${TAFLUX_INBOX_TOKEN:?set it in .env}
-      # In how many days every bundle is compared with git once (ADR 0064);
-      # 0 switches it off. Empty: 7.
+      # In how many days every bundle is compared with git once (ADR 0064).
       TAFLUX_INDEXER_CHECK_CYCLE_DAYS: ${TAFLUX_INDEXER_CHECK_CYCLE_DAYS:-}
-      # When the database of the cloud is compared with git each night
-      # (HH:MM, time zone of the container). Empty: 03:30. A value in
-      # another form stops the start.
+      # When the database of the cloud is compared with git each night. This
+      # deletes what must not be there: a wrong value stops the start.
       TAFLUX_INDEXER_RECONCILE_AT: ${TAFLUX_INDEXER_RECONCILE_AT:-}
     # Mounted writable, but only for the operational notices
     # (.taflux/meldungen): the index service reports problems there, for
@@ -342,7 +324,7 @@ services:
     volumes:
       - "${TAFLUX_BUNDLE_DIR:-./bundle}:/bundle"
       # The cloud endpoint's folder, read only: its count requests are
-      # there (step 11).
+      # there.
       - cloud-state:/cloud-state:ro
     # On both networks: inside it listens (fixed address, see above), in dmz
     # it only writes into the PostgreSQL with taflux_cloud. It is the only
@@ -379,8 +361,7 @@ services:
       # at a provider: compose.llm-external.yaml (ADR 0111).
       TAFLUX_LLM: local
       TAFLUX_LLM_URL: http://llm-bridge:8080/v1/chat/completions
-      # llama-server answers with the one model it loaded and ignores the
-      # name; another server (Ollama) needs its own name here.
+      # llama-server ignores the name; another server (Ollama) needs it.
       TAFLUX_LLM_MODEL: ${TAFLUX_LLM_MODEL:-gemma-4-26b-a4b-it-qat}
       # The same key as the other llama-servers (--api-key-file on the Mac).
       TAFLUX_LLM_API_KEY: ${TAFLUX_MODEL_API_KEY:?set it in .env}
@@ -493,14 +474,12 @@ services:
     # No `extra_hosts: host-gateway`: that would point the name at the
     # gateway of the Docker machine, and whether services listening on the
     # Mac only on 127.0.0.1 are reachable there is another question. On
-    # Linux Docker (without a Mac) the line would be needed.
+    # Linux Docker (without a Mac): compose.linux.yaml.
     restart: unless-stopped
 
   # ---- Search index: PostgreSQL 18 with pgvector and pg_search -------------
   # The index is derived and can be rebuilt at any time; the source of
-  # truth stays ./bundle. Every service builds its index on the first access
-  # that needs it (not at start); Postgres makes it central and shareable,
-  # not persistent-authoritative.
+  # truth stays ./bundle. Only the index service writes it (ADR 0007).
   #
   # PostgreSQL 18 instead of 19: pg_search (BM25) exists up to 18.
   # pg_search is licensed under the AGPL-3.0; license and source code are in
@@ -516,7 +495,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_SUPER_PASSWORD:?set it in .env}
       TAFLUX_PG_INDEXER_PASSWORD: ${TAFLUX_PG_INDEXER_PASSWORD:?set it in .env}
       TAFLUX_PG_CLOSED_PASSWORD: ${TAFLUX_PG_CLOSED_PASSWORD:?set it in .env}
-      # Only the closed database (step 13); taflux_cloud lives in
+      # Only the closed database; taflux_cloud lives in
       # postgres-cloud. An existing installation may still have an old
       # taflux_cloud here: it is not written and can be deleted
       # (docs/run-in-containers.md, «Installations with an old database»).
@@ -548,9 +527,8 @@ services:
       - archive_timeout=300
       - -c
       - wal_compression=zstd
-      # The cache of PostgreSQL (default 128 MB). The vectors and the BM25
-      # index of the search read from it; Docker must give the container
-      # this much memory and more (Docker Desktop: Settings → Resources).
+      # The cache of PostgreSQL: the vectors and the BM25 index of the search
+      # read from it. Docker must give the container more memory than this.
       - -c
       - shared_buffers=${TAFLUX_PG_SHARED_BUFFERS:-1GB}
     volumes:
@@ -569,10 +547,10 @@ services:
     restart: unless-stopped
 
   # ---- Search database of the cloud endpoint, in the network dmz -----------
-  # Step 13, decision 16: a server of its own, so that the cloud endpoint
-  # does not reach the server with taflux_closed. The same image, only with
-  # taflux_cloud. Without backup and without WAL archive: the content is
-  # derived; the index service rebuilds it.
+  # A server of its own, so that the cloud endpoint does not even reach the
+  # server with taflux_closed. The same image, only with taflux_cloud. Without
+  # backup and without WAL archive: the content is derived; the index service
+  # rebuilds it.
   postgres-cloud:
     build:
       context: ./docker/postgres
@@ -655,14 +633,11 @@ services:
 
   # ---- Backup: pgBackRest + restic, encrypted -------------------------------
   # One run every hour that decides itself what is due (what was missed
-  # while the computer slept is made up). BACKUP_PROFILE=default: weekly
-  # full, daily differential, hourly incremental; sparse (demo, laptop):
-  # full every 30 days, daily incremental, WAL only since the latest backup
-  # (pgBackRest, AES-256-CBC); the bundle on every run as a restic snapshot.
-  # Target ./backups (file system; another folder, e.g. an external disk:
-  # TAFLUX_BACKUP_DIR in .env) or S3; with S3 the bundle AND the pgBackRest
-  # repo go offsite with restic. Settings in .env (BACKUP_TARGET,
-  # RESTIC_REPOSITORY, AWS_*). Restore:
+  # while the computer slept is made up): the database with pgBackRest
+  # (AES-256-CBC), the bundle on every run as a restic snapshot. With S3 the
+  # bundle AND the pgBackRest repo go offsite with restic.
+  # What is backed up and how often:
+  # docs/technical/deployment/backup-and-restore.md. Restore:
   # docs/technical/guides/restore-a-backup.md.
   backup:
     build:
@@ -717,8 +692,8 @@ networks:
     # needs internet and connects from outside to the loopback ports. The
     # boundary runs there, not here.
     #
-    # This is the network «inside» of the design (step 13)
-    # (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md §2.12). The name stays
+    # The documentation calls this network «inside»
+    # (docs/technical/deployment/services-and-networks.md). The name stays
     # `taflux` so that the add-on files (compose.idp.yaml etc.) keep
     # fitting. Fixed addresses, so that the index service listens only here.
     # A second setup running at the same time (another project name) needs
@@ -728,7 +703,7 @@ networks:
     ipam:
       config:
         - subnet: ${TAFLUX_INSIDE_SUBNET:-172.30.10.0/24}
-  # The cloud endpoint and its database (step 13). Also without a way out.
+  # The cloud endpoint and its database. Also without a way out.
   # Whatever is attached here reaches nothing in the network taflux; the
   # index service is attached to both and connects from inside.
   dmz:
@@ -738,13 +713,13 @@ volumes:
   pgdata:
   # Database taflux_cloud (postgres-cloud). Derived, no backup.
   pgdata-cloud:
-  # Inbox repo of cloud (step 8): the cloud endpoint writes, the editor only
+  # Inbox repo of cloud: the cloud endpoint writes, the editor only
   # reads. No backup: the editor takes over every file into the main repo
   # within seconds, and that one is backed up.
   inbox-cloud:
   # The editor's copy of it (git fetch). Derived.
   inbox-copy:
-  # The cloud endpoint's own folder (step 11): logs and count requests. The
+  # The cloud endpoint's own folder: logs and count requests. The
   # index service only reads it.
   cloud-state:
   # The encrypted log of the sections agents received (ADR 0113). Outside
