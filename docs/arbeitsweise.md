@@ -77,7 +77,7 @@ Verbindliche Arbeitsanweisung für Mensch und KI bei der Softwareentwicklung von
 
 ### 5.1 Baseline
 
-- Vor Codeänderungen lässt der Nutzer auf dem Mac `bash scripts/pruefungen.sh` ausführen. Testzahl und Exit Code jeder Prüfung als Baseline festhalten. Bei ausschliesslichen Änderungen unter `docs/` entfällt die Baseline.
+- Vor Codeänderungen lässt der Nutzer auf dem Mac `bash scripts/checks.sh` ausführen. Testzahl und Exit Code jeder Prüfung als Baseline festhalten. Bei ausschliesslichen Änderungen unter `docs/` entfällt die Baseline.
 
 ### 5.2 Prüfungen ausführen
 
@@ -113,7 +113,7 @@ Auf dem Mac des Nutzers, mit PostgreSQL gemäss `TEST.md`:
 Alle fünf Prüfungen:
 
 ```bash
-bash scripts/pruefungen.sh
+bash scripts/checks.sh
 ```
 
 Das Skript:
@@ -122,11 +122,11 @@ Das Skript:
 - setzt `TAFLUX_TEST_PG_URL`, falls die Variable fehlt;
 - zeigt `TAFLUX_`-Variablen ohne Schlüssel und Passwörter;
 - baut mit `pnpm build` und führt alle fünf Prüfungen nacheinander aus, auch wenn eine fehlschlägt;
-- schreibt Logs nach `/tmp/taflux-pruef/<Datum-Zeit>/<name>.log`; `/tmp/taflux-pruef/letzter` verweist auf den neuesten Lauf;
+- schreibt Logs nach `/tmp/taflux-checks/<Datum-Zeit>/<name>.log`; `/tmp/taflux-checks/latest` verweist auf den neuesten Lauf;
 - zeigt je Prüfung Exit Code, Dauer und Testzahl;
 - lässt bei `test` immer alle Pakete laufen, auch nach einem roten;
 - liest das Ergebnis der Leak-Tests aus dem Lauf von `test`, der sie enthält; ein fehlender oder übersprungener Test gilt als rot. Der Docker-Bau macht es ebenso. `pnpm test:leak` allein lässt sie laufen, ebenso GitHub;
-- zeigt die langsamsten Testdateien und schreibt die Dauer jeder Datei und jedes Tests nach `laufzeiten.log`;
+- zeigt die langsamsten Testdateien und schreibt die Dauer jeder Datei und jedes Tests nach `test-durations.log`;
 - nennt bei Fehlern den Logpfad und Zeilen mit `FAIL` oder `error`;
 - endet nur bei fünf erfolgreichen Prüfungen mit Exit Code 0.
 
@@ -135,7 +135,7 @@ Der Nutzer liefert die Skriptausgabe und bei Fehlern das genannte Log.
 - Am Ende eines normalen Codeauftrags alle fünf Prüfungen mit folgendem Befehl ausführen lassen:
 
   ```bash
-  caffeinate -i bash scripts/pruefungen.sh
+  caffeinate -i bash scripts/checks.sh
   ```
 
 - Jeden mehrminütigen Lauf auf dem Mac mit `caffeinate -i` starten.
@@ -153,7 +153,7 @@ In dieser Reihenfolge:
 1. Falls ein Entwurf unter `docs/entwurf/` entstanden ist: Nutzer fragen, ob er in den Graveyard verschoben werden soll; Empfehlung abgeben. Bei Zustimmung verschieben.
 2. Geänderte Dateien gemäss Abschnitt «Arbeitskopie und Dateien» zurückschreiben.
 3. Dem Nutzer den kopierfertigen Befehl für die fünf Prüfungen geben:
-   `cd /Volumes/priv/taflux-public && bash scripts/pruefungen.sh`
+   `cd /Volumes/priv/taflux-public && bash scripts/checks.sh`
 4. In derselben Antwort alle neuen oder geänderten `biome-ignore` zur Genehmigung vorlegen.
 5. Auf die Prüfausgabe warten und mit der Baseline vergleichen. Fehler zuerst untersuchen und beheben.
 6. Eine Commit-Nachricht erst ausgeben, wenn alle fünf Prüfungen grün sind, alle `biome-ignore` genehmigt sind und der Nutzer «OK» gibt.

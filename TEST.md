@@ -15,10 +15,10 @@ pnpm --filter @taflux/editor exec playwright install chromium
 Then:
 
 ```bash
-caffeinate -i bash scripts/pruefungen.sh
+caffeinate -i bash scripts/checks.sh
 ```
 
-Expected at the end: `ALLE FÜNF GRÜN` (all five passed). The script starts the test database itself. The first
+Expected at the end: `ALL FIVE PASSED`. The script starts the test database itself. The first
 start builds its image, which takes 10 to 30 minutes. `caffeinate` exists only on a Mac; leave it out on Linux.
 
 ## The test database

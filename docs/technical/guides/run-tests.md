@@ -6,7 +6,7 @@ tags: [guide, tests, development]
 status: draft
 generated: { by: "claude/opus-5.6", at: "2026-12-27T08:00:00Z" }
 x-doc-code:
-  - scripts/pruefungen.sh
+  - scripts/checks.sh
   - package.json
   - docker/compose/compose.dev.yaml
   - packages/mcp-server/package.json
@@ -31,12 +31,12 @@ pnpm --filter @taflux/editor exec playwright install chromium
 ## All five checks
 
 ```bash
-bash scripts/pruefungen.sh
+bash scripts/checks.sh
 ```
 
-Expected at the end: `ALLE FÜNF GRÜN` (all five passed). The script starts the database for the
+Expected at the end: `ALL FIVE PASSED`. The script starts the database for the
 tests, builds taflux and runs the checks one after the other. If one fails, the others still run, and
-the script names the log file. At the end of the tests, it shows the ten slowest test files; `laufzeiten.log` in the
+the script names the log file. At the end of the tests, it shows the ten slowest test files; `test-durations.log` in the
 same folder lists the time of every file and every test.
 
 The leak tests are part of `pnpm test`. The script does not run them a second time: it reads from the report how they

@@ -10,7 +10,7 @@
  *
  * With `--report <file>` nothing runs: `pnpm test` has just run the same files
  * with the same settings, and its report (Vitest, JSON) says how they ended.
- * scripts/pruefungen.sh and the Docker build do so, to run them once and not
+ * scripts/checks.sh and the Docker build do so, to run them once and not
  * twice. The CI runs them.
  */
 import { spawnSync } from "node:child_process";

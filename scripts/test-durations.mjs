@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // How long each test file and each test took, the slowest first.
 //
-//   node scripts/laufzeiten.mjs <folder of the run>
+//   node scripts/test-durations.mjs <folder of the run>
 //
-// Called by scripts/pruefungen.sh after `test`. Reads test.log in that folder
+// Called by scripts/checks.sh after `test`. Reads test.log in that folder
 // and the reports Vitest wrote for each package (packages/*/.vitest/
-// laufzeiten.json), moves the reports into the folder and writes
-// laufzeiten.log there. If docs/uebergabe/ exists, a copy goes there too.
+// durations.json), moves the reports into the folder and writes
+// test-durations.log there. If docs/uebergabe/ exists, a copy goes there too.
 //
 // The time of a file comes from test.log, not from the report: the report
 // counts from the first test to the last one and misses what runs before
@@ -18,7 +18,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dir = process.argv[2];
 if (!dir) {
-  console.error("laufzeiten.mjs: der Ordner des Laufs fehlt");
+  console.error("test-durations.mjs: the folder of the run is missing");
   process.exit(1);
 }
 
@@ -35,7 +35,7 @@ for (const line of readFileSync(join(dir, "test.log"), "utf8").split("\n")) {
 const tests = [];
 const packages = [];
 for (const pkg of readdirSync(join(ROOT, "packages")).sort()) {
-  const report = join(ROOT, "packages", pkg, ".vitest", "laufzeiten.json");
+  const report = join(ROOT, "packages", pkg, ".vitest", "durations.json");
   if (!existsSync(report)) continue;
   const run = JSON.parse(readFileSync(report, "utf8"));
   let end = run.startTime;
@@ -47,7 +47,7 @@ for (const pkg of readdirSync(join(ROOT, "packages")).sort()) {
     }
   }
   packages.push({ pkg, ms: end - run.startTime, files: run.testResults.length, tests: run.numTotalTests });
-  copyFileSync(report, join(dir, `laufzeiten-${pkg}.json`));
+  copyFileSync(report, join(dir, `durations-${pkg}.json`));
   rmSync(report);
 }
 
@@ -55,16 +55,16 @@ const slowest = (a, b) => b.ms - a.ms;
 files.sort(slowest);
 tests.sort(slowest);
 packages.sort(slowest);
-const fileLine = (f) => `${seconds(f.ms)}  ${String(f.tests).padStart(4)} Tests  ${f.pkg}/${f.file}`;
+const fileLine = (f) => `${seconds(f.ms)}  ${String(f.tests).padStart(4)} tests  ${f.pkg}/${f.file}`;
 
 const out = [
-  "Laufzeiten der Tests, die langsamsten zuerst.",
-  "Dateien und Pakete laufen nebeneinander: Die Summe ist grösser als die Dauer des Laufs.",
+  "How long the tests took, the slowest first.",
+  "Files and packages run side by side: the sum is larger than the duration of the run.",
   "",
-  "== Pakete (vom Start bis zum letzten Test)",
-  ...packages.map((p) => `${seconds(p.ms)}  ${String(p.tests).padStart(4)} Tests  ${p.files} Dateien  ${p.pkg}`),
+  "== Packages (from the start to the last test)",
+  ...packages.map((p) => `${seconds(p.ms)}  ${String(p.tests).padStart(4)} tests  ${p.files} files  ${p.pkg}`),
   "",
-  "== Dateien",
+  "== Files",
   ...files.map(fileLine),
   "",
   "== Tests",
@@ -73,11 +73,11 @@ const out = [
   ),
   "",
 ];
-const log = join(dir, "laufzeiten.log");
+const log = join(dir, "test-durations.log");
 writeFileSync(log, out.join("\n"));
 const handover = join(ROOT, "docs", "uebergabe");
-if (existsSync(handover)) copyFileSync(log, join(handover, "laufzeiten.log"));
+if (existsSync(handover)) copyFileSync(log, join(handover, "test-durations.log"));
 
-console.log("== Langsamste Testdateien (alle Dateien und Tests im Log):");
+console.log("== Slowest test files (all files and tests are in the log):");
 for (const f of files.slice(0, 10)) console.log(`   ${fileLine(f)}`);
 console.log(`   Log: ${log}`);

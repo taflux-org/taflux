@@ -7,7 +7,7 @@ status: draft
 generated: { by: "claude/opus-5.6", at: "2026-12-27T08:00:00Z" }
 x-doc-code:
   - package.json
-  - scripts/pruefungen.sh
+  - scripts/checks.sh
   - Dockerfile
   - packages/mcp-server/scripts/test-leak.mjs
   - packages/mcp-server/test/load/editor-start.load.ts
@@ -21,7 +21,7 @@ checked and what is known about it today.
 
 ## Five checks
 
-Every change must pass all five. `scripts/pruefungen.sh` runs them one after the other:
+Every change must pass all five. `scripts/checks.sh` runs them one after the other:
 
 | Check | Command | Finds |
 | --- | --- | --- |

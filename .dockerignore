@@ -21,7 +21,7 @@ backups
 # the tests need them. Without this line, Docker copies them twice, and after
 # every change in there it builds everything anew, including the tests.
 daten
-# Handovers and logs: not in Git, and pruefungen.sh writes into them at every
+# Handovers and logs: not in Git, and checks.sh writes into them at every
 # run. Without these lines, all tests in the build would then run anew.
 docs/uebergabe
 Claude outputs
