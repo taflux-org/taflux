@@ -134,7 +134,8 @@ runs the commit gate, writes all files and makes one commit. If the commit fails
 2. **Read it at one place** and check it at the start. A wrong value stops the start with a message that names the variable and
    the value. `reviewCycleSettings` in `review-cycle.ts` is a good example.
 3. **Pass it on.** Docker Compose gives a service only the values that `compose.yaml` names. Add it there with its default.
-4. **Explain it** in `.env.example` and in [Settings of the services](../deployment/settings.md).
+4. **Name it** in `.env.example`, with its default and what is allowed, and **explain it** in
+   [Settings of the services](../deployment/settings.md). A test fails if one of the two is missing.
 5. **Test** the default, a valid value and a wrong one.
 
 A setting must never allow more than before if it is missing or misspelt.

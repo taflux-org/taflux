@@ -1,5 +1,9 @@
 # taflux: one working tree, several endpoints
 #
+# The base of every setup, no demo: it brings no knowledge base and no sign-in.
+# It needs a .env (copy .env.example), a knowledge base in ./bundle, and one of
+# the two kinds of sign-in. Ready-made demos: docs/getting-started-demo/.
+#
 #   docker compose up --build
 #   podman-compose up --build          (or: podman compose up --build)
 #

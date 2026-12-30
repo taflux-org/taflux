@@ -86,7 +86,7 @@ Entwicklung von Hand: [`INSTALL.md`](INSTALL.md). Alle Tests:
 | Dokument | Beantwortet |
 | --- | --- |
 | [`docs/technical/`](docs/technical/index.md) | Wie es **funktioniert**: Architektur, Abläufe, Schnittstellen, Berechtigungen, Anleitungen und Glossar (Englisch) |
-| [`INSTALL.md`](INSTALL.md) | **Installieren**: welcher Weg passt, und der kürzeste Weg zu einem laufenden Editor (Englisch) |
+| [`INSTALL.md`](INSTALL.md) | **Installieren**: welcher Weg passt (Englisch) |
 | [`TEST.md`](TEST.md) | **Testen**: die fünf Prüfungen und die Test-Datenbank, kurz (englisch) |
 | [`docs/getting-started-demo/`](docs/getting-started-demo/README.md) | **Vorführen**: vier Aufbauten mit Docker, von einer Entwicklerin bis zum KMU mit Keycloak, je mit Sicherung in einen Ordner und nach S3 |
 | [`docs/run-in-containers.md`](docs/run-in-containers.md) | **Betrieb** mit Docker Compose: führt zu den Anleitungen für Einrichtung, Modelle, Sichern und Wiederherstellen (englisch) |

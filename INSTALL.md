@@ -5,24 +5,12 @@
 | You want to | Read |
 | --- | --- |
 | **try out** taflux or show it to someone | [`docs/getting-started-demo/`](docs/getting-started-demo/README.md) (German) |
-| **develop** taflux: build it, start the servers by hand | [Set up taflux for development](docs/technical/guides/development-setup.md) |
+| **develop** taflux: build it, create a demo knowledge base, start the server and the editor by hand | [Set up taflux for development](docs/technical/guides/development-setup.md) |
 | **run** taflux with Docker Compose on one computer | [Run taflux with Docker Compose](docs/technical/guides/run-with-docker-compose.md) |
 | **install** taflux for production, on three servers | [Install taflux for production](docs/technical/guides/install-for-production.md), and [below](#install-taflux-for-production) |
 | let **other computers** reach taflux | [Set up HTTPS](docs/technical/guides/set-up-https.md) |
 | let people **sign in** with their company account | [Connect an identity provider](docs/technical/guides/connect-an-identity-provider.md) |
 | **test** a change | [Run the tests](docs/technical/guides/run-tests.md) |
-
-## The shortest way to a running editor
-
-You need Node.js 26, pnpm and Docker. Run this in the folder of the project:
-
-```bash
-pnpm install && pnpm build
-docker compose -f docker/compose/compose.dev.yaml up -d --wait
-```
-
-Then follow the [guide](docs/technical/guides/development-setup.md#3-create-a-knowledge-base) from step 3 on: it
-creates a demo knowledge base and starts the server and the editor.
 
 ## Install taflux for production
 

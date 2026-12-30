@@ -77,7 +77,7 @@ Development by hand: [`INSTALL.md`](INSTALL.md). All tests:
 | Document | Answers |
 | --- | --- |
 | [`docs/technical/`](docs/technical/index.md) | How it **works**: architecture, user flows, interfaces, permissions, guides and glossary |
-| [`INSTALL.md`](INSTALL.md) | **Install** it: which way suits you, and the shortest way to a running editor |
+| [`INSTALL.md`](INSTALL.md) | **Install** it: which way suits you |
 | [`TEST.md`](TEST.md) | **Test** it completely: the five checks, and the test database, in short |
 | [`docs/getting-started-demo/`](docs/getting-started-demo/README.md) | **Demonstrate** it: four Docker setups from one developer to an SME with Keycloak, each with backup to a folder and to S3 (German) |
 | [`docs/run-in-containers.md`](docs/run-in-containers.md) | **Run** it with Docker Compose: leads to the guides for setup, models, backup and restore |
