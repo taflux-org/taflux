@@ -54,9 +54,9 @@ Bestätigung, bis jemand entscheidet, was gilt.
 | **Verknüpfungen**                  | Links und ein Graph | Relationen zwischen Datenbanken | Links, Seitenbaum, Jira-Vorgänge | Links, Seitenbaum | Kanten mit Bedeutung und Folgen: Widersprüche blockieren, bis jemand sie auflöst |
 | **Prüfung**                        | – | Rechte je Seite | Rechte je Bereich und Seite | Rollen und Gruppen je Bereich | Rollen je Bundle, Vier-Augen-Prinzip |
 | **Stärken**                        | schnell, Plugins, offline | ausgereift, für alle einfach | ausgereift, viele Apps, nah an Jira | Open Source, gemeinsam in Echtzeit bearbeiten, Diagramme eingebaut | Vertrauen und Vertraulichkeit je Abschnitt |
-| **Schwächen**                      | keine Prüfung, keine Rollen | die Daten liegen in fremder Cloud | schwerfällig; kostet je Person | junges Projekt; manches nur in der Enterprise-Edition | pre-alpha status; einfacher Editor; nur selbst gehostet |
+| **Schwächen**                      | keine Prüfung, keine Rollen | die Daten liegen in fremder Cloud | schwerfällig; kostet je Person | junges Projekt; manches nur in der Enterprise-Edition | alpha status; einfacher     Editor; nur selbst gehostet |
 
-**Stand:** pre-alpha; noch nirgends im Betrieb.
+**Stand:** alpha; noch nirgends im Betrieb.
 
 ## Ausprobieren
 

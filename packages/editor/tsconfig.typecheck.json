@@ -7,8 +7,9 @@
     "paths": {
       "@taflux/knowledge-store": ["../knowledge-store/src/index.ts"]
     },
-    // Only checked, never emitted: the root covers the sibling packages.
-    "rootDir": ".."
+    // Only checked, never emitted: the root covers the sibling packages and
+    // the package.json at the top (the version).
+    "rootDir": "../.."
   },
   "include": [
     "src/**/*.ts",

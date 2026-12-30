@@ -1,2 +1,8 @@
-/** The server's version, as it announces itself and as the operations report names it (ADR 0065). */
-export const SERVER_VERSION = "0.2.0";
+import { version } from "../../../package.json";
+
+/**
+ * The version of taflux, as the server announces itself and as the operations
+ * report names it (ADR 0065). It stands only in the package.json at the top of
+ * the repository (ADR 0127); the build copies it into dist/.
+ */
+export const SERVER_VERSION: string = version;

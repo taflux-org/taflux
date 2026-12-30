@@ -217,6 +217,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0124](0124-my-area-is-chosen-among-the-bundles-and-deleted-by-its-person.md) | «My area» is chosen among the bundles and deleted by the person it belongs to | Accepted |
 | [0125](0125-to-review-holds-what-the-person-can-settle.md) | «To review» holds what the person can settle; a waiting section opens for whoever can settle it | Accepted |
 | [0126](0126-the-added-compose-files-stand-in-docker-compose.md) | The added Compose files stand in `docker/compose/`; `compose.yaml` stays at the top | Accepted |
+| [0127](0127-one-version-in-one-place-semantic-versioning-with-alpha-and-beta.md) | taflux has one version, in one place, after Semantic Versioning, with alpha and beta | Accepted |
 
 ## Quellen zur Form
 

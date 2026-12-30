@@ -66,7 +66,7 @@ These points are not fixed:
 
 ## Known limits
 
-- taflux is in an early state (pre-alpha) and is not yet used in production.
+- taflux is in an early state ([alpha](../guides/release-a-version.md#stages)) and is not yet used in production.
 - taflux does not encrypt the notes. Whoever can read the files on the server can
   read all the knowledge.
 - taflux cannot check which model an agent app uses. The person who sets up the

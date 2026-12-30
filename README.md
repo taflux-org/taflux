@@ -43,9 +43,9 @@ taflux was developed using AI-supported software engineering (AISE)—to ensure 
 | **Links**                          | links and a graph           | relations between databases          | page links, page tree, Jira issues  | page links, page tree                                       | typed links with consequences: a contradiction blocks confirming until someone resolves it |
 | **Review**                         | –                           | page permissions                     | space and page permissions          | roles and groups per space                                  | roles per bundle, four-eyes rule                             |
 | **Strengths**                      | fast, plugins, offline      | polished, easy for everyone          | mature, many apps, close to Jira    | open source, real-time editing, diagrams built in           | trust and confidentiality per section                        |
-| **Weaknesses**                     | no review, no roles         | your data is in someone else's cloud | heavy; costs per user               | young project; some features only in the enterprise edition | status pre-alpha; simple editor; self-hosted only            |
+| **Weaknesses**                     | no review, no roles         | your data is in someone else's cloud | heavy; costs per user               | young project; some features only in the enterprise edition | status alpha; simple editor    ; self-hosted only            |
 
-**Status:** pre-alpha; not yet used in production. The [technical
+**Status:** alpha; not yet used in production. The [technical
 documentation](docs/technical/index.md) is in English; many other documents are in
 [German](README.de.md).
 
