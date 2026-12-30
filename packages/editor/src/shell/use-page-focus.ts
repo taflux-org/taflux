@@ -2,6 +2,7 @@ import { type RefObject, useEffect, useRef } from "react";
 import { useI18n } from "../lib/i18n.js";
 import type { Context } from "../lib/query.js";
 import type { Route } from "../lib/route.js";
+import { modalOpen } from "../lib/ui/modal-open.js";
 
 type Page = Route["page"];
 
@@ -34,6 +35,8 @@ export function usePageFocus(page: Page, pageId: string, ctx: Context): RefObjec
     // it away again.
     if (page === "note" && ctxRef.current === "review") return;
     const timer = window.setTimeout(() => {
+      // The note came late, and one is typing in a window by now.
+      if (modalOpen()) return;
       // A note page's heading sits in its sticky group (variant E; small,
       // after the path); a quarantine entry's in its own head.
       const h1 = document.querySelector<HTMLElement>(".workbody.page .notehead h1, .workbody.page .dhead h1");

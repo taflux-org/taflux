@@ -676,3 +676,64 @@ test("the frame is drawn also after a click on the hit, and changing the view ke
     .evaluateAll((all) => all.filter((el) => getComputedStyle(el).outlineStyle !== "none").length);
   expect(frames).toBe(1);
 });
+
+test("the page behind does not take the focus while one types: the drawer closed before hands it back late", async ({
+  page,
+}) => {
+  // A closing drawer hands the focus back in a timer. On a busy machine it
+  // runs when the next drawer is open already: here it is held until then.
+  await page.addInitScript(() => {
+    const w = window as unknown as { hold: boolean; release: () => void };
+    const start = window.setTimeout.bind(window);
+    const held: (() => void)[] = [];
+    w.hold = false;
+    w.release = () => {
+      w.hold = false;
+      for (const run of held.splice(0)) run();
+    };
+    window.setTimeout = ((run: () => void, ms?: number, ...rest: unknown[]) => {
+      if (!w.hold || ms) return start(run, ms, ...rest);
+      held.push(run);
+      return 0;
+    }) as typeof window.setTimeout;
+  });
+  await page.goto("/?view=app&bundles=1#/note/sec-e00005");
+  await expect(page.locator("#sec-card-sec-e00005")).toBeVisible();
+  // Without a next drawer the focus goes back to where it was.
+  await expect(page.locator(".notehead h1")).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+e");
+  await expect(drawer(page).locator(".ex-tree :focus")).toContainText("Pflicht 4");
+  await page.keyboard.press("Escape");
+  await expect(drawer(page)).toHaveCount(0);
+  await expect(page.locator(".notehead h1")).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+e");
+  await expect(drawer(page).locator(".ex-tree :focus")).toContainText("Pflicht 4");
+  await page.evaluate(() => {
+    (window as unknown as { hold: boolean }).hold = true;
+  });
+  await page.keyboard.press("Escape");
+  await expect(drawer(page)).toHaveCount(0);
+  await page.keyboard.press("ControlOrMeta+e");
+  await expect(drawer(page).locator(".ex-tree :focus")).toContainText("Pflicht 4");
+  await page.keyboard.type("st");
+  await page.evaluate(() => (window as unknown as { release: () => void }).release());
+  await page.keyboard.type("eu");
+  await expect(field(page)).toHaveValue("steu");
+});
+
+test("the page behind does not take the focus while one types: its note comes late", async ({ page }) => {
+  await page.goto("/?view=app&bundles=1&noteDelay=1500#/note/sec-e00005");
+  await expect(page.locator("#sec-card-sec-e00005")).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+e");
+  await field(page).fill("zusammenfassung");
+  await page.getByRole("option").filter({ hasText: "pflichten.md" }).click();
+  await expect(drawer(page)).toHaveCount(0);
+  await page.keyboard.press("ControlOrMeta+e");
+  await field(page).focus();
+  await page.keyboard.type("st");
+  await expect(page.locator("#sec-card-sec-e00001")).toBeVisible();
+  // The heading would take the focus just after the note is drawn.
+  await page.waitForTimeout(100);
+  await page.keyboard.type("eu");
+  await expect(field(page)).toHaveValue("steu");
+});

@@ -46,6 +46,7 @@ import { MY_AREA } from "../lib/query.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
 import { FolderMark } from "../lib/ui/FolderMark.js";
 import { FolderTreeView, type TreeLeaf } from "../lib/ui/FolderTreeView.js";
+import { modalOpen } from "../lib/ui/modal-open.js";
 import { NotePath, pathParts } from "../lib/ui/NotePath.js";
 import { fetchNote } from "../lib/use-open-note.js";
 import type { BundleNode } from "./BundleTable.js";
@@ -198,6 +199,9 @@ export function Explorer(props: ExplorerProps): JSX.Element {
           ? (content.current?.querySelector<HTMLElement>(".ex-search input") ?? null)
           : (content.current?.querySelector<HTMLElement>(MARKED_ROW) ?? content.current)
       }
+      // Closed, the drawer hands the focus back a moment later. When a window
+      // is open again by then, the focus stays where it is.
+      finalFocusEl={() => (modalOpen() ? (document.activeElement as HTMLElement | null) : null)}
     >
       {createPortal(
         <>
