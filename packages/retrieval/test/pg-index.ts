@@ -60,18 +60,22 @@ afterAll(async () => {
 /**
  * Rows straight out of the index's database, past the index's own code:
  * what is stored, not what a query returns. Replaces reading the SQLite
- * file directly.
+ * file directly. `settings` hold for this one query.
  */
 export async function rowsOf<T = Record<string, unknown>>(
   of: PostgresVecIndex,
   sql: string,
   params: unknown[] = [],
+  settings: Readonly<Record<string, string>> = {},
 ): Promise<T[]> {
   const db = databases.get(of);
   if (!db) throw new Error("rowsOf: index not made by pgIndex");
   const c = new pg.Client({ connectionString: db.url });
   await c.connect();
   try {
+    for (const [name, value] of Object.entries(settings)) {
+      await c.query("SELECT set_config($1, $2, false)", [name, value]);
+    }
     return (await c.query(sql, params)).rows as T[];
   } finally {
     await c.end();
