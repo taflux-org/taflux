@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { HashingEmbedder } from "../src/index.js";
 import type { NoteRows, PostgresVecIndex } from "../src/postgres-index.js";
-import { pgIndex } from "./pg-index.js";
+import { pgIndex, rowsOf } from "./pg-index.js";
 
 /**
  * A search narrowed to some sections or folders (ADR 0072): the word
@@ -24,15 +24,19 @@ import { pgIndex } from "./pg-index.js";
  * fall on 33 distinct vectors (numbers are no words for the embedder, and
  * the words share 16 places). Many equal vectors leave pgvector's HNSW
  * graph poorly connected; built with random levels, it then sometimes let
- * the folder's sections into the first pass, which reads about 40
+ * the folder's sections into the first pass, which reads about 100
  * candidates whatever `maxScanTuples` says, and `incomplete` stayed unset.
  * With 256 the zebras have over 200 distinct vectors. The test that checks
  * the stage holds both assumptions.
+ *
+ * One chance is left: in about one of 150 graphs, the first pass finds the
+ * folder all the same. So `staged` asks pgvector itself, past the index's own
+ * code, and builds the graph anew until it does not.
  */
 
 const EMBEDDER = new HashingEmbedder(256);
-/** pgvector's `hnsw.ef_search` default: the candidates of the first pass. */
-const FIRST_PASS = 40;
+/** `hnsw.ef_search` as the index sets it (`hnswEfSearchFor`): the candidates of the first pass. */
+const FIRST_PASS = 100;
 const zebraText = (i: number): string => `zebra crossing stripes ${i}`;
 const farText = (i: number): string => `quantum flux reactor ${i}`;
 
@@ -88,7 +92,30 @@ async function staged(opts: { exactLimit: number }): Promise<PostgresVecIndex> {
     notes.push(note(f.file, f.section_id, farText(i)));
   }
   await index.applyChanges({ notes, removed: [], commit: "c1", replaceAll: true });
+  for (let graph = 0; await firstPassFindsFolder(index); graph++) {
+    if (graph === 10) throw new Error("the stage does not hold: the first pass finds the folder in 10 graphs");
+    await rowsOf(index, "REINDEX INDEX docs_embedding");
+  }
   return index;
+}
+
+/** Whether pgvector, stopped after its first pass, hands back a section of `big/far/`. */
+async function firstPassFindsFolder(index: PostgresVecIndex): Promise<boolean> {
+  const [request] = await EMBEDDER.embed(["zebra crossing"]);
+  const found = await rowsOf(
+    index,
+    `SELECT file FROM docs WHERE file LIKE 'big/far/%'
+      ORDER BY (subvector(embedding, 1, 256)::halfvec(256)) <=> $1::halfvec(256) LIMIT 1`,
+    [`[${request!.join(",")}]`],
+    {
+      "hnsw.ef_search": String(FIRST_PASS),
+      "hnsw.iterative_scan": "relaxed_order",
+      "hnsw.max_scan_tuples": "1",
+      enable_seqscan: "off",
+      enable_sort: "off",
+    },
+  );
+  return found.length > 0;
 }
 
 const farOf = (hits: { file: string }[]) =>
