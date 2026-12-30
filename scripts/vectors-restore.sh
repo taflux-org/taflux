@@ -1,7 +1,7 @@
 #!/bin/bash
 # Loads vectors saved by scripts/vectors-backup.sh into the vector cache of a
 # Docker Compose deployment (table cache.embeddings in the database
-# taflux_closed). Why and how: docs/betrieb-container.md#tfx-6a395bb.
+# taflux_closed). Why and how: docs/technical/guides/save-the-vectors.md.
 #
 #   bash scripts/vectors-restore.sh                                        # newest in <repo>/backups/
 #   bash scripts/vectors-restore.sh /path/to/vectors-2026-12-07-v1.tsv.gz.age

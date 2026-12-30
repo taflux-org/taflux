@@ -14,7 +14,6 @@ import {
   type ParsedDocument,
   parseDocument,
   parseTrustSpaces,
-  type QueryHit,
   type Ref,
   spaceAdmits,
   TRUST_SPACES_PATH,
@@ -40,12 +39,10 @@ import {
   type UnresolvedEdge,
 } from "@taflux/retrieval";
 import pg from "pg";
-import type { AuditPort } from "../audit.js";
 import { loadBundleMap } from "../bundle-registry.js";
 import type { ChangedPath, SystemGit } from "../git-adapter.js";
 import { operationalNoticesFor } from "../operational-notices.js";
 import { isKnowledgeFile, readView } from "../operations/notes.js";
-import { type PrecedenceTerms, precedenceFor } from "../operations/precedence.js";
 import { classifyOp, sectionLocator, structureEffect } from "../operations/search-index.js";
 import { catalogNoteFor } from "./catalog-rows.js";
 import { cloudRowRefusal, guardFilters } from "./cloud-guard.js";
@@ -66,7 +63,7 @@ import { entriesAndRefs, type NoteJob, type NoteResult, termsOfParsed } from "./
  * never reaches a database.
  *
  * WHEN: after a writer announces a commit (collected for 2 s), every 10
- * seconds on its own (changes past taflux: `git pull`, a commit in a
+ * seconds on its own (changes outside taflux: `git pull`, a commit in a
  * terminal, an announcement lost while the indexer was down), on start,
  * and when a person presses
  * «neu einlesen».
@@ -95,7 +92,6 @@ export interface IndexerOptions {
   git: SystemGit;
   embedder: EmbedderPort;
   spaces: IndexerSpaceConfig[];
-  audit: AuditPort;
   /** Vector layout, as for every index of this deployment. */
   coarseDimension?: number;
   oversample?: number;
@@ -1746,84 +1742,23 @@ export class Indexer {
 
   /**
    * How many sections matching `query` the space `spaceName` does not admit
-   * — the same rule its database was filled with. Only the count leaves;
-   * the ids go into the audit log here. Moved from the endpoint
+   * — the same rule its database was filled with. Only the count leaves,
+   * and nothing is recorded (ADR 0112). Moved from the endpoint
    * (`tools/context.ts`, `withheldFor`), where a filtering endpoint built a
    * complete closed index in its own memory for this.
    */
-  async withheld(
-    spaceName: string,
-    query: string,
-    limit: number | undefined,
-    deliveryId: string,
-  ): Promise<WithheldCount> {
+  async withheld(spaceName: string, query: string, limit: number | undefined): Promise<WithheldCount> {
     const unknown: WithheldCount = { withheld: 0, checked: false };
     try {
       const { policy, t } = await this.closedTarget();
       const mine = policy.spaces.find((s) => s.name === spaceName);
       if (!mine || !isFilteringSpace(mine)) return unknown;
-      let ids: string[] = [];
-      const result = await t.index.countWithheld(
+      return await t.index.countWithheld(
         { text: query, ...(limit === undefined ? {} : { limit }) },
         (section) => spaceAdmits(mine, section) && section.trust_admits_cloud === true,
-        (found) => {
-          ids = found;
-        },
       );
-      await this.recordOmission(deliveryId, mine, "confidentiality", ids);
-      return result;
     } catch {
       return unknown;
-    }
-  }
-
-  /**
-   * Exceptions and contradictions of `hits` whose other side the space does
-   * not admit; only the count leaves. Same comparison as before
-   * (`tools/context.ts`): what the space's database shows against what the
-   * closed one shows.
-   */
-  async hiddenPrecedence(
-    spaceName: string,
-    hits: readonly QueryHit[],
-    terms: PrecedenceTerms,
-    deliveryId: string,
-  ): Promise<WithheldCount> {
-    try {
-      const { policy, t: closed } = await this.closedTarget();
-      const mine = policy.spaces.find((s) => s.name === spaceName);
-      // An unknown space cannot be compared: not checked.
-      if (!mine) return { withheld: 0, checked: false };
-      if (!isFilteringSpace(mine) || hits.length === 0) {
-        return { withheld: 0, checked: true };
-      }
-      const own = this.target(spaceName);
-      // Only hits the space holds: the hits come from the
-      // filtering endpoint, a side trusted less. A hit it does not hold
-      // would make the count an oracle on a section it does not admit
-      // (how many exceptions or contradictions a secret section has).
-      const held: QueryHit[] = [];
-      for (const h of hits) {
-        if (await own.index.holdsSection(h.file, h.section_id)) held.push(h);
-      }
-      hits = held;
-      if (hits.length === 0) return { withheld: 0, checked: true };
-      const seen = await precedenceFor(own.index, hits, terms);
-      const all = await precedenceFor(closed.index, hits, terms);
-      const hidden: string[] = [];
-      for (const [hit, entries] of all) {
-        const visible = new Set((seen.get(hit) ?? []).map((e) => e.other));
-        for (const e of entries) {
-          // biome-ignore lint/style/noNonNullAssertion: precedenceFor names the other end as file#section_id.
-          if (!visible.has(e.other)) hidden.push(e.other.split("#")[1]!);
-        }
-      }
-      await this.recordOmission(deliveryId, mine, "contradiction", hidden);
-      return { withheld: hidden.length, checked: true };
-    } catch {
-      // Not checked; the endpoint writes the log line for it (it names no
-      // section), so it is written once, also when this service is down.
-      return { withheld: 0, checked: false };
     }
   }
 
@@ -2312,25 +2247,6 @@ export class Indexer {
       });
     }
     return { head, spaces };
-  }
-
-  private async recordOmission(
-    deliveryId: string,
-    space: TrustSpace,
-    reason: "confidentiality" | "contradiction",
-    sectionIds: string[],
-  ): Promise<void> {
-    if (!sectionIds.length) return;
-    await this.opts.audit.append({
-      kind: "omission",
-      delivery_id: deliveryId,
-      at: new Date().toISOString(),
-      space: space.name,
-      reason,
-      checked: true,
-      withheld: sectionIds.length,
-      section_ids: sectionIds,
-    });
   }
 
   /**

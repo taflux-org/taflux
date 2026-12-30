@@ -48,7 +48,7 @@ taflux zu tun haben und keinen der Ports aus Punkt 1 belegen.
 
 `docker stop` hält die Container nur an. Die Daten (Volumes, also die
 Speicherbereiche von Docker) und die Ordner unter `daten/` bleiben. Der
-Projektname `taflux` deckt den Betrieb nach [`betrieb-container.md`](../betrieb-container.md) und
+Projektname `taflux` deckt den Betrieb nach [Run taflux with Docker Compose](../technical/guides/run-with-docker-compose.md) und
 die Test-IdPs aus `compose.auth.yaml` ab (Compose nimmt den Namen des
 Projektordners; heisst er anders, diesen Namen in die Liste setzen).
 
@@ -80,7 +80,7 @@ Erwartet: kein Fehler am Ende.
 Die Suche braucht zwei Modelle, die direkt auf dem Mac laufen, nicht im
 Container (Container erreichen die Grafikeinheit des Mac nicht). Das
 Herunterladen und Umwandeln steht einmalig in
-[`betrieb-container.md`](../betrieb-container.md), Abschnitt «2a. Modelle auf dem Mac».
+[Run the models on a Mac](../technical/guides/run-the-models-on-a-mac.md) (englisch).
 
 **Der Schlüssel, einmalig.** `api-keys.txt` ist kein Schlüssel von Qwen
 oder einem Anbieter. Die Modelle laufen ganz auf dem Mac. Der Schlüssel ist
@@ -94,9 +94,14 @@ mkdir -p ~/models/qwen3
 ```
 
 Fehlt der Ordner `~/models/qwen3`, sind auch die Modelle noch nicht da:
-zuerst [`betrieb-container.md`](../betrieb-container.md) §2a.
+zuerst [Run the models on a Mac](../technical/guides/run-the-models-on-a-mac.md).
 
-Danach bei jeder Vorführung, je in einem eigenen Terminal:
+Am einfachsten starten die Modelle von selbst, auch nach jedem Neustart des
+Mac: `bash scripts/models.sh install`. Das richtet alle drei Modelle ein,
+auch das für die Kantenvorschläge.
+
+Wer sie lieber von Hand startet, tut das bei jeder Vorführung, je in einem
+eigenen Terminal:
 
 ```bash
 llama-server -m ~/models/qwen3/Qwen3-Embedding-4B-Q8_0.gguf \
@@ -109,8 +114,8 @@ llama-server -m ~/models/qwen3/Qwen3-Embedding-4B-Q8_0.gguf \
 Der Reranker ist Qwen3-Reranker-4B; er liest nur in der
 Suche der Agenten, nicht im Editor
 ([ADR 0045](../adr/0045-reranker-4b-nur-fuer-agenten.md)). Wer ihn noch
-nicht hat, wandelt ihn um wie in [`betrieb-container.md`](../betrieb-container.md)
-§2a beschrieben.
+nicht hat, wandelt ihn um wie in
+[Run the models on a Mac](../technical/guides/run-the-models-on-a-mac.md) beschrieben.
 
 ```bash
 llama-server -m ~/models/qwen3/Qwen3-Reranker-4B-Q8_0.gguf \
@@ -138,7 +143,7 @@ Der Dienst `backup` im Compose sichert zwei Dinge, beides verschlüsselt:
 
 | Was | Werkzeug | Wann | Wohin |
 | --- | --- | --- | --- |
-| die Suchdatenbank (PostgreSQL) | pgBackRest | `BACKUP_PROFILE=default`: wöchentlich voll, täglich differenziell, stündlich inkrementell; `sparse` (für Vorführungen auf dem Laptop): alle 30 Tage voll, täglich inkrementell. Verpasstes holt der nächste Lauf nach ([`betrieb-container.md`](../betrieb-container.md#5-sichern-und-wiederherstellen)) | immer in den Sicherungsordner (`TAFLUX_BACKUP_DIR`), Unterordner `pgbackrest` |
+| die Suchdatenbank (PostgreSQL) | pgBackRest | `BACKUP_PROFILE=default`: wöchentlich voll, täglich differenziell, stündlich inkrementell; `sparse` (für Vorführungen auf dem Laptop): alle 30 Tage voll, täglich inkrementell. Verpasstes holt der nächste Lauf nach ([Backup and restore](../technical/deployment/backup-and-restore.md)) | immer in den Sicherungsordner (`TAFLUX_BACKUP_DIR`), Unterordner `pgbackrest` |
 | die Wissensbasis (git-Repository) | restic | stündlich | (a) `posix`: in den Sicherungsordner, Unterordner `restic`; (b) `s3`: in den S3-Bucket, zusammen mit einer Kopie der Datenbanksicherung |
 
 Die Wissensbasis ist die Quelle der Wahrheit: Die Suchdatenbank lässt sich
@@ -239,9 +244,8 @@ verschieden da, wurde sie seit dem letzten Lauf geändert; dann zuerst sofort si
 wiederholen.
 
 Den Ernstfall (Wissensbasis ersetzen, Datenbank zurückspielen) beschreibt
-[`betrieb-container.md`](../betrieb-container.md), Abschnitt «5. Sichern und Wiederherstellen».
-Die Wiederherstellung der Datenbank mit pgBackRest ist dort als **noch nie
-geübt** markiert.
+[Restore a backup](../technical/guides/restore-a-backup.md) (englisch).
+Die Wiederherstellung ist erst einmal geübt, mit dem Aufbau der Mini-Firma.
 
 **Die Passphrasen** `BACKUP_CIPHER_PASS` und `RESTIC_PASSWORD` getrennt von
 den Sicherungen aufbewahren (zum Beispiel im Passwort-Manager). Ohne sie

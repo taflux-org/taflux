@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { Person } from "@taflux/knowledge-store";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
-import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
+import { connectAs, copyKgiRepo, KGI_ALL, seenNow } from "./helpers.js";
 
 /**
  * Where a rule holds (scope) and «both hold, each for itself» (ADR 0036). Two
@@ -61,7 +61,7 @@ async function call(
   args: Record<string, unknown>,
   person: Person = KGI_ALL,
 ): Promise<Result> {
-  // An agent works on behalf of the person (ADR 0011), with her reader circle.
+  // An agent works on behalf of the person (ADR 0011), with her reader groups.
   const c = await connectAs(root, actor, { person });
   try {
     return (await c.client.callTool({ name, arguments: args })) as Result;
@@ -97,7 +97,12 @@ describe("A: a contradiction between two local rules of different bundles is non
     // Both halves: the confirmation goes through, and the edge stays in
     // the file (nothing is rewritten; it only does not count).
     ok(
-      await call("human", "confirm_section", { file: ALPHA, section_id: ANREISE, seen_classification: "internal" }),
+      await call("human", "confirm_section", {
+        file: ALPHA,
+        section_id: ANREISE,
+        seen_hash: await seenNow(root, ALPHA, ANREISE),
+        seen_classification: "internal",
+      }),
       "confirm while local",
     );
     expect(await readFile(join(root, ALPHA), "utf8")).toContain(
@@ -116,6 +121,7 @@ describe("A: a contradiction between two local rules of different bundles is non
     const blocked = await call("human", "confirm_section", {
       file: ALPHA,
       section_id: ANREISE,
+      seen_hash: await seenNow(root, ALPHA, ANREISE),
       seen_classification: "internal",
     });
     expect(blocked.isError).toBe(true);
@@ -290,7 +296,12 @@ describe("A: a contradiction between two local rules of different bundles is non
       await call(
         "human",
         "confirm_section",
-        { file: BRAND, section_id: LANGE, seen_classification: "internal" },
+        {
+          file: BRAND,
+          section_id: LANGE,
+          seen_hash: await seenNow(root, BRAND, LANGE),
+          seen_classification: "internal",
+        },
         thomas,
       ),
       "confirm the rule",
@@ -298,6 +309,7 @@ describe("A: a contradiction between two local rules of different bundles is non
     const project = await call("human", "confirm_section", {
       file: B_FILE,
       section_id: B_SECTION,
+      seen_hash: await seenNow(root, B_FILE, B_SECTION),
       seen_classification: "internal",
     });
     expect(project.isError).toBe(true);
@@ -326,7 +338,7 @@ describe("A: a contradiction between two local rules of different bundles is non
     const again = await call(
       "human",
       "confirm_section",
-      { file: BRAND, section_id: LANGE, seen_classification: "internal" },
+      { file: BRAND, section_id: LANGE, seen_hash: await seenNow(root, BRAND, LANGE), seen_classification: "internal" },
       thomas,
     );
     expect(reason(again)).toBe("contradiction_open_hidden");
@@ -344,7 +356,7 @@ describe("B: resolved as «both hold, each for itself»", () => {
     const before = await call(
       "human",
       "confirm_section",
-      { file: BRAND, section_id: LANGE, seen_classification: "internal" },
+      { file: BRAND, section_id: LANGE, seen_hash: await seenNow(root, BRAND, LANGE), seen_classification: "internal" },
       thomas,
     );
     expect(reason(before)).toBe("contradiction_open_hidden");
@@ -365,7 +377,12 @@ describe("B: resolved as «both hold, each for itself»", () => {
       await call(
         "human",
         "confirm_section",
-        { file: BRAND, section_id: LANGE, seen_classification: "internal" },
+        {
+          file: BRAND,
+          section_id: LANGE,
+          seen_hash: await seenNow(root, BRAND, LANGE),
+          seen_classification: "internal",
+        },
         thomas,
       ),
       "confirm after",

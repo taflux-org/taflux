@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-import { loadBundleMap } from "../bundle-registry.js";
 import { deleteBundleOp, renameBundleFolderOp } from "../operations/bundle-folders.js";
 import { moveNotesOp } from "../operations/move-notes.js";
 import type { ToolContext } from "./context.js";
@@ -57,16 +56,6 @@ export function registerFolderTools(reg: RegisterTool, ctx: ToolContext): void {
           })),
           ...(args.dry_run ? { dry_run: true } : {}),
         });
-        if (result.commit) {
-          const bundle = (await loadBundleMap(ctx.fs)).bundleOf(result.moved[0]?.to ?? "");
-          await ctx.audit?.append({
-            kind: "notes_moved",
-            at: new Date().toISOString(),
-            bundle_id: bundle?.bundle_id ?? "",
-            count: result.moved.length,
-            commit: result.commit,
-          });
-        }
         return ok(
           result.dry_run
             ? `Preview: ${result.moved.length} note(s) would move, ${result.problems.length} problem(s).`
@@ -104,12 +93,6 @@ export function registerFolderTools(reg: RegisterTool, ctx: ToolContext): void {
           to: args.to,
           ...(args.dry_run ? { dry_run: true } : {}),
         });
-        if (result.commit) {
-          const at = new Date().toISOString();
-          for (const b of result.bundles) {
-            await ctx.audit?.append({ kind: "bundle_renamed", at, ...b, commit: result.commit });
-          }
-        }
         return ok(
           result.dry_run
             ? `Preview: ${result.bundles.length} bundle(s), ${result.files} file(s) would move.`
@@ -140,13 +123,6 @@ export function registerFolderTools(reg: RegisterTool, ctx: ToolContext): void {
       try {
         const result = await deleteBundleOp(ctx.fs, ctx.git, ctx.author, ctx.actor, {
           bundle_id: args.bundle_id,
-        });
-        await ctx.audit?.append({
-          kind: "bundle_deleted",
-          at: new Date().toISOString(),
-          bundle_id: result.bundle_id,
-          bundle: result.path,
-          commit: result.commit,
         });
         return ok(`Deleted ${result.path} (commit ${result.commit}).`, { ...result });
       } catch (err) {

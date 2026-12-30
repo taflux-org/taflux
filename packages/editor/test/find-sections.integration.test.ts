@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -35,6 +35,7 @@ import {
 import { foldName, overviewRows } from "../src/lib/folder-tree.js";
 import { AXIS_VALUES, applyQuery, type Context, foldText, parseQuery } from "../src/lib/query.js";
 import { CATEGORIES, categoryOf, defaultCutoff } from "../src/lib/review.js";
+import { kgiRepo } from "./kgi-repo.js";
 
 /**
  * `find_sections` gives the rows the editor worked out in the browser
@@ -77,7 +78,6 @@ interface ServerModule {
  */
 const fromHere = (relative: string): string => fileURLToPath(new URL(relative, import.meta.url));
 const SERVER_MODULE = fromHere("../../mcp-server/src/server.js");
-const DEMO_MODULE = fromHere("../../mcp-server/src/demo/generate.js");
 const FIXTURE_MODULE = fromHere("../../mcp-server/src/demo/fixture-ingenieurbuero.js");
 const HARNESS_MODULE = fromHere("../../mcp-server/src/indexer/test-harness.js");
 const PG_TESTING_MODULE = fromHere("../../retrieval/src/testing.js");
@@ -160,6 +160,7 @@ Genauer gesagt.
 
 beforeAll(async () => {
   process.env.TAFLUX_EMBEDDER = "hashing";
+  const demo = await kgiRepo();
   const { prepareTestTemplate } = (await import(/* @vite-ignore */ PG_TESTING_MODULE)) as {
     prepareTestTemplate: () => Promise<void>;
   };
@@ -168,15 +169,11 @@ beforeAll(async () => {
     installTestIndexHarness: () => { closeAll: () => Promise<void> };
   };
   harness = installTestIndexHarness();
-  const { generateDemo } = (await import(/* @vite-ignore */ DEMO_MODULE)) as {
-    generateDemo: (root: string, scenario: unknown) => Promise<unknown>;
-  };
-  const { KGI_SCENARIO, KGI_GROUPS } = (await import(/* @vite-ignore */ FIXTURE_MODULE)) as {
-    KGI_SCENARIO: unknown;
+  const { KGI_GROUPS } = (await import(/* @vite-ignore */ FIXTURE_MODULE)) as {
     KGI_GROUPS: readonly string[];
   };
   root = join(mkdtempSync(join(tmpdir(), "taflux-find-")), "repo");
-  await generateDemo(root, KGI_SCENARIO);
+  cpSync(demo, root, { recursive: true });
   const firstBundle = execFileSync("git", ["-C", root, "ls-files", "*/.taflux.yaml"], {
     encoding: "utf8",
   })
@@ -189,7 +186,7 @@ beforeAll(async () => {
   writeFileSync(join(root, firstBundle, "Zürich-sonderzeichen.md"), SPECIAL("NFC", "sec-5c0001"));
   writeFileSync(join(root, firstBundle, "äpfel-sonderzeichen.md"), SPECIAL("NFD", "sec-5c0002"));
   writeFileSync(join(root, firstBundle, "kantenfaelle.md"), EDGES);
-  // Text written past taflux (no stored id), in a bundle and in no bundle
+  // Text written outside taflux (no stored id), in a bundle and in no bundle
   // at all: listed in the quarantine view (Stufe 3).
   writeFileSync(
     join(root, firstBundle, "fremd.md"),

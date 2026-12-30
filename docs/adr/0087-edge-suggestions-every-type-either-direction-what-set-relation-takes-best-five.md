@@ -4,7 +4,8 @@
 
 Accepted and decided by the user, 2026-12-14. Supplements
 [ADR 0085](0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md)
-(points 5, 6, 8 and 10 changed as below). Design:
+(points 5, 6, 8 and 10 changed as below). Point 8 superseded by
+[ADR 0112](0112-the-audit-log-records-no-searches-and-nothing-git-already-holds.md). Design:
 [`graveyard/entwurf/kantenvorschlaege-ueberarbeitung.md`](../graveyard/entwurf/kantenvorschlaege-ueberarbeitung.md).
 
 ## Context
@@ -114,7 +115,7 @@ the code showed (design, «Ausgangslage»):
 - **A second edge in the other direction:** two confirmations that can
   drift apart, and a write into the other bundle's file, where the person
   usually has no role `maintainer` (ADR 0046). Rejected.
-- **Choose the owner of an edge across bundles by the reader circle:**
+- **Choose the owner of an edge across bundles by the reader groups:**
   replaced by the direction the model names (point 4). Rejected.
 - **Check the limit at both ends of a new suggestion:** a section with many
   suggestions would block those of all its neighbours without any

@@ -28,7 +28,7 @@ id there. Demo and test data are generated anew.
 
 ### Out of Scope
 
-- Ids that a person writes by hand past taflux.
+- Ids that a person writes by hand outside taflux.
 - A check digit against typing errors.
 
 ## Decision

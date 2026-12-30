@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { type Bundle, CONFIRMER, connect, connectAs, makeBundle, REPO_MD, sectionOf } from "./helpers.js";
+import { type Bundle, CONFIRMER, connect, connectAs, makeBundle, REPO_MD, sectionOf, seenNow } from "./helpers.js";
 
 const AUTH = "internal/guidelines/auth-service.md";
 
@@ -100,7 +100,7 @@ describe("E-actor-boundary (agent vs human on confirm)", () => {
       });
       const res = await client.callTool({
         name: "confirm_section",
-        arguments: { file: AUTH, section_id: "sec-b1e8d4" },
+        arguments: { file: AUTH, section_id: "sec-b1e8d4", seen_hash: await seenNow(bundle.root, AUTH, "sec-b1e8d4") },
       });
       expect(isError(res)).toBe(false);
       const s = structured(res);
@@ -208,7 +208,7 @@ describe("O-create-invariants, O-one-commit", () => {
   it("create_section bootstraps a non-existent file (one complete .md, one commit)", async () => {
     const { client, close } = await connectAs(bundle.root, "agent");
     // A new file lands in the inbox: choosing the folder chooses the
-    // reader circle, and that is a human's call, so the machine states the
+    // reader groups, and that is a human's call, so the machine states the
     // destination and a human confirms it.
     const NEW_FILE = "inbox/chat_summary_2026-08-19.md";
     const headBefore = (await bundle.git(["rev-parse", "HEAD"])).trim();

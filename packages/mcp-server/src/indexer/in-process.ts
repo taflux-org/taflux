@@ -1,6 +1,5 @@
-import type { ClassifyInput, QueryHit, WithheldCount } from "@taflux/knowledge-store";
+import type { ClassifyInput, WithheldCount } from "@taflux/knowledge-store";
 
-import type { PrecedenceTerms } from "../operations/precedence.js";
 import type { ClassifyResult } from "../operations/search-index.js";
 import type { Indexer } from "./indexer.js";
 import { PassQueue } from "./pass-queue.js";
@@ -102,19 +101,9 @@ export class InProcessIndexService implements IndexService {
     });
   }
 
-  async withheld(space: string, query: string, limit: number | undefined, deliveryId: string): Promise<WithheldCount> {
+  async withheld(space: string, query: string, limit: number | undefined): Promise<WithheldCount> {
     await this.settled();
-    return this.indexer.withheld(space, query, limit, deliveryId);
-  }
-
-  async hiddenPrecedence(
-    space: string,
-    hits: readonly QueryHit[],
-    terms: PrecedenceTerms,
-    deliveryId: string,
-  ): Promise<WithheldCount> {
-    await this.settled();
-    return this.indexer.hiddenPrecedence(space, hits, terms, deliveryId);
+    return this.indexer.withheld(space, query, limit);
   }
 
   async classify(input: ClassifyInput): Promise<ClassifyResult | undefined> {

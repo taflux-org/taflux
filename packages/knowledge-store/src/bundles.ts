@@ -42,7 +42,7 @@ export const OKF_VERSION = "0.3";
  * The name of an inbox. Every bundle has one
  * (ADR 0013), a folder `<bundle>/inbox/`: a new note waits there,
  * read by that bundle's readers, until a human files it. The bundle of this
- * name is the general inbox, with a narrow reader circle: only imports and
+ * name is the general inbox, with narrow reader groups: only imports and
  * quarantined notes without a target land there. All inboxes are indexed.
  */
 export const INBOX_BUNDLE = "inbox";
@@ -177,7 +177,7 @@ export interface Person {
 
 /**
  * Without sign-in: the actor as a Person, with the groups `schema/roles.md`
- * lists it in (`everyone` included). The reader circle then gives exactly
+ * lists it in (`everyone` included). The reader groups then give exactly
  * what it gave by membership before persons existed: a group reads a
  * bundle for the actor iff the actor is among the group's members.
  */
@@ -376,8 +376,8 @@ export function parseManifest(text: string | null | undefined): BundleManifest |
   if (readers.length === 0) {
     throw new WriteRuleError(
       `a bundle manifest must carry a non-empty \`readers\` list. There is no ` +
-        `inheritance to fall back on, and a manifest that states its own reader ` +
-        `circle can be read correctly by somebody holding only that file. ` +
+        `inheritance to fall back on, and a manifest that states its own ` +
+        `reader groups can be read correctly by somebody holding only that file. ` +
         `\`readers: [${EVERYONE}]\` is a fine answer, but it has to be given.`,
       { reason: "manifest_readers_missing" },
     );
@@ -489,7 +489,7 @@ export class BundleMap {
 
   /**
    * Whether a person holds a role in the bundle (ADR 0014). Reading is not
-   * implied: the reader circle is checked on its own, before.
+   * implied: the reader groups are checked on their own, before.
    */
   personHasRole(bundle: string, role: BundleRole, person: Person): boolean {
     const b = this.byPathMap.get(normalizeBundlePath(bundle));
@@ -589,7 +589,7 @@ export function assertReadersDeclared(
 }
 
 /**
- * Warnings for bundles whose reader circle is narrower than another bundle's
+ * Warnings for bundles whose reader groups are narrower than another bundle's
  * in the same repository. `readers` is enforced by taflux, not by git: whoever
  * can clone the repository reads everything. Reported rather than refused, so
  * a planned repository split can be prepared.
@@ -622,7 +622,7 @@ export function repoScopeWarnings(bundles: readonly BundleInfo[], roles: RoleReg
  *  1. **A manifest inside another bundle**, reported at the manifest itself
  *     (an empty inner bundle has no file that would reveal it).
  *  2. **A knowledge file in zero or several bundles.** Zero means no reader
- *     circle, index or export; several means the nearest silently wins.
+ *     groups, index or export; several means the nearest silently wins.
  *
  * Returns sentences rather than throwing, so a broken tree can still be opened
  * and repaired, while writes refuse (see `assertBundleTreeSound`).
@@ -730,7 +730,7 @@ export function repoRootBundleWarning(bundlePaths: readonly string[]): string | 
  *
  * Files outside every bundle: in a tree that has bundles they reach no index
  * (`tree_no_bundle`), and `""` is never readable — fail-closed. In a tree
- * without any bundle nothing declares a reader circle for anything and every
+ * without any bundle nothing declares reader groups for anything and every
  * file is indexed under `""`; then `""` is the one readable id, exactly what
  * the search returned before this list existed. A tree changes from the one
  * case to the other with its first manifest.
@@ -755,7 +755,7 @@ export function readableBundlesFor(
 
 /**
  * The bundles an internal run reads, chosen by the run's own rule instead
- * of a person's reader circle (ADR 0085: the suggestion process, which
+ * of a person's reader groups (ADR 0085: the suggestion process, which
  * acts for no person and reads the bundles its policy names). Never for a
  * request of a person or an agent: those go through `readableBundlesFor`.
  * Fail-closed: a tree without bundles yields nothing to read.

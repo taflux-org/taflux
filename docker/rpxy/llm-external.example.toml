@@ -1,0 +1,27 @@
+# taflux — the way out to a language model at a provider (ADR 0111).
+#
+# Used only with compose.llm-external.yaml. Copy this file, put in the
+# address of your provider, and name the copy in .env:
+#
+#   TAFLUX_LLM_EGRESS_TOML=./docker/rpxy/llm-external.toml
+#
+# taflux-suggester has no way to the internet. It asks this proxy, and the
+# proxy passes on exactly one path to exactly one host, encrypted (TLS).
+#
+# What goes to the provider: the text of sections of every classification,
+# also `secret`, and unconfirmed text. Not: sections in quarantine and
+# bundles under `excluded_bundles` in schema/edge-suggestions.md.
+
+listen_port = 8080
+default_app = "llm"
+
+[apps.llm]
+server_name = "llm-egress"
+
+[[apps.llm.reverse_proxy]]
+path = "/v1/chat/completions"
+# Only if the provider uses another path, for example:
+# replace_path = "/openai/v1/chat/completions"
+upstream = [{ location = "llm.example.com", tls = true }]
+# The provider sees its own host name, not "llm-egress".
+upstream_options = ["set_upstream_host"]

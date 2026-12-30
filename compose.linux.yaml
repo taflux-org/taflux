@@ -1,0 +1,20 @@
+# taflux — the way from the containers to the models on Linux
+#
+# Added to compose.yaml (and to the files for sign-in) on a Linux computer:
+#
+#   docker compose -f compose.yaml -f compose.linux.yaml up -d
+#
+# Not tested yet.
+#
+# On a Mac, Docker itself provides the name host.docker.internal, through
+# which the two proxies reach the models. On Linux, this file adds it. It
+# points to the address of the Docker bridge, not to 127.0.0.1, so the model
+# servers must listen there: scripts/models.sh does that.
+#
+# Guide: docs/technical/guides/run-the-models-on-linux.md.
+
+services:
+  models:
+    extra_hosts: ["host.docker.internal:host-gateway"]
+  llm-bridge:
+    extra_hosts: ["host.docker.internal:host-gateway"]

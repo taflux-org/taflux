@@ -119,7 +119,13 @@ export function planImport(opts: ImportOptions): ImportPlan {
   const { kept: keptTags, dropped: droppedTags } = partitionTags(source.frontmatter.tags, opts.vocabulary);
 
   const body = stripFrontmatter(opts.markdown).replace(/^\s+/, "");
-  const firstHeading = body.search(/^\s{0,3}#{1,6}\s/m);
+  // From the parsed text, not by looking for `#`: a comment in a code block
+  // would be taken for the first heading and the block be torn apart; a
+  // heading underlined with `===` has no `#` at all.
+  const firstHeading =
+    markdownProcessor()
+      .parse(body)
+      .children.find((n) => n.type === "heading")?.position?.start.offset ?? -1;
   const preamble = firstHeading < 0 ? body : body.slice(0, firstHeading);
   const rest = firstHeading < 0 ? "" : body.slice(firstHeading);
 

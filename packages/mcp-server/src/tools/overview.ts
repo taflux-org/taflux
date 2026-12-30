@@ -7,7 +7,7 @@ import {
   listVocabularyOp,
   proposeVocabularyTermOp,
 } from "../operations.js";
-import { readerView } from "../reader-circle.js";
+import { readerView } from "../reader-groups.js";
 import { askerOf, type ToolContext } from "./context.js";
 import { fail, ok, type RegisterTool } from "./result.js";
 
@@ -178,7 +178,7 @@ export function registerOverviewTools(reg: RegisterTool, ctx: ToolContext): void
           },
           ctx.directory,
         );
-        // Only what the asker may read (reader circle). The
+        // Only what the asker may read (reader groups). The
         // items are filtered in the list already (above); this second
         // filter stays, so a later change there cannot show an item of an
         // unreadable bundle. The count of held-back imports stays as it

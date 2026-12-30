@@ -20,7 +20,7 @@
 services:
   keycloak:
     profiles: [keycloak]
-    image: quay.io/keycloak/keycloak:26.6.4
+    image: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
     # start-dev: ohne TLS, Daten im Container (H2). Beim ersten Start wird
     # der Realm «taflux» mit zehn Personen und acht Gruppen eingelesen
     # (aus docker/dev/personen.yaml abgeleitet).
@@ -37,7 +37,7 @@ services:
 
   rauthy:
     profiles: [rauthy]
-    image: ghcr.io/sebadob/rauthy:0.37.2
+    image: ghcr.io/sebadob/rauthy:0.38.5@sha256:21d2ecaa95c5dc47f40182d427ae3c3fb8645e0241cbf9833f904e5cd529f423
     # LOCAL_TEST: die mitgelieferte, unsichere Demo-Einstellung von Rauthy,
     # nur fuer localhost. HTTPS mit selbst signiertem Zertifikat.
     #

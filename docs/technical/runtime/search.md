@@ -1,0 +1,82 @@
+---
+type: Runtime View
+title: "One search, step by step"
+description: "What happens between the question of an agent and the hits it gets back."
+tags: [runtime, search]
+status: draft
+generated: { by: "claude/opus-5.6", at: "2026-12-25T16:00:00Z" }
+x-doc-code:
+  - packages/mcp-server/src/tools/notes.ts
+  - packages/mcp-server/src/tools/delivery-finding.ts
+  - packages/mcp-server/src/operations/search-index.ts
+  - packages/mcp-server/src/operations/precedence.ts
+  - packages/retrieval/src/postgres-index.ts
+  - packages/retrieval/src/rrf.ts
+  - packages/retrieval/src/reranker.ts
+  - compose.yaml
+---
+
+# One search, step by step
+
+An agent calls `search_knowledge` with a query. The endpoint searches in its
+database and returns hits: the sections that match best. A search changes neither
+the notes nor the search index.
+
+![Sequence: the endpoint works out the readable bundles, gets a vector for the query, searches PostgreSQL by words and by meaning, combines both lists, may ask the reranker, and returns the hits](../diagrams/svg/search.svg)
+
+## Steps
+
+- **Steps 1 and 2:** The endpoint works out which bundles the person may read. It
+  uses the [reader groups](../glossary/reader-groups.md) of the bundles. The agent cannot influence this.
+- **Steps 3 and 4:** The model server turns the query into a vector.
+- **Steps 5 to 8:** PostgreSQL searches by words and by meaning. Both searches look
+  only at the readable bundles and only at sections that are currently valid. Each
+  returns at most 50 sections.
+- **Step 9:** The endpoint combines both lists with Reciprocal Rank Fusion (RRF, a
+  method that uses the position of a section in each list). A binding section
+  then gets a higher weight than a recommended one, and a recommended one a higher
+  weight than an informational one.
+- **Steps 10 and 11:** If the best results of the two searches differ, a second
+  model, the reranker, reads these sections and sorts them again. This can be
+  switched off. The search in the editor runs without it by default.
+- **Step 12:** The endpoint returns 10 hits, unless the agent asks for another
+  number (at most 50).
+
+## What a hit contains
+
+| Part | Purpose |
+| --- | --- |
+| File and section ID | The agent can cite the section, and a person can open it. |
+| Title and summary | The agent can decide whether it needs the full text. |
+| Full text | Only for the three best hits. |
+| State | Classification, validity, bindingness, and whether a person confirmed the current text |
+| Precedence | Named if the section is an exception, contradicts another section, or refines it |
+
+For every file with a hit, the answer also contains the table of contents. At
+`taflux-local`, the agent can then read the whole note with `read_note`. This tool
+reads the file in Git, not the database. `taflux-cloud` does not offer it.
+
+## Good to know
+
+- With `mode: strict`, the search returns only sections whose current text a person
+  confirmed.
+- If no hit fits well, the answer says so (`weak_match`).
+- At `taflux-cloud`, the search leaves out all sections that the [trust space](../glossary/trust-space.md) does
+  not admit. The index service counts them afterwards. The settings of the trust
+  space decide what the agent learns about this.
+- A text that was just saved is found only after the index service has read the
+  commit.
+
+## Decisions
+
+- [ADR 0004](../../adr/0004-hybride-suche-pg-search-und-pgvector.md): word search and search by meaning together
+- [ADR 0009](../../adr/0009-suche-nur-in-lesbaren-bundles.md): search only in readable bundles
+- [ADR 0041](../../adr/0041-reranker-kopf-aus-beiden-armen.md): what the reranker reads
+- [ADR 0045](../../adr/0045-reranker-4b-nur-fuer-agenten.md): the reranker only for agents by default
+
+## See also
+
+- [Search databases](../building-blocks/search-databases.md)
+- [mcp-server](../building-blocks/mcp-server.md)
+- [Storage, index and endpoints](../building-blocks/storage-index-endpoints.md)
+- [Find knowledge](../ux/user-flows/find-knowledge.md)

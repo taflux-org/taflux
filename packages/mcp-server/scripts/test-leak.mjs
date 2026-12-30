@@ -7,9 +7,15 @@
  * One run, PostgreSQL only (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md
  * §1.3, Entscheide 4 and 17); without TAFLUX_TEST_PG_URL it fails, because
  * a skipped run looks like a passed one.
+ *
+ * With `--report <file>` nothing runs: `pnpm test` has just run the same files
+ * with the same settings, and its report (Vitest, JSON) says how they ended.
+ * scripts/pruefungen.sh does so, to run them once and not twice. The Docker
+ * build and the CI run them.
  */
 import { spawnSync } from "node:child_process";
-import { dirname, join } from "node:path";
+import { readFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /**
@@ -44,6 +50,13 @@ const LEAK_FILES = [
   // approve it and nothing else of its bundle; only the approval paths
   // write the approval (ADR 0047, E1).
   "exceptions",
+  // Naming the successor of a superseded section: one she may not read is
+  // refused like one that does not exist, and the open note never names it.
+  "superseded-by",
+  // The language model of the edge suggestions at a provider (ADR 0111):
+  // no text leaves without the consent of the closed trust space, and never
+  // one in quarantine or from an excluded bundle.
+  "suggester-external",
 ];
 
 const pkg = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -61,6 +74,42 @@ function run(label, extraArgs, env) {
 // Entscheid 17: without PostgreSQL the leak attempts FAIL, before anything
 // runs. A skipped run that exits 0 would make a CI job and a local run
 // without a database green although the attempts never ran.
+/** The exit code from a report. Whatever is not certainly passed is a failure. */
+function readReport(path) {
+  let results;
+  try {
+    results = JSON.parse(readFileSync(path, "utf8")).testResults;
+  } catch (err) {
+    console.error(`FAIL  no readable report of the tests (${err.message}). Run: pnpm test:leak`);
+    return 1;
+  }
+  let passed = 0;
+  let failed = 0;
+  for (const name of LEAK_FILES) {
+    const file = results.find((r) => basename(r.name) === `${name}.test.ts`);
+    const tests = file?.assertionResults ?? [];
+    if (tests.length === 0 || file.status !== "passed") {
+      console.error(`FAIL  ${name}: ${tests.length === 0 ? "did not run" : "failed"}`);
+      if (tests.every((t) => t.status === "passed")) failed++;
+    }
+    for (const t of tests) {
+      if (t.status === "passed") passed++;
+      else {
+        failed++;
+        console.error(`FAIL  ${name} > ${t.fullName} (${t.status})`);
+      }
+    }
+  }
+  const counts = failed > 0 ? `${failed} failed | ${passed} passed` : `${passed} passed`;
+  console.log(
+    `      Tests  ${counts} (${failed + passed}) in ${LEAK_FILES.length} files, read from the run of pnpm test`,
+  );
+  return failed > 0 ? 1 : 0;
+}
+
+const at = process.argv.indexOf("--report");
+if (at >= 0) process.exit(readReport(process.argv[at + 1]));
+
 const url = process.env.TAFLUX_TEST_PG_URL?.trim();
 if (!url) {
   console.error(

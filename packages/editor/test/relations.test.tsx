@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { JSX } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { NoteView } from "../src/lib/adapter.js";
 import { targetSearchOver } from "../src/lib/edges.js";
 import { demoteHeadings, findHeadings, placementOf } from "../src/lib/headings.js";
@@ -836,9 +836,9 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
     },
   };
 
-  function renderWith(relations: unknown[]): ReturnType<typeof fakeAdapter> {
+  function renderWith(relations: unknown[], vocabulary: unknown[] = terms): ReturnType<typeof fakeAdapter> {
     const made = fakeAdapter((name) => {
-      if (name === "list_vocabulary") return { structuredContent: { terms } };
+      if (name === "list_vocabulary") return { structuredContent: { terms: vocabulary } };
       if (name === "list_relations") return { structuredContent: { relations, pending: [] } };
       return { structuredContent: { hits: [], commit: "abc" } };
     });
@@ -894,6 +894,16 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
     fireEvent.click(await screen.findByText("+ Add relation"));
     const select = (await screen.findByLabelText("Kind of edge")) as HTMLSelectElement;
     await waitFor(() => expect(select.options.length).toBe(1));
+    expect([...select.options].map((o) => o.value)).toEqual(["widerspricht"]);
+  });
+
+  // The server refuses it when set directly (`parallel_by_resolving`). First
+  // in the list, as the server sorts the terms: it must not be preselected.
+  it("does not offer «both hold» when adding an edge either (ADR 0036)", async () => {
+    renderWith([], [{ kind: "relation", term: "anders_geregelt_in", synonyms: [], role: "parallel" }, ...terms]);
+    fireEvent.click(await screen.findByText("+ Add relation"));
+    const select = (await screen.findByLabelText("Kind of edge")) as HTMLSelectElement;
+    await waitFor(() => expect(select.value).toBe("widerspricht"));
     expect([...select.options].map((o) => o.value)).toEqual(["widerspricht"]);
   });
 
@@ -1155,8 +1165,8 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
 describe("collapsed, the related block does not ask the index (concept A5)", () => {
   it("asks similar_sections only once the block is opened, never search_knowledge", async () => {
     // No call while collapsed, but opening still loads the neighbours.
-    // Through similar_sections, without reranker and without a line in the
-    // log of deliveries (ADR 0075); search_knowledge is the agents' search.
+    // Through similar_sections, without reranker (ADR 0075);
+    // search_knowledge is the agents' search.
     const made = fakeAdapter((name) =>
       name === "list_relations"
         ? { structuredContent: { relations: [], pending: [] } }
@@ -1279,7 +1289,7 @@ describe("one Confirm button, and it shows what it confirms", () => {
     render(
       <NotePanel
         adapter={adapter}
-        note={note}
+        note={{ ...note, sections: note.sections.map((s) => ({ ...s, seen_hash: `seen ${s.id}` })) }}
         activeSectionId="sec-a01f22"
         onSectionFocus={() => {}}
         onMutated={() => {}}
@@ -1299,15 +1309,42 @@ describe("one Confirm button, and it shows what it confirms", () => {
 
     fireEvent.click(screen.getByText("Confirm"));
     await waitFor(() => expect(calls.some((c) => c.name === "confirm_section")).toBe(true));
-    // `confirm_section` with the level on
+    // `confirm_section` with the text and the level on
     // screen (entwurf E8) and nothing else: the `verified` entry, its time
     // and hash, and `classification_confirmed_at` are the server's to write.
     const args = calls.find((c) => c.name === "confirm_section")!.args;
     expect(args).toEqual({
       file: "auth.md",
       section_id: "sec-a01f22",
+      seen_hash: "seen sec-a01f22",
       seen_classification: "internal",
     });
+  });
+
+  it("changed meanwhile: says so, loads the note again and does not call it confirmed", async () => {
+    const { adapter } = fakeAdapter((name) =>
+      name === "confirm_section"
+        ? { isError: true, structuredContent: { error: { reason: "confirm_not_as_seen", message: "changed" } } }
+        : { structuredContent: { pending: [], relations: [] } },
+    );
+    const [onMutated, onConfirmed, onToast] = [vi.fn(), vi.fn(), vi.fn()];
+    render(
+      <NotePanel
+        adapter={adapter}
+        note={note}
+        activeSectionId="sec-a01f22"
+        onSectionFocus={() => {}}
+        onMutated={onMutated}
+        onConfirmed={onConfirmed}
+        onToast={onToast}
+      />,
+    );
+    const button = screen.getByText("Confirm") as HTMLButtonElement;
+    await waitFor(() => expect(button.disabled).toBe(false));
+    fireEvent.click(button);
+    await waitFor(() => expect(onMutated).toHaveBeenCalledTimes(1));
+    expect(onToast).toHaveBeenCalledWith(expect.stringMatching(/Nothing was confirmed/), true);
+    expect(onConfirmed).not.toHaveBeenCalled();
   });
 
   it("has no Split button any more: splitting is what promoting a heading does", () => {

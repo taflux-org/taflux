@@ -2,9 +2,9 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Person } from "@taflux/knowledge-store";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
-import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
+import { connectAs, copyKgiRepo, copyPreparedRepo, KGI_ALL, seenNow } from "./helpers.js";
 
 /**
  * An edge opens no section, writing is not judging, and a person's
@@ -16,7 +16,7 @@ import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
  * in the cloud index, and rejecting the proposal leaves both sections
  * confirmed.
  *
- * Set up per test, in the demo «Ingenieurbüro»: T and U, two rules in
+ * Set up once, in the demo «Ingenieurbüro», and copied for each test: T and U, two rules in
  * `brandschutz`, confirmed by Martin Graf; S, a section in Projekt B,
  * confirmed by Sandra Huber (who reads brandschutz, but has no role there).
  */
@@ -37,6 +37,7 @@ type Result = {
   };
 };
 
+let prepared: string;
 let dir: string;
 let root: string;
 let T = { file: "", id: "" };
@@ -83,7 +84,14 @@ async function note(
   return { file: filed.to as string, id: made.section_id as string };
 }
 async function confirm(person: Person, x: { file: string; id: string }, level = "internal"): Promise<void> {
-  okOf(await call("human", person, "confirm_section", { file: x.file, section_id: x.id, seen_classification: level }));
+  okOf(
+    await call("human", person, "confirm_section", {
+      file: x.file,
+      section_id: x.id,
+      seen_hash: await seenNow(root, x.file, x.id),
+      seen_classification: level,
+    }),
+  );
 }
 async function trustOf(x: { file: string; id: string }): Promise<string> {
   const r = okOf(await call("human", KGI_ALL, "read_section", { file: x.file, section_id: x.id }));
@@ -94,9 +102,9 @@ async function edgeState(file: string, to: string): Promise<string | undefined> 
   return new RegExp(`to: ${to}, state: (\\w+)`).exec(text)?.[1];
 }
 
-beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), "taflux-edge-review-"));
-  root = join(dir, "repo");
+beforeAll(async () => {
+  prepared = await mkdtemp(join(tmpdir(), "taflux-edge-review-prepared-"));
+  root = join(prepared, "repo");
   await copyKgiRepo(root);
   T = await note("brandschutz", "regel-t", "Regel T");
   U = await note("brandschutz", "regel-u", "Regel U");
@@ -105,6 +113,16 @@ beforeEach(async () => {
   await confirm(martin, U);
   await confirm(sandra, S);
 }, 180_000);
+
+afterAll(async () => {
+  await rm(prepared, { recursive: true, force: true });
+});
+
+beforeEach(async () => {
+  dir = await mkdtemp(join(tmpdir(), "taflux-edge-review-"));
+  root = join(dir, "repo");
+  await copyPreparedRepo(join(prepared, "repo"), root);
+});
 
 afterEach(async () => {
   await rm(dir, { recursive: true, force: true });

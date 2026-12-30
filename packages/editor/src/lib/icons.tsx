@@ -18,7 +18,7 @@ const PATHS: Record<string, ReactNode> = {
   // A folder inside a bundle.
   folder: <path d="M3 7h6l2 2h10v10H3z" />,
   // A bundle: a package, so it does not read as one more folder; a bundle
-  // is the boundary of a reader circle, a folder is navigation only.
+  // is the boundary for reader groups, a folder is navigation only.
   bundle: (
     <>
       <path d="M12 3.5 19.5 7.5v9L12 20.5 4.5 16.5v-9z" />
@@ -32,7 +32,7 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M8 14h.01M12 14h.01M16 14h.01" strokeWidth={2.4} />
     </>
   ),
-  // A folder outside every bundle: dashed, it holds bundles but no reader circle of its own.
+  // A folder outside every bundle: dashed, it holds bundles but no reader groups of its own.
   folderNav: <path d="M3 7h6l2 2h10v10H3z" strokeDasharray="2.2 2.4" />,
   // A note goes into another folder.
   folderMove: (

@@ -78,7 +78,7 @@ export interface VerifiedEntry {
  * principle). Written by the server on every write that changes the
  * content, never by a tool argument.
  *
- * The fingerprint is what makes the name trustworthy: a change made past
+ * The fingerprint is what makes the name trustworthy: a change made outside
  * taflux (by hand, in git) leaves the old entry standing but no longer
  * matching, and then nobody counts as the author for sure. In a bundle with
  * `four_eyes` that blocks confirming until someone saves through taflux.

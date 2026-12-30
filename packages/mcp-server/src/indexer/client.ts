@@ -1,6 +1,5 @@
-import type { ClassifyInput, QueryHit, WithheldCount } from "@taflux/knowledge-store";
+import type { ClassifyInput, WithheldCount } from "@taflux/knowledge-store";
 
-import type { PrecedenceTerms } from "../operations/precedence.js";
 import type { ClassifyResult } from "../operations/search-index.js";
 import type { IndexService } from "./port.js";
 
@@ -93,42 +92,18 @@ export class IndexerClient implements IndexService {
     return this.get("/checks", 10_000);
   }
 
-  async withheld(space: string, query: string, limit: number | undefined, deliveryId: string): Promise<WithheldCount> {
+  async withheld(space: string, query: string, limit: number | undefined): Promise<WithheldCount> {
     try {
       const r = (await this.post("/withheld", {
         space,
         query,
         ...(limit === undefined ? {} : { limit }),
-        delivery_id: deliveryId,
       })) as Partial<WithheldCount>;
       if (typeof r.withheld !== "number" || typeof r.checked !== "boolean") {
         return { withheld: 0, checked: false };
       }
       return { withheld: r.withheld, checked: r.checked };
     } catch {
-      return { withheld: 0, checked: false };
-    }
-  }
-
-  async hiddenPrecedence(
-    space: string,
-    hits: readonly QueryHit[],
-    terms: PrecedenceTerms,
-    deliveryId: string,
-  ): Promise<WithheldCount> {
-    try {
-      const r = (await this.post("/precedence", {
-        space,
-        hits,
-        terms,
-        delivery_id: deliveryId,
-      })) as Partial<WithheldCount>;
-      if (typeof r.withheld !== "number" || typeof r.checked !== "boolean") {
-        return { withheld: 0, checked: false };
-      }
-      return { withheld: r.withheld, checked: r.checked };
-    } catch {
-      // Unreachable or refused: not checked, never "none hidden".
       return { withheld: 0, checked: false };
     }
   }

@@ -402,7 +402,7 @@ export function buildAliases(tables: Record<string, Record<string, string | read
  */
 const KEY_EXTRA_ALIASES: Record<string, readonly string[]> = {
   classification: ["visibility", "sichtbarkeit", "klasse"],
-  // A bundle is a folder with a reader circle: the same filter.
+  // A bundle is a folder with reader groups: the same filter.
   folder: ["bundle"],
 };
 

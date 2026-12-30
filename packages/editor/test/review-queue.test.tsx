@@ -102,6 +102,7 @@ function noteFor(item: ReviewItem) {
       {
         id: item.section_id,
         title: item.title,
+        seen_hash: `seen ${item.section_id}`,
         depth: 1,
         body: BODIES[item.section_id]!,
         state: state({
@@ -297,12 +298,13 @@ describe("confirming shows the section first, and confirms one section", () => {
     // … and still exactly one write happened.
     const writes = calls.filter((c) => c.name === "confirm_section" || c.name === "set_section_state");
     expect(writes).toHaveLength(1);
-    // No timestamp, no hash: those are the server's to write;
-    // the level on screen is sent as seen (entwurf E8).
+    // No timestamp and no confirmation of its own: those are the server's to
+    // write; the text and the level on screen are sent as seen (entwurf E8).
     expect(writes[0]!.name).toBe("confirm_section");
     expect(writes[0]!.args).toEqual({
       file: "bundles/acme/neu.md",
       section_id: "sec-b00001",
+      seen_hash: "seen sec-b00001",
       seen_classification: "internal",
     });
   });

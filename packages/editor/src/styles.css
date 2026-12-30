@@ -20,7 +20,7 @@
   --edge-2: #d0c8b6;
   --ink: #23201a;
   --ink-soft: #57503f;
-  --ink-mute: #8b8271;
+  --ink-mute: #726a59;
   --accent: #2f6f6a;
   --accent-soft: #2f6f6a14;
   /* The same on `--raised`, but opaque: what lies over a row needs its ground. */
@@ -3198,8 +3198,7 @@ h1[tabindex="-1"]:focus,
 .toggle.on span {
   left: 21px;
 }
-.mbody table,
-table.deliveries {
+.mbody table {
   width: 100%;
   border-collapse: collapse;
   font-size: 13.5px;
@@ -3223,15 +3222,6 @@ table.deliveries {
 }
 .mock .banner {
   border-style: dashed;
-}
-table.deliveries td.query {
-  max-width: 14rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-table.deliveries tr.flagged td {
-  font-weight: 600;
 }
 
 /* ---- retained panels (bundles, vocabulary, merge, dialogs) ------------ */
@@ -3960,7 +3950,7 @@ button.rel-item:hover {
   text-align: center;
 }
 
-/* ---- text written past taflux (no stored id) --------------------------- */
+/* ---- text written outside taflux (no stored id) --------------------------- */
 .unaddressed-note {
   border: 1px dashed #dcc3b7;
   border-radius: 9px;
@@ -4742,7 +4732,7 @@ button.rplace-part:hover {
   margin-bottom: 8px;
 }
 /* Beside each destination in the picker (FolderPicker.tsx): proposed, who
-   reads it there, and whether that is another circle than in the inbox. */
+   reads it there, and whether the reader groups differ from the inbox's. */
 .inbox-filing .if-proposed {
   font-size: 11.5px;
   color: var(--accent);

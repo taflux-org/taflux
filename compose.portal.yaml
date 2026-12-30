@@ -44,6 +44,9 @@ services:
       TAFLUX_EMBEDDER: hashing
       TAFLUX_INDEXER_URL: http://taflux-indexer:8850
       TAFLUX_INDEXER_TOKEN: ${TAFLUX_INDEXER_TOKEN:?in .env setzen}
+      # Wie bei taflux-editor (compose.yaml): Auch dieser Dienst schreibt in
+      # die Wissensbasis.
+      TAFLUX_GIT_MAINTENANCE_AT: ${TAFLUX_GIT_MAINTENANCE_AT:-}
     volumes: ["${TAFLUX_BUNDLE_DIR:-./bundle}:/bundle"]
     networks: [taflux]
     depends_on:
@@ -51,7 +54,7 @@ services:
     restart: unless-stopped
 
   gateway-portal:
-    image: ghcr.io/junkurihara/rust-rpxy:0.14.0
+    image: ghcr.io/junkurihara/rust-rpxy:0.14.1@sha256:9370d23eeedbe43c9b637e7ab883c60dee732bee85e1d9476f5c6067dd977a03
     environment: { LOG_LEVEL: info }
     volumes: ["./docker/rpxy/portal.toml:/etc/rpxy.toml:ro"]
     networks: [taflux, edge]

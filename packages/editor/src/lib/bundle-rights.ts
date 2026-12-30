@@ -18,6 +18,7 @@ import type { Adapter } from "./adapter.js";
 
 interface RightsRow {
   path: string;
+  bundle_id?: string;
   may_change?: boolean;
   may_confirm?: boolean;
   maintainers?: string[];
@@ -93,6 +94,8 @@ export interface Rights {
   fourEyes: boolean;
   /** The bundle's path, to name it in a hint; absent when unknown. */
   bundle?: string;
+  /** The bundle's id, to address a section there; absent when unknown. */
+  bundleId?: string;
   /** The file lies in the general inbox (`general_inbox` of list_bundles). */
   generalInbox?: boolean;
   /**
@@ -129,6 +132,7 @@ export function rightsOf(file: string, rows: readonly RightsRow[], signedIn = tr
     confirmers: best.confirmers ?? [],
     fourEyes: best.four_eyes === true,
     bundle: best.path,
+    ...(best.bundle_id ? { bundleId: best.bundle_id } : {}),
     ...(best.general_inbox === true ? { generalInbox: true } : {}),
     ...(best.my_area === true ? { ownArea: true } : {}),
   };

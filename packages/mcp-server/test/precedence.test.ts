@@ -5,10 +5,10 @@ import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { type Person, resetRuntime } from "@taflux/knowledge-store";
-import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, it } from "vitest";
 import { auditPathFor } from "../src/audit.js";
 import { buildServer } from "../src/server.js";
-import { KGI_ALL } from "./helpers.js";
+import { copyPreparedRepo, KGI_ALL, seenNow } from "./helpers.js";
 
 /**
  * Precedence between two rules (docs/entwurf/vorrang.md), on
@@ -24,7 +24,8 @@ import { KGI_ALL } from "./helpers.js";
  *    (ADR 0017).
  *
  * The demo's open case: project B's escape route (40 m with sprinklers)
- * contradicts the rule in `brandschutz` (35 m). Set up in beforeEach:
+ * contradicts the rule in `brandschutz` (35 m). Set up once in beforeAll; every
+ * test gets a copy of its own:
  * project B's note is confidential, the rule is a recommendation, and
  * project A decided an exception to the rule («Entscheid Projektleitung A»)
  * by naming the contradiction and resolving it, the only way to an
@@ -73,9 +74,11 @@ type Result = {
 };
 
 let root: string;
+let prepared: string;
 
-beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "taflux-precedence-run-"));
+beforeAll(async () => {
+  prepared = await mkdtemp(join(tmpdir(), "taflux-precedence-prepared-"));
+  root = prepared;
   await cp(inject("kgiTree"), root, { recursive: true });
   execFileSync("git", ["init", "-q"], { cwd: root });
   execFileSync("git", ["add", "-A"], { cwd: root });
@@ -115,6 +118,13 @@ beforeEach(async () => {
     const r = await call("human", name, args as Record<string, unknown>);
     expect(r.isError, JSON.stringify(r)).toBeFalsy();
   }
+}, 180_000);
+afterAll(async () => {
+  await rm(prepared, { recursive: true, force: true });
+});
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), "taflux-precedence-run-"));
+  await copyPreparedRepo(prepared, root);
 });
 afterEach(async () => {
   resetRuntime();
@@ -169,6 +179,7 @@ describe("no confirmation while a contradiction is open", () => {
       const r = await call("human", "confirm_section", {
         file,
         section_id: id,
+        seen_hash: await seenNow(root, file, id),
         seen_classification: "internal",
       });
       expect(r.isError, `${file}#${id}`).toBe(true);
@@ -208,6 +219,7 @@ describe("an agent's suspicion counts too (decision 2)", () => {
     const blocked = await call("human", "confirm_section", {
       file: ENTRAUCHUNG,
       section_id: "sec-78f3",
+      seen_hash: await seenNow(root, ENTRAUCHUNG, "sec-78f3"),
       seen_classification: "internal",
     });
     expect(reason(blocked)).toBe("contradiction_open");
@@ -221,6 +233,7 @@ describe("an agent's suspicion counts too (decision 2)", () => {
     const ok = await call("human", "confirm_section", {
       file: ENTRAUCHUNG,
       section_id: "sec-78f3",
+      seen_hash: await seenNow(root, ENTRAUCHUNG, "sec-78f3"),
       seen_classification: "internal",
     });
     expect(ok.isError, JSON.stringify(ok)).toBeFalsy();
@@ -307,6 +320,7 @@ describe("resolve_contradiction", () => {
       const c = await call("human", "confirm_section", {
         file,
         section_id: id,
+        seen_hash: await seenNow(root, file, id),
         seen_classification: level,
       });
       expect(c.isError, JSON.stringify(c)).toBeFalsy();
@@ -350,6 +364,7 @@ describe("resolve_contradiction", () => {
     const c = await call("human", "confirm_section", {
       file: REISEN,
       section_id: LANGE,
+      seen_hash: await seenNow(root, REISEN, LANGE),
       seen_classification: "internal",
     });
     expect(c.isError, JSON.stringify(c)).toBeFalsy();
@@ -560,7 +575,7 @@ describe("search hits say who wins", () => {
     expect(text).toContain("OPEN, not decided");
   });
 
-  it("in the cloud: nothing about a confidential exception, not even that it exists; the log has it", async () => {
+  it("in the cloud: nothing about a confidential exception, not even that it exists; no log names it either", async () => {
     // Decide project B's rule as an exception and confirm both, so the
     // brandschutz rule is served in the cloud and its (confidential)
     // exception is not.
@@ -574,11 +589,13 @@ describe("search hits say who wins", () => {
     await call("human", "confirm_section", {
       file: INTERN,
       section_id: INTERN_ID,
+      seen_hash: await seenNow(root, INTERN, INTERN_ID),
       seen_classification: "confidential",
     });
     await call("human", "confirm_section", {
       file: REISEN,
       section_id: LANGE,
+      seen_hash: await seenNow(root, REISEN, LANGE),
       seen_classification: "internal",
     });
     const r = await call("agent", "search_knowledge", { query: QUERY, limit: 20 }, "cloud");
@@ -587,19 +604,17 @@ describe("search hits say who wins", () => {
     const seen = JSON.stringify(r);
     expect(seen).not.toContain(INTERN_ID);
     expect(seen).not.toContain("projekt-b/fluchtwege");
-    // Not even counted (ADR 0017 counts only what the reader circle leaves
+    // Not even counted (ADR 0017 counts only what the reader groups leave
     // out; what the trust space does not admit is in no index here).
     expect(lange.precedence_hidden).toBeUndefined();
-    const log = (await readFile(auditPathFor(root, new Date().toISOString()), "utf8"))
-      .trim()
-      .split("\n")
-      .map((l) => JSON.parse(l) as Record<string, unknown>);
-    const omission = log.find((l) => l.kind === "omission" && l.reason === "contradiction");
-    expect(omission?.section_ids).toContain(INTERN_ID);
+    // Nothing about a search is recorded (ADR 0112).
+    const log = await readFile(auditPathFor(root, new Date().toISOString()), "utf8").catch(() => "");
+    expect(log).not.toContain(INTERN_ID);
+    expect(log).not.toContain(QUERY);
   });
 });
 
-describe("a far side the asker may not read is left out (reader circle)", () => {
+describe("a far side the asker may not read is left out (reader groups)", () => {
   it("an agent for a person who may not read project B sees no contradiction from there; one who may, does", async () => {
     // The hint must not name the far side's address, title and note to
     // everyone, whatever the far bundle's `readers` say.

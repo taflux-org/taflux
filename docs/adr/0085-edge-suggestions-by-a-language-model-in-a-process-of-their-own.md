@@ -11,6 +11,8 @@ answer of `create_section`) stays. Points 5, 6, 8 and 10 supplemented by
 (2026-12-14): no relation types in the policy, bundles excluded by id,
 suggestions in either direction and only where `set_relation` takes them,
 the best five per section, several accepted in one commit.
+Point 4 supplemented by
+[ADR 0111](0111-edge-suggestions-by-a-model-at-a-provider-only-for-the-whole-closed-trust-space.md) (2026-12-25): a model at a provider is possible.
 
 ## Context
 
@@ -42,14 +44,13 @@ rejected:
 
 The services of taflux in Docker Compose have no way out of the internal
 network; they reach models only through the model bridge
-([`betrieb-container.md`](../betrieb-container.md), «7. Kein Weg nach
+([`run-in-containers.md`](../run-in-containers.md), «7. Kein Weg nach
 draussen, für keinen der Dienste»).
 
 ### Out of Scope
 
 - An LLM outside the internal network is not part of this decision; it is
-  worked out in
-  [`further_dev/kantenvorschlaege-llm-ausserhalb.md`](../further_dev/kantenvorschlaege-llm-ausserhalb.md).
+  decided in [ADR 0111](0111-edge-suggestions-by-a-model-at-a-provider-only-for-the-whole-closed-trust-space.md).
 - How an accepted edge is set and checked is not changed by this decision:
   it is `set_relation` and `settle_relation` as before (ADR 0048).
 

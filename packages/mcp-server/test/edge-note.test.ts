@@ -1,7 +1,7 @@
 import { getSectionState, noteStateOf, parseDocument, resetRuntime } from "@taflux/knowledge-store";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { type Bundle, CONFIRMER, connectAs, makeBundle, REPO_MD } from "./helpers.js";
+import { type Bundle, CONFIRMER, connectAs, makeBundle, REPO_MD, seenNow } from "./helpers.js";
 
 /**
  * A note on an edge: one line saying why two sections belong together.
@@ -64,6 +64,7 @@ async function confirmBoth(): Promise<void> {
     const r = await call("human", "confirm_section", {
       file: AUTH,
       section_id: id,
+      seen_hash: await seenNow(bundle.root, AUTH, id),
     });
     expect(r.isError).toBeFalsy();
   }

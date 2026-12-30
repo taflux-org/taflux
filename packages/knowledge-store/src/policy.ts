@@ -118,7 +118,7 @@ export interface CallInput {
   };
   subject: {
     endpoint: PolicyEndpoint;
-    /** Whose reader circle counts: the person, or the actor's groups. */
+    /** Whose reader groups count: the person, or the actor's groups. */
     reader: PolicyAsker;
     /**
      * The signed-in person. Absent only at the write-only endpoint since
@@ -199,7 +199,7 @@ export const POLICY_REASONS: ReadonlySet<string> = new Set([
 /**
  * Membership, by the one rule the rest of taflux uses too
  * (`personHasGroupIn`: a listed group of the asker, or `everyone`), so the
- * filtered lists (reader-circle.ts) and this point cannot drift apart.
+ * filtered lists (reader-groups.ts) and this point cannot drift apart.
  */
 function inGroups(groups: readonly string[], who: PolicyAsker): boolean {
   return personHasGroupIn(groups, { id: who.id, name: who.id, groups: who.groups });
@@ -262,7 +262,7 @@ function offer(input: OfferInput): Decision {
 
 /**
  * One call, in the order the checks had before (tools.ts): offered at all,
- * then the reader circle (may she see it? ADR 0010), then the role (may she
+ * then the reader groups (may she see it? ADR 0010), then the role (may she
  * do this here? ADR 0014).
  */
 function call(input: CallInput): Decision {

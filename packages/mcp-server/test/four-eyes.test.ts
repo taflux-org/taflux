@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
 import { pseudonymOf } from "../src/attribution.js";
 import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
 import { buildServer } from "../src/server.js";
+import { seenNow } from "./helpers.js";
 
 /**
  * The four-eyes principle per bundle (ADR 0019), on the
@@ -99,7 +100,8 @@ async function fourEyes(on: boolean): Promise<void> {
 }
 const write = (who: Person, body: string, actor: "human" | "agent" = "human") =>
   call(who, "write_section", { file: FILE, section_id: ID, body }, actor);
-const confirm = (who: Person) => call(who, "confirm_section", { file: FILE, section_id: ID });
+const confirm = async (who: Person) =>
+  call(who, "confirm_section", { file: FILE, section_id: ID, seen_hash: await seenNow(root, FILE, ID) });
 
 describe("who changed a section last is recorded", () => {
   it("a save records the person and a fingerprint", async () => {
@@ -164,7 +166,7 @@ describe("in a bundle with the four-eyes principle", () => {
     expect(await file()).not.toContain("Neu und gleich bestätigt.");
   });
 
-  it("a change past taflux, committed: nobody may confirm until someone saves through taflux", async () => {
+  it("a change outside taflux, committed: nobody may confirm until someone saves through taflux", async () => {
     ok(await write(THOMAS, "Text von Thomas."));
     const text = (await file()).replace("Text von Thomas.", "Von Hand geändert.");
     await writeFile(join(root, FILE), text);
@@ -180,7 +182,7 @@ describe("in a bundle with the four-eyes principle", () => {
     ok(await confirm(MARTIN));
   });
 
-  it("a change past taflux, not committed: refused even when the record still matches", async () => {
+  it("a change outside taflux, not committed: refused even when the record still matches", async () => {
     ok(await write(THOMAS, "Text von Thomas."));
     // Only the name in the record changed by hand; the fingerprint still
     // matches the content. The working copy gives it away.

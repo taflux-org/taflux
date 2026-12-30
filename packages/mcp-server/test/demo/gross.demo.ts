@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { GROSS_PEOPLE, grossScenario } from "../../src/demo/fixture-gross.js";
 import { type DemoResult, generateDemo } from "../../src/demo/generate.js";
 import { buildServer } from "../../src/server.js";
+import { seenNow } from "../helpers.js";
 
 /**
  * The large demo (docs/graveyard/entwurf/demo-ausbau.md), built through the regular
@@ -84,6 +85,11 @@ const at = (key: string) => {
   if (!l) throw new Error(`no section "${key}" in the demo`);
   return { file: l.file, section_id: l.id };
 };
+/** The section as `at`, and as it is now, for whoever confirms it. */
+const seen = async (key: string) => {
+  const l = at(key);
+  return { ...l, seen_hash: await seenNow(root, l.file, l.section_id) };
+};
 const reason = (r: Result) => r.structuredContent?.error?.reason;
 
 async function filesFound(person: string, query: string): Promise<string[]> {
@@ -147,17 +153,17 @@ describe("scenarios 1–3 and 7: who finds what", () => {
 
 describe("scenarios 10–15: rules that block, and what resolves them", () => {
   it("10 – the new rule of the special project contradicts Brandschutz: confirming it is refused", async () => {
-    const r = await callAs("thomas.wyss", "confirm_section", at("hb.brandabschnitt"));
+    const r = await callAs("thomas.wyss", "confirm_section", await seen("hb.brandabschnitt"));
     expect(reason(r)).toBe("contradiction_open");
   });
 
   // Both halves: whoever may not read the management's bundle learns
   // nothing about it; the management, which reads both, is told plainly.
   it("11 – the decision of the management blocks the rule of Arbeitssicherheit, hidden from Thomas Wyss", async () => {
-    const hidden = await callAs("thomas.wyss", "confirm_section", at("as.allein"));
+    const hidden = await callAs("thomas.wyss", "confirm_section", await seen("as.allein"));
     expect(reason(hidden)).toBe("contradiction_open_hidden");
     expect(JSON.stringify(hidden)).not.toContain("geschaeftsleitung");
-    const plain = await callAs("andrea.keller", "confirm_section", at("as.allein"));
+    const plain = await callAs("andrea.keller", "confirm_section", await seen("as.allein"));
     expect(reason(plain)).toBe("contradiction_open");
   });
 
@@ -166,9 +172,9 @@ describe("scenarios 10–15: rules that block, and what resolves them", () => {
   // project and can be confirmed. Both sides in one test
   // (docs/arbeitsweise.md#tfx-277dd97).
   it("11 – Rietli (local) against Brandschutz (shared) blocks only Rietli", async () => {
-    const project = await callAs("lukas.meier", "confirm_section", at("ri.fluchtweg-laenge"));
+    const project = await callAs("lukas.meier", "confirm_section", await seen("ri.fluchtweg-laenge"));
     expect(reason(project)).toBe("contradiction_open");
-    const rule = await callAs("andrea.keller", "confirm_section", at("bs.fluchtwege"));
+    const rule = await callAs("andrea.keller", "confirm_section", await seen("bs.fluchtwege"));
     expect(rule.isError, JSON.stringify(rule)).toBeFalsy();
   });
 
@@ -195,9 +201,9 @@ describe("scenarios 10–15: rules that block, and what resolves them", () => {
   // not — and the author under another identity (as with Rauthy before the
   // identifiers, demo-ausbau.md#tfx-ae346ec) would not be refused either.
   it("15 – Thomas Wyss cannot confirm his own text in Brandschutz; Andrea Keller can", async () => {
-    const own = await callAs("thomas.wyss", "confirm_section", at("bs.sprinkler.3"));
+    const own = await callAs("thomas.wyss", "confirm_section", await seen("bs.sprinkler.3"));
     expect(reason(own)).toBe("four_eyes_self");
-    const other = await callAs("andrea.keller", "confirm_section", at("bs.sprinkler.3"));
+    const other = await callAs("andrea.keller", "confirm_section", await seen("bs.sprinkler.3"));
     expect(other.isError, JSON.stringify(other)).toBeFalsy();
   });
 });
@@ -249,7 +255,7 @@ describe("resolving: who may, and confirming afterwards", () => {
     expect(reason(nina)).toBe("role_missing_maintainer");
     const thomas = await callAs("thomas.wyss", "resolve_contradiction", args);
     expect(thomas.isError, JSON.stringify(thomas)).toBeFalsy();
-    const confirm = await callAs("thomas.wyss", "confirm_section", at("hb.brandabschnitt"));
+    const confirm = await callAs("thomas.wyss", "confirm_section", await seen("hb.brandabschnitt"));
     expect(confirm.isError, JSON.stringify(confirm)).toBeFalsy();
   });
 
@@ -267,7 +273,7 @@ describe("resolving: who may, and confirming afterwards", () => {
     expect(reason(thomas)).toBe("bundle_not_readable");
     const andrea = await callAs("andrea.keller", "resolve_contradiction", args);
     expect(andrea.isError, JSON.stringify(andrea)).toBeFalsy();
-    const confirm = await callAs("andrea.keller", "confirm_section", at("as.allein"));
+    const confirm = await callAs("andrea.keller", "confirm_section", await seen("as.allein"));
     expect(confirm.isError, JSON.stringify(confirm)).toBeFalsy();
   });
 
@@ -283,7 +289,7 @@ describe("resolving: who may, and confirming afterwards", () => {
     expect(reason(lukas)).toBe("role_missing_maintainer");
     const thomas = await callAs("thomas.wyss", "resolve_contradiction", args);
     expect(thomas.isError, JSON.stringify(thomas)).toBeFalsy();
-    const confirm = await callAs("lukas.meier", "confirm_section", at("ri.fluchtweg-laenge"));
+    const confirm = await callAs("lukas.meier", "confirm_section", await seen("ri.fluchtweg-laenge"));
     expect(confirm.isError, JSON.stringify(confirm)).toBeFalsy();
   });
 

@@ -20,7 +20,7 @@ import {
   type EndpointShape,
   policyCapability,
   policyEndpoint,
-  type ReaderCircle,
+  type ReaderGroups,
   type ToolCapability,
 } from "./tool-registry.js";
 
@@ -32,8 +32,8 @@ import {
  * WHEN: before every tool call (tools.ts), inside the write lock for a
  * writer, so a manifest changed by another writer cannot slip between the
  * reading here and the write.
- * WHAT: which bundles the inputs lie in (for the reader circle) and which
- * the call acts in (for the role), by the rules of the reader circle
+ * WHAT: which bundles the inputs lie in (for the reader groups) and which
+ * the call acts in (for the role), by the rules of the reader groups
  * (ADR 0010) and the roles (ADR 0014); `authorize()` decides.
  */
 
@@ -50,11 +50,11 @@ export function policyBundle(map: BundleMap, b: BundleInfo): PolicyBundle {
 
 /**
  * The inputs that must be readable, each placed in its bundle. An input in
- * no bundle has no reader circle and is left out (readable); one that
+ * no bundle has no reader groups and is left out (readable); one that
  * cannot be placed (a dangling reference, a folder about to be created) is
  * left to the tool, which has its own, more precise refusal.
  */
-export function readTargets(map: BundleMap, rule: ReaderCircle, args: Record<string, unknown>): PolicyTarget[] {
+export function readTargets(map: BundleMap, rule: ReaderGroups, args: Record<string, unknown>): PolicyTarget[] {
   const out: PolicyTarget[] = [];
   const selfFile = typeof args.file === "string" ? args.file : "";
   for (const { name, kind } of rule.args) {
@@ -79,7 +79,7 @@ export function readTargets(map: BundleMap, rule: ReaderCircle, args: Record<str
 }
 
 /** Whether any input the rule names is given (else nothing to read). */
-function addressed(rule: ReaderCircle | undefined, args: Record<string, unknown>): boolean {
+function addressed(rule: ReaderGroups | undefined, args: Record<string, unknown>): boolean {
   return (rule?.args ?? []).some(({ name }) => {
     const raw = args[name];
     return Array.isArray(raw) ? raw.length > 0 : typeof raw === "string" && raw !== "";
@@ -96,16 +96,16 @@ export async function callInputFor(
 ): Promise<CallInput> {
   const rule = roleRuleOf(capability.name);
   const person = who.person;
-  const needsMap = addressed(capability.readerCircle, args) || (person !== undefined && rule?.need === "bundle");
+  const needsMap = addressed(capability.readerGroups, args) || (person !== undefined && rule?.need === "bundle");
   // Nothing addressed and no role to place: the manifests are not read, so a
   // tool that repairs a broken tree still reaches its own refusal.
   const map = needsMap ? await loadBundleMap(fs) : undefined;
 
   const reads =
-    map && capability.readerCircle && addressed(capability.readerCircle, args)
-      ? readTargets(map, capability.readerCircle, args)
+    map && capability.readerGroups && addressed(capability.readerGroups, args)
+      ? readTargets(map, capability.readerGroups, args)
       : [];
-  // Whose reader circle counts: the person, or without sign-in the actor's
+  // Whose reader groups count: the person, or without sign-in the actor's
   // groups from schema/roles.md, as `readableBundlesFor` takes them. Without
   // a map nothing is to be read, and the groups do not matter.
   const asker = person ?? (map ? personForActor(who.actor, map.roles) : null);

@@ -7,27 +7,24 @@ import {
   type IndexPort,
   isFilteringSpace,
   type Person,
-  type QueryHit,
   resolveTrustSpace,
   type TrustSpace,
   type TrustSpacePolicy,
   type WithheldCount,
 } from "@taflux/knowledge-store";
 import { PostgresVecIndex } from "@taflux/retrieval";
-import { type AuditPort, NullAuditLog, type PersonAuditPort } from "../audit.js";
-import type { DeliveryLog } from "../delivery.js";
+import type { AuditPort, PersonAuditPort } from "../audit.js";
 import type { Directory } from "../directory.js";
 import type { InboxRepo } from "../inbox/inbox-repo.js";
 import type { IndexService } from "../indexer/port.js";
 import type { IndexWiring } from "../indexer/wiring.js";
-import type { PrecedenceTerms } from "../operations/precedence.js";
 import { configuredVectorTuning, loadTrustSpaces, rerankSettingsFor } from "../operations.js";
 import type { SuggestionLogPort } from "../suggester/log.js";
 import type { EndpointProfile } from "../tool-registry.js";
 import type { WriteLock } from "../write-lock.js";
 
 /**
- * Who asks, for the reader circle: the signed-in person, or without sign-in
+ * Who asks, for the reader groups: the signed-in person, or without sign-in
  * the actor (`readableBundlesFor` takes either).
  */
 export function askerOf(ctx: Pick<ToolContext, "person" | "actor">): Person | Actor {
@@ -68,11 +65,6 @@ export interface ToolContext {
    * registration is synchronous. `undefined` counts as filtering.
    */
   trustSpace?: TrustSpace | undefined;
-  /**
-   * In-memory deliveries of this process for `get_delivery_status`. Absent
-   * means deliveries are rendered but cannot be looked up later.
-   */
-  deliveries?: DeliveryLog;
   /** Durable operations log; absent means nothing is recorded. */
   audit?: AuditPort;
   /**
@@ -90,7 +82,7 @@ export interface ToolContext {
    * written when a person decides; absent where nobody decides (agents).
    */
   suggestionLog?: SuggestionLogPort;
-  /** Needed to read the log back for the deliveries view. */
+  /** The folder of the logs: the operational notices are written and read there. */
   bundleRoot?: string;
   /**
    * Prefix for the quarantine editor URL (§3.3, `TAFLUX_EDITOR_BASE_URL`).
@@ -153,10 +145,10 @@ export interface SpaceIndexes {
    * admit.
    *
    * The tools layer receives only this count, never a handle on the closed
-   * index. The index service counts in the closed database and writes the
-   * ids into its own log (indexer/indexer.ts, `withheld`).
+   * index. The index service counts in the closed database
+   * (indexer/indexer.ts, `withheld`).
    */
-  withheldFor: (query: string, limit: number | undefined, deliveryId: string) => Promise<WithheldCount>;
+  withheldFor: (query: string, limit: number | undefined) => Promise<WithheldCount>;
   /**
    * How many sections matching this request `mode: "strict"` dropped for
    * lacking a human confirmation.
@@ -166,23 +158,7 @@ export interface SpaceIndexes {
    * count: comparing a strict and a permissive run would reveal the hidden
    * part.
    */
-  trustWithheldFor: (query: string, limit: number | undefined, deliveryId: string) => Promise<WithheldCount>;
-  /**
-   * Exceptions and contradictions of the delivered hits whose other side
-   * this space does not admit (docs/entwurf/vorrang.md#tfx-b0d34e4). Written to the log only
-   * (reason `contradiction`, L3); the caller gets the count and no ids, and
-   * the model is told nothing: naming even the existence of a hidden
-   * exception would reveal it. Only filtering spaces can hide anything.
-   *
-   * A comparison that could not run is `checked: false` and leaves an
-   * omission line with `checked: false` in the log: 0 without a line would
-   * read exactly like "nothing hidden" (ADR 0007).
-   */
-  hiddenPrecedenceFor: (
-    hits: readonly QueryHit[],
-    terms: PrecedenceTerms,
-    deliveryId: string,
-  ) => Promise<WithheldCount>;
+  trustWithheldFor: (query: string, limit: number | undefined) => Promise<WithheldCount>;
 }
 
 /**
@@ -197,11 +173,6 @@ export function makeSpaceIndexes(
   embedder: EmbedderPort,
   /** Name from TAFLUX_TRUST_SPACE; unknown or absent means most closed. */
   spaceName: string | undefined,
-  /**
-   * Receives the omission lines this process writes itself (strict mode,
-   * and a precedence comparison that could not run).
-   */
-  audit: AuditPort = new NullAuditLog(),
   wiring: IndexWiring,
 ): SpaceIndexes {
   let policyPromise: Promise<TrustSpacePolicy> | undefined;
@@ -258,101 +229,35 @@ export function makeSpaceIndexes(
     return ownPromise;
   };
 
-  // Awaited so the log line is written before the delivery returns.
-  const recordOmission = async (
-    deliveryId: string,
-    space: TrustSpace,
-    reason: "confidentiality" | "trust" | "contradiction",
-    sectionIds: string[],
-  ): Promise<void> => {
-    if (!sectionIds.length) return;
-    await audit.append({
-      kind: "omission",
-      delivery_id: deliveryId,
-      at: new Date().toISOString(),
-      space: space.name,
-      reason,
-      checked: true,
-      withheld: sectionIds.length,
-      section_ids: sectionIds,
-    });
-  };
-
-  /**
-   * The log line for a hidden-precedence comparison that could not run. It
-   * names no section, so the endpoint may write it itself, also when the
-   * index service did the comparison and could not answer.
-   */
-  const recordPrecedenceUnchecked = async (deliveryId: string, spaceName: string): Promise<void> => {
-    await audit.append({
-      kind: "omission",
-      delivery_id: deliveryId,
-      at: new Date().toISOString(),
-      space: spaceName,
-      reason: "contradiction",
-      checked: false,
-      withheld: 0,
-      section_ids: [],
-    });
-  };
-
   return {
     policy,
     space: resolved,
     own,
     all: async () => undefined,
-    withheldFor: async (query, limit, deliveryId) => {
+    withheldFor: async (query, limit) => {
       // Any path that cannot establish a count reports it as unchecked.
       const unknown: WithheldCount = { withheld: 0, checked: false };
       try {
         const mine = await resolved();
         // An unfiltered space omits nothing for confidentiality.
         if (!isFilteringSpace(mine)) return unknown;
-        // The service counts in the closed database and logs the ids there.
-        return await service.withheld(mine.name, query, limit, deliveryId);
+        return await service.withheld(mine.name, query, limit);
       } catch {
         return unknown;
       }
     },
-    hiddenPrecedenceFor: async (hits, terms, deliveryId) => {
-      // Which space is asking, for the log line when the check fails before
-      // the space is resolved: the configured name, else "(unknown)".
-      let logSpace = spaceName ?? "(unknown)";
-      try {
-        const mine = await resolved();
-        logSpace = mine.name;
-        // Nothing can be hidden here: checked, none.
-        if (!isFilteringSpace(mine) || hits.length === 0) {
-          return { withheld: 0, checked: true };
-        }
-        const r = await service.hiddenPrecedence(mine.name, hits, terms, deliveryId);
-        if (!r.checked) await recordPrecedenceUnchecked(deliveryId, mine.name);
-        return r;
-      } catch {
-        // Fail toward "not checked", never toward "none hidden".
-        await recordPrecedenceUnchecked(deliveryId, logSpace).catch(() => undefined);
-        return { withheld: 0, checked: false };
-      }
-    },
-    trustWithheldFor: async (query, limit, deliveryId) => {
+    trustWithheldFor: async (query, limit) => {
       const unknown: WithheldCount = { withheld: 0, checked: false };
       try {
         // Uses the endpoint's own index; nothing crosses a space boundary.
         const index = await own();
         if (!index.countWithheld) return unknown;
-        const mine = await resolved();
-        let trustIds: string[] = [];
-        const result = await index.countWithheld(
+        return await index.countWithheld(
           { text: query, ...(limit === undefined ? {} : { limit }) },
           // Exactly what `mode: "strict"` keeps. `blocked` sections are
           // hidden in every mode, so counting them would leak their existence.
           (section) => section.trust === "confirmed",
-          (ids) => {
-            trustIds = ids;
-          },
         );
-        await recordOmission(deliveryId, mine, "trust", trustIds);
-        return result;
       } catch {
         return unknown;
       }

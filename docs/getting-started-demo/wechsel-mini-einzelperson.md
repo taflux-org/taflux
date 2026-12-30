@@ -35,7 +35,7 @@ braucht der Aufbau beim nächsten Start `--build`.
 **Sicherungen** laufen je Aufbau in seinen eigenen Sicherungsordner,
 nur solange er läuft. Was im angehaltenen Aufbau fällig wäre, holt sein
 Backup-Dienst beim nächsten Start nach (`BACKUP_PROFILE`,
-[`../betrieb-container.md`](../betrieb-container.md) §5).
+[Backup and restore](../technical/deployment/backup-and-restore.md)).
 
 ## Die Befehle
 

@@ -6,7 +6,7 @@ ihr nicht übernommen wurde und warum, steht in §8.*
 *So ist dieses Dokument zu lesen: §1 sagt je Schritt, was gebaut ist und
 was offen bleibt. Was entschieden ist, steht in einem ADR (`docs/adr/`), und
 hier steht nur der Verweis. Was nicht entschieden ist, steht in §4, mit
-Empfehlung. Was zum Betrieb gehört, steht in [`betrieb-container.md`](../betrieb-container.md)
+Empfehlung. Was zum Betrieb gehört, steht in [`run-in-containers.md`](../run-in-containers.md)
 und `INSTALL.md`, nicht hier ([`arbeitsweise.md`, «Entscheide (ADR) und wohin Offenes gehört»](../arbeitsweise.md#tfx-b613b6e)).*
 
 ## 0. Kurz
@@ -59,7 +59,7 @@ Der Aufwand wird nicht als feste Zahl geführt, sondern laufend nachgeführt.
   (ADR 0025); Schreiben ist alles oder nichts und lässt nicht committete
   Änderungen unberührt (ADR 0026); ein Konsistenz-Check meldet
   Abweichungen (ADR 0027).
-- Betrieb mit Docker Compose (`compose.yaml`, [`betrieb-container.md`](../betrieb-container.md)):
+- Betrieb mit Docker Compose (`compose.yaml`, [`run-in-containers.md`](../run-in-containers.md)):
   Eingang über rpxy (ADR 0002), PostgreSQL, Indexdienst, Endpunkte,
   Sicherung. Vier Anleitungen in `docs/getting-started-demo/`.
 - CI (`.github/workflows/ci.yml`): Bau, `typecheck`, `lint`, `test`,

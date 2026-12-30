@@ -40,13 +40,13 @@ export interface Adapter {
 export interface NoteListing {
   file: string;
   title: string;
-  /** Human listings only: sections without a stored id (written past taflux). */
+  /** Human listings only: sections without a stored id (written outside taflux). */
   unaddressed?: number;
   /** Human listings only: the file lies outside every bundle. */
   outside_bundles?: true;
 }
 
-/** A section written past taflux: no id, no state, never rendered. */
+/** A section written outside taflux: no id, no state, never rendered. */
 export interface UnaddressedSection {
   title: string;
   depth: number;
@@ -134,6 +134,11 @@ export interface SectionView {
   body: string;
   state: SectionState;
   derived: SectionDerived;
+  /**
+   * The server's checksum of this title and text; «Confirm» sends it back,
+   * so that only what is on the screen is confirmed.
+   */
+  seen_hash?: string;
   /** The text an agent rewrite replaced, read by the server from git. */
   previous_body?: string;
 }
@@ -349,6 +354,8 @@ export interface QuarantineItem {
   title: string;
   /** The blind-written text, shown so a person reads it before acting. */
   body: string;
+  /** As `SectionView.seen_hash`, for «Release and confirm». */
+  seen_hash?: string;
   /** Which write-only client produced it. */
   quarantined_by?: string;
   /** The token the receipt URL carries; binds the receipt to this section. */

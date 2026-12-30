@@ -122,6 +122,6 @@ What matters:
 - `packages/mcp-server/src/operations/find-sections.ts` (`overviewOp`)
 - Tests: `packages/editor/test/folder-tree.test.tsx`,
   `packages/editor/test/folder-tree-view.test.tsx`,
-  `packages/mcp-server/test/reader-circle-tools.test.ts`
+  `packages/mcp-server/test/reader-groups-tools.test.ts`
 - ADR 0088
 - Ark UI, Tree View: https://ark-ui.com/docs/components/tree-view

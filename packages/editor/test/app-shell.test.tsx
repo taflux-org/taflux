@@ -512,8 +512,9 @@ describe("the search field tells assistive tech what is highlighted", () => {
     await user.clear(box);
     await user.type(box, "clas");
 
+    // Waited for: on a busy computer the list comes a moment after the last key.
+    const list = await screen.findByRole("listbox", { name: "Suggestions" });
     expect(box.getAttribute("aria-expanded")).toBe("true");
-    const list = screen.getByRole("listbox", { name: "Suggestions" });
     expect(box.getAttribute("aria-controls")).toBe(list.id);
     expect(box.getAttribute("aria-autocomplete")).toBe("list");
     const options = within(list).getAllByRole("option");
@@ -546,7 +547,7 @@ describe("the search field tells assistive tech what is highlighted", () => {
     const box = searchBox();
     await user.clear(box);
     await user.type(box, "clas");
-    const list = screen.getByRole("listbox");
+    const list = await screen.findByRole("listbox");
     const groups = within(list).getAllByRole("group");
     for (const g of groups) {
       const head = document.getElementById(g.getAttribute("aria-labelledby")!);

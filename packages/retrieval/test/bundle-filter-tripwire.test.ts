@@ -97,10 +97,10 @@ const ALLOWED: Record<string, Record<string, string>> = {
     reviewPaths:
       "paths only, of notes with a section for the review list (Schritt " +
       "7); the review list reads exactly those files, and its callers " +
-      "filter by the reader circle as before (`mayReadFile`)",
+      "filter by the reader groups as before (`mayReadFile`)",
     quarantinePaths:
       "paths only, of notes with a section in quarantine (Schritt 7): the " +
-      "server then reads exactly those files, and the reader circle is " +
+      "server then reads exactly those files, and the reader groups are " +
       "checked on each file as before (list_quarantine filters by " +
       "`mayReadFile`; the quota per client counts, it shows nothing)",
     blobs:
@@ -111,7 +111,7 @@ const ALLOWED: Record<string, Record<string, string>> = {
   "retrieval/src/postgres-index.ts": {
     lookupSection:
       "returns where a section id lives, for resolving a reference; the " +
-      "reader circle checks the reference at the tool boundary (ADR 0010), " +
+      "reader groups check the reference at the tool boundary (ADR 0010), " +
       "and the resolver reads the section from the file, not from here",
     // `rowsByKeys` and `stage` are not on the list: they name the bundles
     // of the hits themselves (ADR 0069). Nor is `resolveEdges`: since
@@ -149,10 +149,6 @@ const ALLOWED: Record<string, Record<string, string>> = {
       "writes remove and purgeSections (ADR 0074, 2026-12-11): a yes or no " +
       "that decides whether the file's row in doc_files goes; never a row, " +
       "and no tool calls it",
-    holdsSection:
-      "whether one section is held, for the index service checking a hit a " +
-      "filtering endpoint sent (Entscheid 24, 2026-11-20); returns a yes " +
-      "or no, never a row, and only to the service",
     differingFiles:
       "the consistency check (decided 2026-11-21): every row compared with " +
       "what a pass over git would write, in the index service; it returns " +

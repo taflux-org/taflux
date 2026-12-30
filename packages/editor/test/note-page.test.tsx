@@ -255,7 +255,7 @@ describe("a note without a title of its own", () => {
   });
 });
 
-describe("a note changed past taflux, not committed", () => {
+describe("a note changed outside taflux, not committed", () => {
   it("says so at the top; a committed note does not", async () => {
     // The server names it (`note_context` `uncommitted`) and refuses every
     // write to the file until the change is committed or discarded.

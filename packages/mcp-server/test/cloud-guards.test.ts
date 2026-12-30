@@ -3,7 +3,6 @@ import { entriesForNote, HashingEmbedder, PostgresVecIndex } from "@taflux/retri
 import { freshTestDatabase, type TestDatabase } from "@taflux/retrieval/testing";
 import pg from "pg";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { NullAuditLog } from "../src/audit.js";
 import { SystemGit } from "../src/git-adapter.js";
 import { Indexer } from "../src/indexer/indexer.js";
 import { readView } from "../src/operations/notes.js";
@@ -37,7 +36,7 @@ const SECRET = "sec-b20002";
  */
 const OTHER_FILE = "richtlinien/verweis.md";
 const OTHER = "sec-c30003";
-// A link written past taflux, read by OKF v0.3: a path without `/` from
+// A link written outside taflux, read by OKF v0.3: a path without `/` from
 // the note's folder (ADR 0098, point 4).
 const OTHER_TEXT = `Siehe auch [die Pauschale](spesen.md#${SECRET}).`;
 const OTHER_NOTE = noteText({
@@ -102,7 +101,6 @@ function newIndexer(opts: { breakFirstFilterForTest?: boolean; git?: SystemGit }
       { name: "local", url: local.url },
       { name: "cloud", url: cloud.url },
     ],
-    audit: new NullAuditLog(),
     log: (l) => lines.push(l),
     ...opts,
   });

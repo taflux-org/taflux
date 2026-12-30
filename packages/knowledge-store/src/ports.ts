@@ -49,7 +49,7 @@ export interface GitPort {
   show?(sha: string, path: string): Promise<string | null>;
   /**
    * Whether the file on disk is exactly what the last commit holds: no
-   * change past taflux that is not committed (`git status`). Read-only.
+   * change outside taflux that is not committed (`git status`). Read-only.
    * Optional; the four-eyes check refuses without it (ADR 0020), since it
    * then cannot tell a hand edit from a write through taflux.
    */
@@ -122,7 +122,7 @@ export class WriteRuleError extends TafluxError {
 
 /**
  * A write met a file with sections that have no stored id, i.e. text written
- * past taflux (see `addressableView` in markdown.ts). The dedicated code lets
+ * outside taflux (see `addressableView` in markdown.ts). The dedicated code lets
  * callers offer `adopt_unaddressed_sections`.
  */
 export class UnaddressedSectionsError extends TafluxError {
@@ -134,7 +134,7 @@ export class UnaddressedSectionsError extends TafluxError {
     super(
       "unaddressed_sections",
       `${file} contains ${titles.length} section(s) without a stored id ` +
-        `(${quotedTitles}): text that was written past ` +
+        `(${quotedTitles}): text that was written outside ` +
         `taflux, by hand or by a merge. Writing this file now would assign ids to ` +
         `that text on the side and let it in unreviewed, so nothing is written. ` +
         `A human takes it in with adopt_unaddressed_sections (it lands in ` +

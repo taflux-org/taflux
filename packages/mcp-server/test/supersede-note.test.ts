@@ -5,18 +5,18 @@ import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { Person } from "@taflux/knowledge-store";
-import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, it } from "vitest";
 import { BundleFileSystem } from "../src/fs-adapter.js";
 import { supersedeNoteOp } from "../src/operations/supersede-note.js";
 import { buildServer } from "../src/server.js";
-import { KGI_ALL } from "./helpers.js";
+import { copyPreparedRepo, KGI_ALL } from "./helpers.js";
 
 /**
  * Superseding a note by a copy:
  * where a move is refused because readers of notes pointing at it could not
  * follow into the destination, the note is created anew there and the old
  * one kept, in one commit — with a successor pointer, or as a placeholder
- * without content when the destination has a narrower reader circle.
+ * without content when the destination has narrower reader groups.
  *
  * Against the demo tree «Ingenieurbüro» (built once per run,
  * kgi-tree.global-setup.ts):
@@ -26,7 +26,7 @@ import { KGI_ALL } from "./helpers.js";
  *  - project B's escape route contradicts the escape-route rule in
  *    `brandschutz`.
  *
- * Added in beforeEach: a second section «Messung» in the escape-route norm
+ * Added once in beforeAll and copied for each test: a second section «Messung» in the escape-route norm
  * with an agent's proposed edge to the first; edges from projects A and C
  * to the norm and a link from A; a second section and an owner in
  * project B's note.
@@ -37,7 +37,7 @@ const EXAMPLE = inject("kgiTree");
 const REISEN = "normen/fluchtwege-norm.md";
 const LANGE = "sec-9581";
 /** Project B's escape route: contradicts the rule in `brandschutz`. */
-// Renamed in beforeEach: `brandschutz` has a `fluchtwege.md` already, and
+// Renamed in beforeAll: `brandschutz` has a `fluchtwege.md` already, and
 // superseding never overwrites a note.
 const INTERN = "projekte/projekt-b/fluchtweg-2ug.md";
 const INTERN_BAHN = "sec-18d2";
@@ -50,6 +50,7 @@ const NORMEN = "bnd_1c0002";
 const BRANDSCHUTZ = "bnd_1c0004";
 
 let root: string;
+let prepared: string;
 let MESSUNG = "";
 let INTERN_TAGE = "";
 const read = (file: string) => readFileSync(join(root, file), "utf8");
@@ -93,8 +94,9 @@ const human = () => endpoint("human", KGI_ALL);
 const ok = (r: { isError?: boolean; structuredContent?: unknown }) =>
   expect(r.isError, JSON.stringify(r.structuredContent)).toBeFalsy();
 
-beforeEach(async () => {
-  root = mkdtempSync(join(tmpdir(), "taflux-supersede-"));
+beforeAll(async () => {
+  prepared = mkdtempSync(join(tmpdir(), "taflux-supersede-prepared-"));
+  root = prepared;
   cpSync(EXAMPLE, root, { recursive: true });
   execSync("git init -q && git add -A && git -c user.name=t -c user.email=t@t commit -qm init", { cwd: root });
   execSync(
@@ -170,6 +172,13 @@ beforeEach(async () => {
     }),
   );
   await h.close();
+}, 180_000);
+afterAll(() => {
+  rmSync(prepared, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
+beforeEach(async () => {
+  root = mkdtempSync(join(tmpdir(), "taflux-supersede-"));
+  await copyPreparedRepo(prepared, root);
 });
 afterEach(() => {
   rmSync(root, {
@@ -184,7 +193,7 @@ type Map_ = { from: string; to: string }[];
 const newIdOf = (res: { structuredContent?: Record<string, unknown> }, old: string) =>
   (res.structuredContent!.sections as Map_).find((x) => x.from === old)!.to;
 
-describe("supersede_note: the destination has a narrower reader circle", () => {
+describe("supersede_note: the destination has narrower reader groups", () => {
   it("dry run: says «placeholder», what moves and what stays — and writes nothing", async () => {
     const h = await human();
     const was = head();
@@ -411,7 +420,7 @@ describe("supersede_note refuses", () => {
     await h.close();
   }, 30_000);
 
-  it("an agent: choosing a reader circle is a person's decision (and the tool is not offered)", async () => {
+  it("an agent: choosing reader groups is a person's decision (and the tool is not offered)", async () => {
     await expect(
       supersedeNoteOp(
         new BundleFileSystem(root),

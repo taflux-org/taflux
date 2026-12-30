@@ -33,7 +33,7 @@ Systems abgeschaltet, um eine Verteidigungstiefe zu gewinnen, die der Betreiber
 ausdrücklich nicht braucht.
 
 Die Schwäche, die es adressiert, ist benannt und **bewusst in Kauf genommen**:
-siehe `docs/betriebshandbuch.md`, «Bekannte Grenzen».
+siehe `docs/operations-handbook.md`, «Bekannte Grenzen».
 
 ## Was NICHT hierher gehört
 

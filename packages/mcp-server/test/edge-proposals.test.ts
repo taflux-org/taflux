@@ -10,7 +10,7 @@ import { BundleFileSystem } from "../src/fs-adapter.js";
 import { SystemGit } from "../src/git-adapter.js";
 import { testIndexHarness } from "../src/indexer/test-harness.js";
 import { listEdgeProposalsOp } from "../src/operations/edge-proposals.js";
-import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
+import { connectAs, copyKgiRepo, KGI_ALL, seenNow } from "./helpers.js";
 
 /**
  * The open edges a person may decide, and deciding them
@@ -205,6 +205,7 @@ beforeAll(async () => {
     await call("human", martin, "confirm_section", {
       file: T.file,
       section_id: T.id,
+      seen_hash: await seenNow(root, T.file, T.id),
       seen_classification: "internal",
     }),
   );

@@ -7,7 +7,6 @@ import { HashingEmbedder } from "@taflux/retrieval";
 import { testPgUrl } from "@taflux/retrieval/testing";
 import pg from "pg";
 import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
-import { NullAuditLog } from "../src/audit.js";
 import { SystemGit } from "../src/git-adapter.js";
 import { Indexer } from "../src/indexer/indexer.js";
 import { isKnowledgeFile } from "../src/operations/notes.js";
@@ -35,7 +34,7 @@ import { noteText } from "./helpers.js";
  * notes); `idsWhosePlaceChanged` and the term counts of a filtering
  * space read the texts before the commit the same way.
  *
- * A bundle inside another (committed past taflux) still reads everything:
+ * A bundle inside another (committed outside taflux) still reads everything:
  * the pass for one bundle relies on every note being in at most one.
  *
  * Two fresh databases per test (`local`, the most closed; `cloud`) and a
@@ -114,7 +113,6 @@ function newIndexer(g: SystemGit): Indexer {
       { name: "local", url: dbs.local },
       { name: "cloud", url: dbs.cloud },
     ],
-    audit: new NullAuditLog(),
     log: () => undefined,
   });
 }
@@ -242,7 +240,7 @@ describe("the pass for one bundle after a changed manifest (ADR 0055)", () => {
       await step("6 folder moved", [X, `${X}-verschoben`]);
       expect((await across()).map((e) => e.dst_file)).toEqual([edge!.dst_file.replace(`${X}/`, `${X}-verschoben/`)]);
 
-      // 7. A bundle inside another, committed past taflux: everything.
+      // 7. A bundle inside another, committed outside taflux: everything.
       mkdirSync(join(root, `${X}-verschoben/innen`));
       writeFileSync(
         join(root, `${X}-verschoben/innen/.taflux.yaml`),

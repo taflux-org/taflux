@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Indexer } from "../src/indexer/indexer.js";
-import { createIndexerService } from "../src/indexer/service.js";
+import { createIndexerService, reconcileAtFromEnv } from "../src/indexer/service.js";
 
 /**
  * ADR 0077: an announced commit (/changed) starts a pass at once, not after
@@ -76,6 +76,23 @@ describe("the index service after /changed (ADR 0077)", () => {
     } finally {
       svc.stop();
       http.close();
+    }
+  });
+});
+
+describe("the time of the nightly comparison (TAFLUX_INDEXER_RECONCILE_AT)", () => {
+  it("is 03:30 when unset or empty, else the time given or off", () => {
+    expect(reconcileAtFromEnv({})).toBe("03:30");
+    expect(reconcileAtFromEnv({ TAFLUX_INDEXER_RECONCILE_AT: " " })).toBe("03:30");
+    expect(reconcileAtFromEnv({ TAFLUX_INDEXER_RECONCILE_AT: "23:59" })).toBe("23:59");
+    expect(reconcileAtFromEnv({ TAFLUX_INDEXER_RECONCILE_AT: "off" })).toBe("off");
+  });
+
+  it("a wrong value stops the start instead of leaving the comparison out", () => {
+    for (const at of ["3 Uhr", "3:30", "24:00", "03:60", "of"]) {
+      expect(() => reconcileAtFromEnv({ TAFLUX_INDEXER_RECONCILE_AT: at })).toThrow(
+        /TAFLUX_INDEXER_RECONCILE_AT.*HH:MM/,
+      );
     }
   });
 });

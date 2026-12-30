@@ -11,7 +11,7 @@ import { connectAs, copyKgiRepo } from "./helpers.js";
 
 /**
  * `note_context` by section id checks the found file against the reader
- * circle before reading it (a dead guard). No real path
+ * groups before reading it (a dead guard). No real path
  * reaches that check: the directory is asked only for readable bundles.
  * So the test makes the directory answer wrongly (it names a file of a
  * bundle the person may not read) and holds that the tool refuses and

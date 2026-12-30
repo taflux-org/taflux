@@ -51,7 +51,7 @@ BACKUP_CIPHER_PASS=$(openssl rand -hex 32)
 RESTIC_PASSWORD=$(openssl rand -hex 32)
 TAFLUX_MODEL_API_KEY=$(cat ~/models/qwen3/api-keys.txt)
 
-TAFLUX_INBOX_TOKEN=af490b3169b3c6d80cb16e1ef8f35ae2aa897ba81ce2be13cb45b5aeddaccde6
+TAFLUX_INBOX_TOKEN=$(openssl rand -hex 32)
 
 # Git author of the editor when the sign-in names no person
 TAFLUX_GIT_AUTHOR_NAME=taflux Editor
@@ -366,6 +366,12 @@ rm -rf daten/mini .env.mini
 ```
 
 ## Was im echten Betrieb anders ist
+
+> [!CAUTION]
+> **ACHTUNG: Ohne HTTPS nie im Netz freigeben.** Dieser Aufbau ist
+> unverschlüsselt. Greifen andere Rechner zu, ist HTTPS Pflicht, und dafür
+> ist verantwortlich, wer taflux betreibt. Was es braucht:
+> [HTTP, «Encryption»](../technical/interfaces/http.md#encryption).
 
 - **Eigene Personen statt Demo-Personen.** Rauthy leer starten (ohne
   `fill-demo.mjs`), den Client `taflux-editor` von Hand anlegen

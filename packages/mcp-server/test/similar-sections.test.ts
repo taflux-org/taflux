@@ -1,15 +1,11 @@
-import { readdir, readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { type Bundle, connectAs, makeBundle, noteText, REPO_MD } from "./helpers.js";
 
 /**
  * `similar_sections` (ADR 0075): the list «Ähnlich» of the editor's panel
- * «Zusammenhang». It keeps to the reader circle as search_knowledge does,
- * leaves the section itself out, writes no line into the log of deliveries
- * (a person reading is no delivery, ADR 0040), and an agent is not offered
- * it.
+ * «Zusammenhang». It keeps to the reader groups as search_knowledge does,
+ * leaves the section itself out, and an agent is not offered it.
  */
 
 function structured(res: unknown): Record<string, unknown> {
@@ -64,19 +60,8 @@ afterEach(async () => {
   await bundle.cleanup();
 });
 
-async function deliveryLines(): Promise<number> {
-  const dir = join(bundle.root, ".taflux", "audit");
-  let n = 0;
-  for (const f of await readdir(dir).catch(() => [] as string[])) {
-    const text = await readFile(join(dir, f), "utf8").catch(() => "");
-    n += text.split("\n").filter((l) => l.includes('"kind":"delivery"')).length;
-  }
-  return n;
-}
-
 describe("similar_sections (ADR 0075)", () => {
-  it("lists similar sections the person may read, without the section itself and without a delivery line", async () => {
-    const before = await deliveryLines();
+  it("lists similar sections the person may read, without the section itself", async () => {
     const { client, close } = await connectAs(bundle.root, "human");
     const res = await client.callTool({
       name: "similar_sections",
@@ -92,7 +77,6 @@ describe("similar_sections (ADR 0075)", () => {
     expect(ids).not.toContain("sec-0c0d01");
     // A bundle the person may not read stays out, as in search_knowledge.
     expect(ids).not.toContain("sec-0c0d03");
-    expect(await deliveryLines()).toBe(before);
   });
 
   it("is not offered to an agent", async () => {

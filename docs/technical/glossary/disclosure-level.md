@@ -1,0 +1,61 @@
+---
+type: Term
+title: "Disclosure level"
+description: "How much an agent learns about sections that were left out of an answer."
+tags: [glossary, confidentiality, search]
+status: draft
+generated: { by: "claude/opus-5.6", at: "2026-12-25T23:30:00Z" }
+x-doc-code:
+  - packages/knowledge-store/src/trust-spaces.ts
+  - packages/mcp-server/src/delivery.ts
+---
+
+# Disclosure level
+
+The disclosure level says how much an agent learns about [sections](section.md) that would have matched its
+query but that its [trust space](trust-space.md) does not admit.
+
+| Level | The agent learns |
+| --- | --- |
+| `L0` | nothing: it always gets the same sentence |
+| `L1` | that something may be missing |
+| `L2` (default) | also how many sections and why |
+
+| | |
+| --- | --- |
+| German | Offenlegungsstufe |
+| In the code | `ModelDisclosure` |
+| Defined in | `disclosure` in `schema/trust-spaces.md`, for each trust space |
+
+**Example:** An agent with a cloud model finds three sections. Two more are secret. With `L2`, it learns that
+two sections may be missing because of confidentiality. The person then knows that the agent with the trusted
+model has the complete answer.
+
+## Why the default is `L2`
+
+Without a hint, an incomplete answer looks complete, and people act on it. `L1` leaves them guessing about
+the reason. `L2` tells them what to do.
+
+## What it costs
+
+Whoever asks very many questions can conclude from the numbers which topics exist in the closed knowledge.
+The content, the title and the place always stay hidden. taflux does not notice such a series of queries.
+
+Choose `L0` where even the existence of something is secret, for example the name of a client in a law firm.
+
+## Good to know
+
+- An unreadable value counts as `L0`.
+- The level cannot be set for a single [bundle](bundle.md). An answer comes from many bundles, and the hint is
+  about what is *not* in it. For a part of the knowledge, use a trust space of its own.
+- Bundles the person may not read are never mentioned, whatever the level.
+- The hint is only in the answer to the agent. taflux [does not record it](../crosscutting/audit-log.md).
+- **The reason can be wrong.** taflux says «confidentiality» also for a section that only nobody has confirmed
+  yet. It is then not secret; someone has to [confirm](confirmation.md) it.
+
+## See also
+
+- [Trust space](trust-space.md)
+- [Confidentiality](../crosscutting/confidentiality.md)
+- [Settings in the knowledge base](../interfaces/settings-files.md)
+- [Connect an agent app safely](../guides/connect-an-agent-app.md)

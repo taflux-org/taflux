@@ -5,6 +5,7 @@ import {
   getSectionState,
   listSections,
   noteStateOf,
+  seenHash,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
 import type { Directory } from "../directory.js";
@@ -37,6 +38,8 @@ export interface QuarantineItem {
   section_id: string;
   title: string;
   body: string;
+  /** The checksum of title and text, for «Release and confirm» (`seenHash`). */
+  seen_hash: string;
   /** Which write-only client produced it (§3.5 quota, editor filter). */
   quarantined_by?: string;
   /** The token bound to this section; the receipt URL carries it. */
@@ -112,6 +115,7 @@ export async function listQuarantineOp(
         section_id: section.id,
         title: section.title,
         body: section.body,
+        seen_hash: seenHash(section.title, section.body),
         quarantined_by: q.by,
         quarantine_token: q.token,
         quarantined_at: q.at,

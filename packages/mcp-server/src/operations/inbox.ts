@@ -30,14 +30,14 @@ import { everyReaderCanFollow, loadBundleMap } from "../bundle-registry.js";
 import { filesToRead } from "../directory.js";
 import { resolveRef } from "../ref-resolver.js";
 import { actingRights, splitByReadable } from "./acting-rights.js";
-import { assertNewFileName, assertNewFolderNames } from "./names.js";
+import { assertNewFileName, assertNewFolderNames, assertNoReservedFileName } from "./names.js";
 import { isKnowledgeFile, parseForWrite, readView } from "./notes.js";
 import { composeExtraNote, loadVocabulary, regenerateDerivedFiles } from "./write-path.js";
 
 /**
  * The inboxes: where new and imported notes wait until a human files them.
  *
- * The folder decides the reader circle, so filing is a human decision.
+ * The folder decides the reader groups, so filing is a human decision.
  * A new note waits in the inbox of its target bundle, `<bundle>/inbox/`
  * (ADR 0013): read by exactly those who
  * may read it once filed. One inbox bundle for every new note would,
@@ -45,8 +45,8 @@ import { composeExtraNote, loadVocabulary, regenerateDerivedFiles } from "./writ
  * note from its own author.
  *
  * Without a target only imports and quarantined (blind) notes may land: in
- * the general inbox, the bundle named `inbox`, which has a narrow reader
- * circle. Every other new note must name its target.
+ * the general inbox, the bundle named `inbox`, which has narrow reader
+ * groups. Every other new note must name its target.
  */
 
 /** The general inbox: the bundle named `inbox`, or its fallback folder. */
@@ -105,10 +105,12 @@ export async function resolvePlacement(
   /** In the person's own area, where she aimed it: no inbox (ADR 0078). */
   in_place?: true;
 }> {
+  // Before the file is looked for: an existing `index.md` is no note either.
+  assertNoReservedFileName(requestedFile);
   const exists = (await fs.readFile(requestedFile)) !== null;
   if (exists) {
     // The target is not honoured for an existing file, but a contradicting
-    // one is reported so the caller learns about the different reader circle.
+    // one is reported so the caller learns about the different reader groups.
     const here = bundles?.bundlePathOf(requestedFile);
     const wanted = targetBundle === undefined ? undefined : normalizeBundlePath(targetBundle);
     const contradicts =
@@ -133,7 +135,7 @@ export async function resolvePlacement(
     target === general ||
     target.startsWith(`${general}/`);
 
-  // A repository without bundles has no reader circle to protect: the old
+  // A repository without bundles has no reader groups to protect: the old
   // rule, one inbox folder, the target only proposed.
   if (!bundles || bundles.size === 0) {
     return {
@@ -175,8 +177,8 @@ export async function resolvePlacement(
   }
   const folder = holder.path === "" ? INBOX_BUNDLE : `${holder.path}/${INBOX_BUNDLE}`;
   const file = `${folder}/${base}`;
-  // A bundle nested at <bundle>/inbox would take the note into another
-  // reader circle (at the root: the general inbox itself).
+  // A bundle nested at <bundle>/inbox would take the note into other
+  // reader groups (at the root: the general inbox itself).
   if (bundles.bundleOf(file)?.bundle_id !== holder.bundle_id) {
     throw new WriteRuleError(
       `"${folder}" belongs to another bundle, so "${target}" has no inbox ` +
@@ -212,7 +214,7 @@ export interface FileNoteResult {
  * original at it), so references keep working. An unreferenced inbox note has
  * nothing to break, so it is moved directly instead of leaving a tombstone
  * behind. Referenced notes are refused with instructions for supersession or,
- * if the reader circle narrows, deletion.
+ * if the reader groups narrow, deletion.
  */
 export async function fileNoteOp(
   fs: FileSystemPort,
@@ -229,7 +231,7 @@ export async function fileNoteOp(
 ): Promise<FileNoteResult> {
   if (actor !== "human") {
     throw new WriteRuleError(
-      `filing a note chooses its reader circle, which is a governance decision ` +
+      `filing a note chooses its reader groups, which is a governance decision ` +
         `and belongs to a human. An agent proposes the target at creation time.`,
       { reason: "file_note_human_only" },
     );
@@ -351,7 +353,7 @@ export async function fileNoteOp(
   const paths = [args.from, destination, ...referrers, ...generated.map((g) => g.path)];
   const commit = await git.commit(
     paths,
-    `taflux: file_note ${args.from} -> ${destination}${narrows ? " (narrows the reader circle)" : ""}`,
+    `taflux: file_note ${args.from} -> ${destination}${narrows ? " (narrows the reader groups)" : ""}`,
     author,
   );
 

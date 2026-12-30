@@ -214,7 +214,7 @@ describe("a bundle of 10 000 notes", () => {
     expect(index?.text.split("\n").filter((l) => l.startsWith("* ["))).toHaveLength(10_000);
   });
 
-  it("a note changed past taflux and committed gets a new summary", async () => {
+  it("a note changed outside taflux and committed gets a new summary", async () => {
     const file = join(root, "gross", "n00001.md");
     await writeFile(file, (await readFile(file, "utf8")).replace("# Notiz 00001", "# Von Hand"));
     git(root, "commit", "-q", "-am", "by hand");

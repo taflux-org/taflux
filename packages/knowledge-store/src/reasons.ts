@@ -41,6 +41,10 @@ export const ERROR_REASONS = {
   retention_while_current: ["retentionValue"],
   superseded_needs_target: [],
   superseded_target_missing: ["target"],
+  successor_missing: ["target"],
+  successor_self: [],
+  successor_not_current: ["target"],
+  successor_between_local: ["target"],
   delete_referenced: ["section", "referrers"],
   server_only_field: ["key"],
   // The taflux-okf/2 header and the commit gate
@@ -73,11 +77,11 @@ export const ERROR_REASONS = {
   // The same for a whole note that is moved or superseded.
   note_changed: ["file"],
   // Four-eyes principle in a bundle (ADR 0019): who changed a section last
-  // may not confirm it; changed past taflux, nobody may until it is saved
+  // may not confirm it; changed outside taflux, nobody may until it is saved
   // through taflux; saving and confirming in one step is refused.
   four_eyes_self: ["section", "file"],
   four_eyes_unknown: ["section", "file"],
-  // A file on disk differs from the last commit: changed past taflux and
+  // A file on disk differs from the last commit: changed outside taflux and
   // not committed. taflux writes nothing there until that is settled.
   uncommitted_change: ["file"],
   four_eyes_same_step: [],
@@ -205,7 +209,7 @@ export const ERROR_REASONS = {
   review_interval_invalid: ["interval"],
   // `include_not_bundle`, `include_self`, `include_wider`: inclusions are
   // retired (ADR 0017).
-  // The reader circle at the tool boundary: the addressed file
+  // The reader groups at the tool boundary: the addressed file
   // lies in no bundle the asker may read. Names the path only — names and
   // existence are not a leak in the threat model (docs/entwurf/meilenstein-5.md#tfx-f2b74b4).
   bundle_not_readable: ["path"],
@@ -269,6 +273,7 @@ export const ERROR_REASONS = {
   header_map_order: ["key"],
   // Human-only acts and actor form
   confirm_human_only: [],
+  confirm_not_as_seen: [],
   confirm_actor_not_human: ["actor"],
   run_actor_process: ["actor"],
   actor_invalid: ["actor"],
@@ -324,6 +329,7 @@ export const ERROR_REASONS = {
   role_not_reader_confirmer: ["group", "path"],
   // Names of new files and folders (ADR 0063).
   file_name_invalid: ["name", "suggestion"],
+  file_name_reserved: ["name", "suggestion"],
   folder_name_invalid: ["name", "suggestion"],
   inbox_name_taken: ["file", "suggestion"],
   // Writing
@@ -389,7 +395,7 @@ export const TREE_FINDING_REASONS = {
  *
  *  - `error`: an error in taflux; it should never happen.
  *  - `hint`: taflux works, but slower or with more effort than it could.
- *  - `knowledge`: an error in the knowledge base itself, made past taflux.
+ *  - `knowledge`: an error in the knowledge base itself, made outside taflux.
  */
 export const OPERATIONAL_NOTICES = {
   ops_tree_refused: { severity: "error", params: [] },

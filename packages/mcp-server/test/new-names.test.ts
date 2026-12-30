@@ -167,6 +167,41 @@ describe("a new note's name follows the rule (ADR 0063)", () => {
   });
 });
 
+/**
+ * `index.md` and `log.md` are reserved (OKF): no list and no search shows
+ * them, so a note under such a name disappeared although the write reported
+ * success.
+ */
+describe("a reserved name is refused for a new note", () => {
+  const importAs = (file: string) =>
+    call("human", "import_note", {
+      file,
+      markdown: "# Changes\n\nText.\n",
+      classification: "internal",
+      target_bundle: BUNDLE_ROOT,
+    });
+
+  // The test repository holds an `index.md` at the root and one in the
+  // bundle: adding a section to it is refused with the same reason.
+  it("at the import and for a new note, with another name; nothing is written", async () => {
+    const head = await bundle.git(["rev-parse", "HEAD"]);
+    for (const [name, suggestion] of [
+      ["log.md", "log-note.md"],
+      ["index.md", "index-note.md"],
+    ] as const) {
+      const expected = { reason: "file_name_reserved", params: { name, suggestion } };
+      expect(errorOf(await importAs(`some/folder/${name}`))).toEqual(expected);
+      expect(errorOf(await create(name))).toEqual(expected);
+      expect(errorOf(await create(`${BUNDLE_ROOT}/${name}`))).toEqual(expected);
+    }
+    expect(await bundle.git(["rev-parse", "HEAD"])).toBe(head);
+    // The other side: the suggested name works.
+    const ok = await importAs("log-note.md");
+    expect(ok.isError).toBeFalsy();
+    expect(ok.structuredContent?.file).toBe(`${BUNDLE_ROOT}/inbox/log-note.md`);
+  });
+});
+
 describe("a new folder's name follows the rule (ADR 0063)", () => {
   async function waiting(): Promise<string> {
     const res = await create("ablegen.md");

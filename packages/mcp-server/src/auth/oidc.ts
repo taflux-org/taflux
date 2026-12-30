@@ -181,6 +181,12 @@ export async function createOidc(cfg: OidcConfig): Promise<OidcRuntime> {
         await ctx.internalAdapter.updateAccount(account.id, { idToken: null });
         const tokens = (await auth.api.refreshToken({
           body: { accountId: account.id, userId: account.userId },
+          // If the IdP did not answer when this process started, better-auth
+          // knows none of its addresses. It asks again only for a request
+          // that names the provider; the body has no field for it. Without
+          // this, everybody who was signed in before the start would count
+          // as signed out until somebody signs in anew.
+          query: { provider: OIDC_PROVIDER_ID },
         })) as { idToken?: string };
         if (!tokens.idToken) return null;
         const claims = jwtPayload(tokens.idToken);

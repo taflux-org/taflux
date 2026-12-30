@@ -10,16 +10,16 @@ import { type DevLoginConfig, signDevToken, verifyDevToken } from "../src/auth/d
 import type { ProtectedResource } from "../src/auth/protected-resource.js";
 import { createHttpApp } from "../src/http.js";
 import { readConfig, readSignIn } from "../src/server.js";
-import { type Bundle, makeBundle, noteText, REPO_MD } from "./helpers.js";
+import { type Bundle, makeBundle, noteText, REPO_MD, seenNow } from "./helpers.js";
 
 /**
  * Persons instead of actors: Dev-Login (ADR 0011, docs/graveyard/entwurf/anmeldung.md,
  * Blocks 1 to 3).
  *
  * Before: an endpoint knew only its fixed actor (`human` or `agent`), and
- * the reader circle counted the actor's groups from `schema/roles.md`. Now,
+ * the reader groups counted the actor's groups from `schema/roles.md`. Now,
  * with sign-in on, every request names a person — the editor backend by its
- * cookie, an agent endpoint by a Bearer token — and the reader circle counts
+ * cookie, an agent endpoint by a Bearer token — and the reader groups count
  * her groups. Without sign-in nothing changes (the last case below).
  */
 
@@ -463,7 +463,7 @@ describe("the signed-in person in the note and in the person log", () => {
   const confirm = async (client: Client, file: string, id: string) => {
     const res = (await client.callTool({
       name: "confirm_section",
-      arguments: { file, section_id: id },
+      arguments: { file, section_id: id, seen_hash: await seenNow(bundle.root, file, id) },
     })) as { isError?: boolean; content: { text: string }[] };
     expect(res.isError, res.content[0]?.text).toBeFalsy();
   };

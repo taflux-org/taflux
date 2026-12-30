@@ -5,7 +5,7 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import type { Actor, GitAuthor, Person, TrustSpacePolicy } from "@taflux/knowledge-store";
 import { mostClosedSpace } from "@taflux/knowledge-store";
 import express, { type Request, type Response } from "express";
-import { AUDIT_DIR, FileAuditLog } from "./audit.js";
+import { AUDIT_DIR } from "./audit.js";
 import type { AgentTokenVerifier } from "./auth/agent-tokens.js";
 import {
   bearerToken,
@@ -23,7 +23,7 @@ import { BundleFileSystem } from "./fs-adapter.js";
 import { EmptyFileSystem } from "./inbox/cloud-endpoint.js";
 import { InboxRequestError, openInboxRepo, removeFromInbox } from "./inbox/inbox-repo.js";
 import { BUNDLE_MAX_BYTES, bearerMatcher, inboxBundle, requireToken } from "./inbox/transfer.js";
-import { COUNT_REQUESTS_FILE, readRequestChunk } from "./indexer/deferred-counts.js";
+import { COUNT_REQUESTS_FILE, readRequests } from "./indexer/deferred-counts.js";
 import { resolveIndexWiring } from "./indexer/wiring.js";
 import { buildEmbedder, loadTrustSpaces } from "./operations.js";
 import { buildServer } from "./server.js";
@@ -257,7 +257,7 @@ export function registerClassifyRoute(app: express.Express, config: HttpServerCo
     // Without the folder (Schritt 11): no policy, no closed index, not
     // even the name of the most closed space. Not answered here; a gate
     // asks the local endpoint, and a failed call means the most closed
-    // space (betriebshandbuch §4a).
+    // space (docs/technical/guides/connect-an-agent-app.md).
     app.post("/classify", (_req: Request, res: Response) => {
       res.status(503).json({
         error: "classify is answered at the endpoint of the most closed trust space",
@@ -272,7 +272,6 @@ export function registerClassifyRoute(app: express.Express, config: HttpServerCo
     rootPath: fs.rootPath,
     spaceName: config.trustSpace,
     embedder: buildEmbedder(),
-    audit: new FileAuditLog(config.bundleRoot),
     writeOnly: resolveProfile(config.profile).mode === "write_only",
   }).service;
   let policyPromise: Promise<TrustSpacePolicy> | undefined;
@@ -597,8 +596,8 @@ export function registerInboxRoute(app: express.Express, config: HttpServerConfi
  *    Off without that token (the inbox is then read from a shared folder).
  *    A token of its own: whoever holds it reads the inbox but cannot remove
  *    files from it.
- *  - `GET /counts/requests?after=<byte>`: whole lines of the request log,
- *    for the index service, with the token it shows to remove files.
+ *  - `GET /counts/requests`: the requests somebody still waits for, for
+ *    the index service, with the token it shows to remove files.
  *
  * The answers say nothing beyond what was asked: a status, the bundle, or
  * the lines.
@@ -648,13 +647,8 @@ function registerTransferRoutes(
       res.status(401).end();
       return;
     }
-    const after = Number(req.query.after ?? "0");
-    if (!Number.isInteger(after) || after < 0) {
-      res.status(400).end();
-      return;
-    }
     try {
-      res.status(200).json(await readRequestChunk(requestFile, after));
+      res.status(200).json({ lines: await readRequests(requestFile) });
     } catch {
       res.status(500).end();
     }

@@ -119,7 +119,7 @@ describe("a full pass written in portions (ADR 0067)", () => {
     expect(await index.indexedCommit()).toBe("c2");
   });
 
-  it("a reader circle's partition made in a write that rolled back is made again by the next write", async () => {
+  it("a set of reader groups' partition made in a write that rolled back is made again by the next write", async () => {
     const index = await pgIndex({ embedder: new HashingEmbedder(16) });
     const inBundle = (file: string, id: string): NoteRows => ({
       file,

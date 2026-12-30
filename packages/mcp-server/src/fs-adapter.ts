@@ -276,7 +276,7 @@ function isEnoent(err: unknown): boolean {
 /**
  * Writes of one tool call that may change the knowledge base: before taflux
  * first writes or deletes a file in the call,
- * the file on disk must be what the last commit holds. A file changed past
+ * the file on disk must be what the last commit holds. A file changed outside
  * taflux and not committed would otherwise be committed with the write,
  * under the asker's name, without anyone having seen the change. Refused
  * instead (`uncommitted_change`); the person commits or discards the
@@ -324,7 +324,7 @@ async function guardUncommitted(fs: BundleFileSystem, rel: string, abs: string):
   await undoScope(fs, scope);
   throw new TafluxError(
     "uncommitted_change",
-    `${rel} differs from the last commit: it was changed past taflux and ` +
+    `${rel} differs from the last commit: it was changed outside taflux and ` +
       `not committed. Nothing was written. Commit or discard that change ` +
       `first, then try again.`,
     { reason: "uncommitted_change", params: { file: rel } },

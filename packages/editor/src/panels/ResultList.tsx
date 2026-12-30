@@ -62,7 +62,7 @@ export interface ResultListProps {
   receipt: boolean;
   onShowAllQuarantine: () => void;
   /**
-   * Quarantine view only: files with text written past taflux (no stored id).
+   * Quarantine view only: files with text written outside taflux (no stored id).
    * Not quarantined yet, but waiting for the same decision.
    */
   unaddressed?: { file: string; title: string; count: number }[];

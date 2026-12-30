@@ -79,15 +79,20 @@ beforeEach(async () => {
   await bundle.git(["commit", "-q", "-m", "projects"]);
 });
 afterEach(async () => {
-  if (server) await new Promise<void>((r) => server!.close(() => r()));
-  server = undefined;
-  await runtime?.close();
-  runtime = undefined;
+  await stop();
   await idp.close();
   await bundle.cleanup();
   await rm(dir, { recursive: true, force: true });
   await authDb.drop();
 });
+
+/** Ends the editor backend; the sign-in database stays, as at a restart. */
+async function stop(): Promise<void> {
+  if (server) await new Promise<void>((r) => server!.close(() => r()));
+  server = undefined;
+  await runtime?.close();
+  runtime = undefined;
+}
 
 /** The editor backend with OIDC, on a free port (publicUrl needs the port). */
 async function listen(groupsMaxAgeMs?: number): Promise<void> {
@@ -338,6 +343,21 @@ describe("the editor backend with OIDC", () => {
     expect((await me(anna)).status).toBe(401);
     await expect(read()).rejects.toThrow();
     await a.client.close().catch(() => undefined);
+  });
+
+  // As when Docker Compose starts everything at once: the editor backend is
+  // sometimes ready before the IdP.
+  it("started before the IdP answers: who was signed in stays so once it does", async () => {
+    await listen(0);
+    const anna = await signIn("u-anna");
+    await stop();
+    idp.setDown(true);
+    await listen(0);
+    // Without fresh groups nobody is signed in (fail-closed) …
+    expect((await me(anna)).status).toBe(401);
+    // … and nobody has to sign in anew once the IdP answers.
+    idp.setDown(false);
+    expect((await me(anna)).body.person?.groups).toEqual(["projekt-a"]);
   });
 
   it("keeps the groups it has while they are young (no IdP call per request)", async () => {

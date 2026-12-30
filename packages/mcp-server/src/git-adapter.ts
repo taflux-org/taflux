@@ -775,7 +775,7 @@ export class SystemGit implements GitPort {
   /**
    * `git status --porcelain` for one file: empty means the file on disk is
    * the committed one. Every write through taflux commits, so anything else
-   * is a change past taflux (ADR 0019, four-eyes check). Read-only, but git
+   * is a change outside taflux (ADR 0019, four-eyes check). Read-only, but git
    * may refresh its index; that takes git's own lock, as every git call.
    */
   async isCommitted(path: string): Promise<boolean> {
@@ -946,6 +946,9 @@ export class SystemGit implements GitPort {
   }
 
   private async readHead(): Promise<string | null> {
+    // From `.git` where it can (no process); git itself for the rest.
+    const direct = await headFromDotGit(this.root);
+    if (direct !== undefined) return direct;
     try {
       const { stdout } = await this.git(["rev-parse", "HEAD"]);
       return stdout.trim() || null;
@@ -1128,9 +1131,9 @@ export class SystemGit implements GitPort {
 /**
  * The commit HEAD names, read from `.git` without a git process (a write
  * asks several times; `git rev-parse` costs 15 ms each). For the bundle map
- * (ADR 0060) and the commit without the index (ADR 0062). Undefined when
- * `.git` is not a folder here, HEAD names no commit yet, or the layout is
- * not the plain one (then the disk is read, as before).
+ * (ADR 0060), the commit without the index (ADR 0062) and `SystemGit.head`.
+ * Undefined when `.git` is not a folder here, HEAD names no commit yet, or
+ * the layout is not the plain one (then the caller asks git or the disk).
  */
 export async function headFromDotGit(root: string): Promise<string | undefined> {
   const dotGit = join(root, ".git");
@@ -1141,8 +1144,11 @@ export async function headFromDotGit(root: string): Promise<string | undefined> 
     if (!ref) return undefined;
     try {
       const sha = (await readFile(join(dotGit, ref), "utf8")).trim();
-      if (/^[0-9a-f]{40,64}$/.test(sha)) return sha;
-    } catch {
+      // A file with anything else (empty after a crash, a ref that names
+      // another one): packed-refs may hold an older commit. Let git say.
+      return /^[0-9a-f]{40,64}$/.test(sha) ? sha : undefined;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "ENOENT") return undefined;
       // not a loose ref: look in packed-refs
     }
     const packed = await readFile(join(dotGit, "packed-refs"), "utf8").catch(() => "");

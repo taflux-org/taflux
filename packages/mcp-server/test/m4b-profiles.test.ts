@@ -144,16 +144,21 @@ describe("the CI assurances", () => {
     // get_edge_suggestion_policy and set_edge_suggestion_policy (ADR 0085);
     // 72 with accept_edge_suggestions (ADR 0087); 75 with move_notes,
     // rename_bundle_folder and delete_bundle (ADR 0088); 77 with set_source
-    // and remove_source (ADR 0100); 78 with browse_notes (ADR 0101).
-    expect(names).toHaveLength(78);
+    // and remove_source (ADR 0100); 78 with browse_notes (ADR 0101); 76
+    // without list_deliveries and get_delivery_status (ADR 0112).
+    expect(names).toHaveLength(76);
   });
 });
 
 describe("the protocol boundary — app-only and model-only tools", () => {
-  // §Die Protokollgrenze: the app-only case uses the real `get_delivery_status`
-  // capability; the model-only case stays synthetic since no such tool exists
-  // yet.
-  const appOnly = capabilityOf("get_delivery_status")!;
+  // §Die Protokollgrenze: both cases are synthetic, since no tool is
+  // visible to one side only. The gate stays tested, so that the first such
+  // tool finds it working.
+  const appOnly = {
+    ...capabilityOf("search_knowledge")!,
+    name: "panel_only",
+    visibility: "app" as const,
+  };
   const modelOnly = {
     ...capabilityOf("search_knowledge")!,
     name: "hint_only",
@@ -194,19 +199,9 @@ describe("the protocol boundary — app-only and model-only tools", () => {
   });
 
   it("names every tool that is not visible to both", () => {
-    // Lists the non-"both" tools by name, so adding another is a deliberate
-    // change. Both are app-only because they report at L2 what the model may
-    // only learn at L0.
-    expect(
-      TOOL_CAPABILITIES.filter((t) => t.visibility !== "both")
-        .map((t) => t.name)
-        .sort(),
-    ).toEqual(["get_delivery_status", "list_deliveries"]);
-    for (const t of TOOL_CAPABILITIES.filter((x) => x.visibility !== "both")) {
-      expect(t.visibility).toBe("app");
-      // And none of them writes: a view is a view.
-      expect(t.writes).toBe(false);
-    }
+    // Lists the non-"both" tools by name, so adding one is a deliberate
+    // change.
+    expect(TOOL_CAPABILITIES.filter((t) => t.visibility !== "both").map((t) => t.name)).toEqual([]);
   });
 });
 
@@ -361,7 +356,7 @@ describe("the disclosure matrix", () => {
 
   it("never yields L3 to the model in a filtering space", () => {
     // L2 (a count and a reason) is allowed in the cloud space and is the
-    // default (docs/betriebshandbuch.md §5.6). L3 (ids and pointers, i.e.
+    // default (docs/technical/glossary/disclosure-level.md). L3 (ids and pointers, i.e.
     // content) must never be.
     for (const space of [FILTERED, FILTERED_L1, { ...FILTERED, disclosure: "L0" as const }, undefined]) {
       for (const reason of ["confidentiality", "contradiction"] as const) {

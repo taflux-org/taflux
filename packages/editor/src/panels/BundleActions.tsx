@@ -3,7 +3,7 @@ import { type Adapter, errorText } from "../lib/adapter.js";
 import { useIsAdmin, useMayChangeAnywhere } from "../lib/bundle-rights.js";
 import { CLASSIFICATION_ORDER } from "../lib/classification.js";
 import { useI18n } from "../lib/i18n.js";
-import { isAllowedFileName, suggestFileName, suggestName } from "../lib/names.js";
+import { isAllowedFileName, isReservedFileName, suggestFileName } from "../lib/names.js";
 import { BundlePicker, GENERAL_INBOX } from "./BundlePicker.js";
 import { ContradictionsPanel } from "./ContradictionsPanel.js";
 
@@ -34,6 +34,7 @@ export function BundleActions(props: BundleActionsProps): JSX.Element {
   const { t, serverMessage } = useI18n();
   const [mode, setMode] = useState<"idle" | "import" | "reset">("idle");
   const [busy, setBusy] = useState(false);
+  const [losses, setLosses] = useState<ImportLosses | null>(null);
   const [showHelp, setShowHelp] = useState(false);
   // Rebuilding and resetting need the role admin, importing the role
   // maintainer somewhere (ADR 0014): greyed out otherwise, with the reason.
@@ -95,6 +96,7 @@ export function BundleActions(props: BundleActionsProps): JSX.Element {
     <div className="bundle-actions">
       {mode === "idle" && (
         <>
+          {losses && <ImportReport left={losses} onClose={() => setLosses(null)} />}
           <div className="btn-row">
             <button
               className="btn"
@@ -160,7 +162,8 @@ export function BundleActions(props: BundleActionsProps): JSX.Element {
       {mode === "import" && (
         <ImportForm
           adapter={props.adapter}
-          onDone={() => {
+          onDone={(left) => {
+            setLosses(left);
             setMode("idle");
             props.onChanged();
           }}
@@ -212,17 +215,52 @@ git commit -m "Revert the last 2 commits"`}
 /**
  * Suggests a bundle path for a file name; the user can correct it. The
  * name follows the rule for new names (ADR 0063): «Übersicht» is
- * `uebersicht`, not `bersicht`.
+ * `uebersicht`, not `bersicht`. A reserved name (`log.md`) gets another one.
  */
 export function suggestPath(filename: string): string {
   const stem = filename.replace(/\.[^.]+$/, "");
-  const base = /[\p{L}\p{N}]/u.test(stem) ? suggestName(stem) : "untitled";
-  return `internal/imported/${base}.md`;
+  const name = /[\p{L}\p{N}]/u.test(stem) ? suggestFileName(stem) : "untitled.md";
+  return `internal/imported/${name}`;
+}
+
+/** What an import did not take over, as the server reported it. */
+interface ImportLosses {
+  file: string;
+  /** The placeholder every section got, when no type of the vocabulary applied. */
+  unknownType: string | null;
+  tags: string[];
+  fields: string[];
+  sources: string[];
+}
+
+/**
+ * What the import left out. It stays until the person closes it: the status
+ * line is gone after three seconds, too short to read a list, and whoever
+ * misses it believes that everything has arrived.
+ */
+function ImportReport(props: { left: ImportLosses; onClose: () => void }): JSX.Element {
+  const { t } = useI18n();
+  const { left } = props;
+  return (
+    <div className="section" role="status">
+      <div className="eyebrow">{t("ba.leftHead", { file: left.file })}</div>
+      <ul className="rel-hint">
+        {left.unknownType && <li>{t("ba.leftType", { type: left.unknownType })}</li>}
+        {left.tags.length > 0 && <li>{t("ba.leftTags", { list: left.tags.join(", ") })}</li>}
+        {left.fields.length > 0 && <li>{t("ba.leftFields", { list: left.fields.join(", ") })}</li>}
+        {left.sources.length > 0 && <li>{t("ba.leftSources", { list: left.sources.join(", ") })}</li>}
+      </ul>
+      <button type="button" className="btn btn-small" onClick={props.onClose}>
+        {t("ba.leftClose")}
+      </button>
+    </div>
+  );
 }
 
 function ImportForm(props: {
   adapter: Adapter;
-  onDone: () => void;
+  /** With what was left out, or null when everything arrived. */
+  onDone: (left: ImportLosses | null) => void;
   onCancel: () => void;
   onToast: (message: string, isError?: boolean) => void;
 }): JSX.Element {
@@ -255,6 +293,10 @@ function ImportForm(props: {
     // Checked here as on the server (ADR 0063), so the allowed name shows
     // before anything is sent.
     const name = path.trim().replace(/^.*\//, "");
+    if (isReservedFileName(name)) {
+      props.onToast(t("srv.file_name_reserved", { name, suggestion: suggestFileName(name) }), true);
+      return;
+    }
     if (!isAllowedFileName(name)) {
       props.onToast(t("srv.file_name_invalid", { name, suggestion: suggestFileName(name) }), true);
       return;
@@ -277,17 +319,23 @@ function ImportForm(props: {
       }
       const result = res.structuredContent ?? {};
       const sections = (result.sections as unknown[]) ?? [];
-      const dropped = result.dropped_tags as string[] | undefined;
       const renamed = result.renamed_from as string | undefined;
       props.onToast(
         t("ba.imported", {
           count: sections.length,
           file: String(result.file),
-        }) +
-          (renamed ? t("ba.importedRenamed", { renamed }) : "") +
-          (dropped ? t("ba.importedDropped", { dropped: dropped.join(", ") }) : ""),
+        }) + (renamed ? t("ba.importedRenamed", { renamed }) : ""),
       );
-      props.onDone();
+      const listed = (key: string): string[] => (result[key] as string[] | undefined) ?? [];
+      const left: ImportLosses = {
+        file: String(result.file),
+        unknownType: result.review_flag ? String(result.type) : null,
+        tags: listed("dropped_tags"),
+        fields: listed("dropped_fields"),
+        sources: listed("dropped_sources"),
+      };
+      const nothing = !left.unknownType && left.tags.length + left.fields.length + left.sources.length === 0;
+      props.onDone(nothing ? null : left);
     } catch (e) {
       props.onToast(errorText(e), true);
     } finally {

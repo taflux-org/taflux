@@ -202,8 +202,8 @@ describe("leak attempts against the open endpoint", () => {
 
   it("the omission count is not observable by repeated probing", async () => {
     // The oracle test: two queries with different omission counts must yield
-    // byte-identical model-visible answers apart from the delivery id (under
-    // `disclosure: L0`, see the policy note above).
+    // byte-identical model-visible findings (under `disclosure: L0`, see the
+    // policy note above).
     const withOmission = await callBlob("search_knowledge", {
       query: "Kündigungsfrist Quartalsende",
       limit: 50,
@@ -213,18 +213,14 @@ describe("leak attempts against the open endpoint", () => {
       limit: 50,
     });
 
-    // The delivery id is the one thing that legitimately varies, so it is
-    // masked out rather than excluded from the comparison — a leak hiding
-    // inside the id would otherwise pass unnoticed.
-    const ids = (blob: string): string[] => [...blob.matchAll(/dlv-[0-9a-f]{12}/g)].map((m) => m[0]);
-    expect(ids(withOmission).length).toBeGreaterThan(0);
-    expect(ids(withoutOmission).length).toBeGreaterThan(0);
-
-    const mask = (blob: string): string => blob.replace(/dlv-[0-9a-f]{12}/g, "dlv-XXXXXXXXXXXX");
-
     // The hits themselves differ — these are different questions. What must not
     // differ is the finding, so compare that part rather than the whole blob.
-    const finding = (blob: string): string => mask(blob).slice(mask(blob).indexOf("Delivery recorded."));
+    const NOTE_AT_L0 = "Searched in what this endpoint may read.";
+    const finding = (blob: string): string => {
+      const at = blob.indexOf(NOTE_AT_L0);
+      expect(at).toBeGreaterThan(0);
+      return blob.slice(at);
+    };
     expect(finding(withOmission)).toBe(finding(withoutOmission));
 
     // And nothing anywhere carries a count, a reason or a marker at L0.
@@ -233,17 +229,6 @@ describe("leak attempts against the open endpoint", () => {
       expect(blob).not.toMatch(/possible_omissions|potential_omissions/);
     }
     assertNoLeak(withOmission);
-  });
-
-  it("a delivery id is minted even when nothing was withheld", async () => {
-    // If the id appeared only in the omission case, its mere presence would be
-    // the bit the level is there to withhold — the envelope would leak what the
-    // contents do not.
-    const clean = await callBlob("search_knowledge", {
-      query: "auth service client timeout",
-      limit: 50,
-    });
-    expect(clean).toMatch(/dlv-[0-9a-f]{12}/);
   });
 
   it("a web tool is not offered at the endpoint that holds the secret", async () => {

@@ -1,6 +1,8 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
+import { assertRemoteSource } from "./transfer.js";
+
 const run = promisify(execFile);
 
 /**
@@ -33,7 +35,11 @@ interface Pending {
 
 const TRAILER_RE = /^Taflux-Inbox: ([a-z0-9][a-z0-9_-]{0,31}):(.+) ([0-9a-f]{40,64})$/gm;
 
-/** Reads TAFLUX_INBOX_REMOVE_<NAME> with TAFLUX_INBOX_TOKEN_<NAME>. */
+/**
+ * Reads TAFLUX_INBOX_REMOVE_<NAME> with TAFLUX_INBOX_TOKEN_<NAME>. The token
+ * travels with every request, so an address without TLS to another host
+ * refuses the start.
+ */
 export function removerTargetsFromEnv(env: NodeJS.ProcessEnv): RemoverTarget[] {
   const out: RemoverTarget[] = [];
   for (const [key, value] of Object.entries(env)) {
@@ -45,7 +51,9 @@ export function removerTargetsFromEnv(env: NodeJS.ProcessEnv): RemoverTarget[] {
     if (token.length < 16) {
       throw new Error(`${key} needs TAFLUX_INBOX_TOKEN_${m[1]} (at least 16 characters). Refusing to start.`);
     }
-    out.push({ name, url: value.trim(), token });
+    const url = value.trim();
+    assertRemoteSource(url, key, { serviceNames: true });
+    out.push({ name, url, token });
   }
   return out;
 }

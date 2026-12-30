@@ -12,7 +12,7 @@ afterEach(() => cleanup());
  * greyed out, with the reason. Only what would tell something about
  * bundles the person may not read is left out — and that the server
  * already does not send: an admin sees such a bundle without a count of
- * its notes. The log of deliveries holds everyone's queries: admins only.
+ * its notes.
  */
 
 const ADMIN_ONLY = "Nur für admin (Eintrag admins in schema/repo.md).";
@@ -82,7 +82,6 @@ function open(cat: SettingsCategory, admin: boolean) {
         },
       };
     if (name === "list_inbox") return { structuredContent: { inbox: [] } };
-    if (name === "list_deliveries") return { structuredContent: { deliveries: [], available: true } };
     return { structuredContent: {} };
   });
   render(
@@ -142,12 +141,6 @@ describe("settings for someone who is no admin", () => {
     expect((screen.getByRole("spinbutton") as HTMLInputElement).disabled).toBe(true);
     expect(screen.queryByRole("button", { name: /Speichern/ })).toBeNull();
   });
-
-  it("deliveries: not even asked for; the page says why", async () => {
-    const { calls } = open("delivery", false);
-    await screen.findByText(/enthält die Suchanfragen aller Personen/);
-    expect(calls.some((c) => c.name === "list_deliveries")).toBe(false);
-  });
 });
 
 describe("settings for an admin", () => {
@@ -163,10 +156,5 @@ describe("settings for an admin", () => {
     await screen.findAllByRole("menuitem");
     const entries = screen.getAllByRole("menuitem").map((m) => m.textContent);
     expect(entries).toEqual(["Umbenennen…", "Prüfen…", "Löschen"]);
-  });
-
-  it("deliveries are shown", async () => {
-    const { calls } = open("delivery", true);
-    await waitFor(() => expect(calls.some((c) => c.name === "list_deliveries")).toBe(true));
   });
 });

@@ -20,7 +20,6 @@ import {
 } from "../operations.js";
 import { reviewCycleSettings, runReviewCycle } from "../review-cycle.js";
 import { askerOf, type ToolContext } from "./context.js";
-import { auditPolicyLists } from "./edge-suggestions.js";
 import { fail, ok, type RegisterTool, rewrittenLinksLine, safeIndex } from "./result.js";
 
 /**
@@ -84,7 +83,7 @@ export function registerAdministrationTools(reg: RegisterTool, ctx: ToolContext)
             "The bundle this note is meant for: the import waits in that " +
               "bundle's inbox (<bundle>/inbox/) carrying it as " +
               "proposed_location; a human files it. Without it, the import " +
-              "waits in the general inbox, which has a narrow reader circle.",
+              "waits in the general inbox, which has narrow reader groups.",
           ),
       },
     },
@@ -485,8 +484,8 @@ export function registerAdministrationTools(reg: RegisterTool, ctx: ToolContext)
         "Creates .taflux.yaml with a fresh, opaque bundle_id and the " +
         "generated index.md that declares okf_version — which is what makes " +
         "the bundle a bundle in its own right and therefore cuttable out " +
-        "of the tree later. Open a bundle where the READER CIRCLE " +
-        "changes, not at every folder: a bundle per folder is needless " +
+        "of the tree later. Open a bundle where the READER GROUPS " +
+        "change, not at every folder: a bundle per folder is needless " +
         "fragmentation, and every bundle is a repo candidate. Bundles do " +
         "not nest: a folder inside a bundle, or one that holds a bundle, " +
         "cannot become one. The folder path has no effect on who may read: " +
@@ -538,20 +537,6 @@ export function registerAdministrationTools(reg: RegisterTool, ctx: ToolContext)
           ...(args.confirmers ? { confirmers: args.confirmers } : {}),
           ...(args.edge_suggestions !== undefined ? { edge_suggestions: args.edge_suggestions } : {}),
         });
-        if (result.edge_suggestions_excluded) {
-          await auditPolicyLists(
-            ctx,
-            [
-              {
-                list: "excluded_bundles",
-                bundle_id: result.bundle_id,
-                bundle: result.path,
-                change: "added",
-              },
-            ],
-            result.commit,
-          );
-        }
         return ok(
           `"${result.path}" is now a bundle (${result.bundle_id}), read by ` +
             `${result.readers.join(", ")}. Commit ${result.commit}.`,
@@ -572,7 +557,7 @@ export function registerAdministrationTools(reg: RegisterTool, ctx: ToolContext)
         "bereiche/ whose only reader, maintainer and confirmer is the " +
         "asker. Only she sees it in taflux, but it is NOT protected: " +
         "whoever may clone the zone's repository can read it. Sharing a " +
-        "note means moving it into a bundle with a larger reader circle. " +
+        "note means moving it into a bundle with wider reader groups. " +
         "Refused when she already has one. Human-only.",
       inputSchema: {},
     },
@@ -666,7 +651,7 @@ export function registerAdministrationTools(reg: RegisterTool, ctx: ToolContext)
         "bundle it was meant to leave. The moment anything points at the " +
         "note, this refuses and points at supersede_note instead (a copy " +
         "in the target, this one retired: with a successor pointer, without " +
-        "one, or — if the move NARROWS the reader circle — as a placeholder " +
+        "one, or — if the move NARROWS the reader groups — as a placeholder " +
         "without content, because a pointer or text left behind would keep " +
         "showing the content in the wider bundle). Human-only.",
       inputSchema: {
@@ -715,7 +700,7 @@ export function registerAdministrationTools(reg: RegisterTool, ctx: ToolContext)
         "old note in the same commit. `mode` says how: `superseded` (the old " +
         "sections point at their successors), `retired` (the old bundle may " +
         "not point there: no pointer), `placeholder` (the destination has a " +
-        "narrower reader circle: the old note keeps its section ids but " +
+        "narrower reader groups: the old note keeps its section ids but " +
         "loses title, text and edges, so nothing of it stays readable in the " +
         "wider bundle; git history still holds the old text). `confirm` " +
         "then confirms each new section through confirm_section, with the " +

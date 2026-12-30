@@ -16,7 +16,7 @@ documented on purpose, so nobody mistakes them for guarantees.
 - **Only the taflux server may write to the git repository.** Roles per
   bundle, the four-eyes rule and the record of who last changed a section
   (`last_change`) are enforced by the server. Anyone who commits to the
-  repository directly, past taflux, bypasses them. Restrict write access to
+  repository directly, outside taflux, bypasses them. Restrict write access to
   the repository to the server's account.
 - **The four-eyes rule (`four_eyes`) covers confirming a section and
   approving an exception.** It does not cover confirming an edge between
@@ -44,18 +44,13 @@ documented on purpose, so nobody mistakes them for guarantees.
   taflux reports how many it found by a relevance check; there may be more.
   An export reports how many sections it left out and why
   (`x-taflux-state.omitted`), which tells its reader that something was left out.
-- **A delivery that was never checked for omissions shows 0 omissions.**
-  The list of deliveries (`list_deliveries`), and after a restart also
-  `get_delivery_status`, cannot tell "checked, nothing left out" from
-  "never checked". Do not read 0 as "nothing was left out".
-- **The audit log keeps request texts and has no retention period.** Lines
-  about deliveries are kept indefinitely; writing them is best effort (a
-  failed write does not stop a delivery). Treat the log directory as being
-  as sensitive as the knowledge base.
+- **Searches are not recorded.** After an incident, taflux cannot say what an
+  agent searched for or read. An encrypted log of what it received is planned
+  ([ADR 0112](docs/adr/0112-the-audit-log-records-no-searches-and-nothing-git-already-holds.md)).
 - **Blind-written text in quarantine expires only when the expiry runs.**
   With Docker Compose the service `quarantine-expiry` runs it once a day
-  (`TAFLUX_QUARANTINE_EXPIRY_AT`; [`betrieb-container.md`](docs/betrieb-container.md),
-  «Laufender Betrieb», «Verfall der Quarantäne»). Without Docker Compose,
+  (`TAFLUX_QUARANTINE_EXPIRY_AT`; see
+  [Quarantine](docs/technical/runtime/quarantine.md#limits)). Without Docker Compose,
   schedule `taflux-expire-quarantine --root <knowledge base> --commit`
   yourself, for example daily with cron.
 - **The development and demo setups have no TLS, and some sign in only by
@@ -63,6 +58,7 @@ documented on purpose, so nobody mistakes them for guarantees.
   only. The index service uses one shared
   token for all endpoints. Do not expose these setups beyond the machine or
   an internal network.
-- **Restoring from backup has not been rehearsed.** The procedures for
-  restic and pgBackRest are described in [`betrieb-container.md`](docs/betrieb-container.md); test a
-  restore before you rely on it.
+- **Restoring from backup has been rehearsed only once,** with a small demo
+  setup and a backup in a folder, not from S3. The procedures for restic and
+  pgBackRest are described in [Restore a backup](docs/technical/guides/restore-a-backup.md); test a
+  restore with your own setup before you rely on it.

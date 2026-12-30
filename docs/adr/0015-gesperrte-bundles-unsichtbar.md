@@ -3,7 +3,9 @@
 ## Status
 
 Accepted, 2026-11-18. Die Angabe der Includes in der Übersicht ist
-superseded by ADR 0017 (2026-11-18): Includes gibt es nicht mehr.
+superseded by ADR 0017 (2026-11-18): Includes gibt es nicht mehr. Das
+Protokoll der Auslieferungen ist superseded by [ADR 0112](0112-the-audit-log-records-no-searches-and-nothing-git-already-holds.md): Es gibt
+keines mehr.
 
 ## Context
 

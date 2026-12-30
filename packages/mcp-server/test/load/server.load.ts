@@ -72,7 +72,7 @@ const WORDS =
 
 /**
  * A note with a taflux header and an id per section: without them the
- * sections were text written past taflux, in no index and no list.
+ * sections were text written outside taflux, in no index and no list.
  */
 function noteText(title: string, ids: readonly string[], para: (k: number) => string): string {
   const states = ids

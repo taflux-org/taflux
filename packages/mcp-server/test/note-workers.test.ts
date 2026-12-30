@@ -6,7 +6,6 @@ import { HashingEmbedder } from "@taflux/retrieval";
 import { testPgUrl } from "@taflux/retrieval/testing";
 import pg from "pg";
 import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
-import { NullAuditLog } from "../src/audit.js";
 import { SystemGit } from "../src/git-adapter.js";
 import { Indexer } from "../src/indexer/indexer.js";
 import { NotePool } from "../src/indexer/note-pool.js";
@@ -57,7 +56,6 @@ function newIndexer(noteWorkers: { script: URL | null; count: number; threshold:
       { name: "local", url: dbs.local },
       { name: "cloud", url: dbs.cloud },
     ],
-    audit: new NullAuditLog(),
     log: () => undefined,
     noteWorkers,
   });

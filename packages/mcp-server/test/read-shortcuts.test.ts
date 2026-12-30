@@ -24,7 +24,7 @@ describe("the manifests, found through `find`", () => {
    * Both halves: `find` (fast) and the walk in JavaScript (when `find` is
    * missing) give the same list, at any depth. A depth limit was
    * considered and not taken: a bundle five folders down would be unseen
-   * and its files counted to the bundle above (another reader circle).
+   * and its files counted to the bundle above (other reader groups).
    */
   it("lists the same files as the walk, at any depth, without .git, node_modules or links", async () => {
     bundle = await makeBundle();

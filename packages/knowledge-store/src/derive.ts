@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { isHumanActor, isProcessActor } from "./actor-kinds.js";
 import { CLASSIFICATION_ORDER, classificationRank, TOP_CLASSIFICATION } from "./classification.js";
 import { headerOf, type NoteHeader, PROFILE } from "./header.js";
-import { serializeDocument } from "./markdown.js";
+import { canonicalBody, serializeDocument } from "./markdown.js";
 import { isoSeconds } from "./runtime.js";
 import {
   admissionInputFor,
@@ -73,6 +73,21 @@ export function anchorHash(body: string): string {
  */
 export function withoutLinkAddresses(body: string): string {
   return body.replace(/\]\(\s*[^)\s]*?(sec-[0-9a-f]{4,})\s*\)/g, "]($1)");
+}
+
+/**
+ * What a person has on the screen when she confirms: the title and the text,
+ * as one checksum. The server gives it out with a section and gets it back
+ * with `confirm_section`; if it is another one by then, she would vouch for
+ * something she has not read.
+ *
+ * Unlike B it covers the title («at most» becomes «at least» there too), and
+ * like the check when saving (`sameSectionText`, ADR 0019) it leaves out what
+ * no reader sees: the addresses of links and how the Markdown is written.
+ */
+export function seenHash(title: string, body: string): string {
+  const seen = JSON.stringify([title.trim(), canonicalBody(withoutLinkAddresses(body))]);
+  return `sha256:${createHash("sha256").update(seen).digest("hex")}`;
 }
 
 /** Whether a stored entry's hash is this body's: exact, or by `anchorHash`. */

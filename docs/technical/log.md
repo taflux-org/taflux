@@ -1,0 +1,40 @@
+# Change log
+
+## 2026-12-26
+* **Update**: A new guide describes how to import existing documents. Two new user flows describe how to manage bundles and the vocabulary. The glossary explains «Vocabulary».
+* **Update**: Three new user flows describe how to request an exception, connect sections and move a note. The glossary explains «Contradiction», «Exception», «Quarantine» and «Validity». Corrected: bundles may only name groups listed in `schema/roles.md`.
+* **Update**: A new guide describes how to add a tool, a write rule or a setting. Corrected: an exception also arises when a request is approved.
+* **Update**: Whoever sets a section to superseded now chooses the section that applies instead, and whether to set an edge.
+* **Update**: The import refuses `log.md` and `index.md`, and says what it left out.
+* **Update**: The light grey text of the editor is darker. The hints about maintenance and about imported sections say what is true today.
+* **Update**: A person can only confirm the title and text that were on her screen.
+* **Update**: The index service refuses to start if it would send the token for removing notes to another computer without HTTPS.
+* **Update**: `scripts/models.sh` starts the models after every restart; `stop` frees their memory in between. A new guide describes the models on Linux; it has not been tested yet.
+* **Update**: Whoever is signed in stays signed in if the editor starts before the identity provider is ready.
+* **Update**: Every image of another project has a fixed version and a checksum. `scripts/images.sh` names newer ones, and a new guide describes how to [update the dependencies](guides/update-the-dependencies.md).
+* **Update**: The page about the risks says for seven of them what already limits them.
+
+## 2026-12-25
+* **Creation**: First sample with seven pages, the [diagram guideline](diagrams/guideline.md), the diagram generator and the checks.
+* **Update**: The page about mcp-server is rewritten. New pages describe storage, index and endpoints, the index service, the search databases, one search, and one server or several.
+* **Update**: New pages describe the four packages, knowledge-store, retrieval, the editor and the suggester.
+* **Update**: New pages describe the goals, the constraints and the solution strategy.
+* **Update**: A new page explains zones. System context, constraints and solution strategy now say which parts are settings.
+* **Update**: Three new pages describe how a team and a company with several zones use taflux.
+* **Update**: New pages describe the personas, the information architecture, the design system and four more user flows.
+* **Update**: The language model for edge suggestions can now also run at a provider.
+* **Update**: New pages describe the interfaces: MCP tools, HTTP, note format, settings, database tables and export.
+* **Update**: The links under «See also» now lead in both directions on every page. `taflux export` refuses a target folder that is not empty.
+* **Update**: New pages describe sign-in, quarantine, the review cycle, and backup and restore.
+* **Update**: A new page describes the settings of the services in `.env`.
+* **Update**: New pages describe permissions, confidentiality and the audit log.
+* **Update**: A new page describes all models in one place. New pages give an overview of the decisions, the quality and the risks.
+* **Update**: The glossary now explains ten more terms, one per page.
+* **Update**: The folder is now called `docs/technical/`, because guides will be added to the description of the architecture.
+* **Update**: Four guides describe how to set up taflux for development, run the tests, connect an identity provider and translate the editor. «Zone» is now called «Protection zone».
+* **Update**: Every page now links the first mention of trust space and reader groups to the glossary. The glossary pages also link each other's terms.
+* **Update**: Five guides describe how to run taflux with Docker Compose, run the models, suggest edges, restore a backup and save the vectors. New pages describe the services and networks and the large measurement. Their content comes from `betrieb-container.md` and `TEST.md`, which are now short.
+* **Update**: A new guide describes how to connect an agent app safely. The glossary explains «Disclosure level» and «My area». Their content comes from the former operations handbook and the former German glossary.
+* **Update**: Corrected: which deliveries the editor shows, and what a new trust space contains. Confirming many sections at once is deliberately not possible.
+* **Update**: taflux records no searches any more. The page about the audit log says what is still recorded and why. The list of deliveries in the editor and two tools are gone.
+* **Update**: The page about the settings also names the values that Docker Compose does not pass on. Four more values can be set in `.env`. The guide about the models on a Mac also starts the model for edge suggestions.

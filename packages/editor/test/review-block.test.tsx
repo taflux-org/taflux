@@ -213,6 +213,7 @@ function world(
         body: `Text der Regel ${i + 1}.`,
         state: state(id, i === 2 ? { classification: "confidential" } : {}) as Record<string, unknown>,
         derived: dv("unconfirmed"),
+        seen_hash: `seen ${id}`,
       };
     }),
   ];
@@ -336,6 +337,7 @@ describe("review blocks in a note being read", () => {
     expect(w.calls.find((c) => c.name === "confirm_section")!.args).toEqual({
       file: FILE,
       section_id: R(2),
+      seen_hash: `seen ${R(2)}`,
       seen_classification: "internal",
     });
     await waitFor(() => expect(openBlocks()).toEqual([R(1), R(3), R(4), R(5), R(6)]));

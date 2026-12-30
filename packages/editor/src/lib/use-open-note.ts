@@ -20,19 +20,28 @@ import type { EdgeBrief, MentionBrief } from "./corpus.js";
  * (route.ts: paths stay out of the browser history).
  */
 
+/** The section named in `superseded_by`. */
+export interface Successor {
+  file: string;
+  id: string;
+  title: string;
+}
+
 export interface OpenNote {
   file: string;
   note: NoteView & { title: string };
   edges: Map<string, EdgeBrief[]>;
   mentions: Map<string, MentionBrief[]>;
   contradicted: Set<string>;
+  /** What takes the place of a superseded section, where it may be read. */
+  successors: Map<string, Successor>;
   outsideBundles: boolean;
   /**
    * This note's entries of the review list, with the cut-off asked for
    * (Schritt 10: before, the editor had the whole list from the start).
    */
   review: ReviewItem[];
-  /** The file differs from the last commit (changed past taflux). */
+  /** The file differs from the last commit (changed outside taflux). */
   uncommitted: boolean;
 }
 
@@ -49,6 +58,7 @@ interface Context {
   edges: Record<string, EdgeBrief[]>;
   mentions: Record<string, MentionBrief[]>;
   contradicted: string[];
+  successors?: Record<string, Successor>;
   review?: ReviewItem[];
   uncommitted?: true;
 }
@@ -74,6 +84,7 @@ function toOpen(sc: NoteView & Context): OpenNote {
     edges: new Map(Object.entries(sc.edges ?? {})),
     mentions: new Map(Object.entries(sc.mentions ?? {})),
     contradicted: new Set(sc.contradicted ?? []),
+    successors: new Map(Object.entries(sc.successors ?? {})),
     outsideBundles: sc.outside_bundles === true,
     review: sc.review ?? [],
     uncommitted: sc.uncommitted === true,

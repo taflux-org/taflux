@@ -20,7 +20,7 @@ import type { Classification, SectionState } from "./types.js";
  * How much a space discloses about confidentiality omissions in the
  * model-visible channel: L0 nothing, L1 existence, L2 existence with reason.
  *
- * L2 is allowed on purpose (Betriebshandbuch §5.6): requests that touch a
+ * L2 is allowed on purpose (docs/technical/glossary/disclosure-level.md): requests that touch a
  * protected section without sharing a word with it end up in the open space,
  * and without a hint the user acts on an answer that looks complete. A small,
  * probeable count is the accepted price. L3 (ids) is not representable here.
@@ -54,6 +54,11 @@ export interface TrustSpace {
    * `spaceAllowsExternalReranker`.
    */
   reranker?: RerankerConsent;
+  /**
+   * Where the texts for the edge suggestions may go. Absent means `local`.
+   * Counts only in a space that does not filter; see `spaceAllowsExternalLlm`.
+   */
+  llm?: LlmConsent;
   /**
    * What the endpoint of a filtering space may do (Entscheid 13, Schritt 11):
    * `write_only` (absent or unreadable) — it only writes into
@@ -96,6 +101,26 @@ export function parseRerankerConsent(value: unknown): RerankerConsent | undefine
  */
 export function spaceAllowsExternalReranker(space: TrustSpace | undefined): boolean {
   return space?.reranker === "external";
+}
+
+/** Whether a space lets the edge suggestions ask a model outside (ADR 0111). */
+export type LlmConsent = "local" | "external";
+
+/** As `parseRerankerConsent`: the caller maps an unreadable value to `local`. */
+export function parseLlmConsent(value: unknown): LlmConsent | undefined {
+  if (value === "local" || value === "external") return value;
+  return undefined;
+}
+
+/**
+ * Whether the language model of the edge suggestions may be one outside the
+ * own network (ADR 0111). Only on an explicit `llm: external`, and only in
+ * a space that does not filter: the model gets sections of every level and
+ * unconfirmed text, without a check per text. In a filtering space the word
+ * would promise a limit nobody enforces, so it opens nothing there.
+ */
+export function spaceAllowsExternalLlm(space: TrustSpace | undefined): boolean {
+  return space !== undefined && space.llm === "external" && !isFilteringSpace(space);
 }
 
 export interface TrustSpacePolicy {
@@ -305,6 +330,7 @@ export const TRUST_SPACES_PATH = "schema/trust-spaces.md";
  *     - name: local
  *       max_classification: secret
  *       description: In-house model. Holds everything.
+ *       llm: external        # optional; edge suggestions, ADR 0111
  *     - name: cloud
  *       max_classification: internal
  *       disclosure: L1
@@ -359,6 +385,13 @@ export function parseTrustSpaces(markdown: string | null | undefined): TrustSpac
     } else if (row.reranker !== undefined) {
       space.reranker = "local";
     }
+    // The same for the language model of the edge suggestions.
+    const llm = parseLlmConsent(row.llm);
+    if (llm) {
+      space.llm = llm;
+    } else if (row.llm !== undefined) {
+      space.llm = "local";
+    }
     // Same direction: unreadable means write_only.
     if (row.cloud_access === "read_write") {
       space.cloud_access = "read_write";
@@ -388,6 +421,7 @@ export function serializeTrustSpaces(policy: TrustSpacePolicy): string {
       }
       if (s.disclosure) lines.push(`      disclosure: ${s.disclosure}`);
       if (s.reranker) lines.push(`      reranker: ${s.reranker}`);
+      if (s.llm) lines.push(`      llm: ${s.llm}`);
       return lines.join("\n");
     })
     .join("\n");

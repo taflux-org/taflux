@@ -325,7 +325,7 @@ is chosen must answer how an administrator reaches the DMZ host at all
 - A model server on the DMZ host only for an endpoint under `read_write`.
 - TLS certificates for `postgres-cloud` and the gateway.
 - The separation check of §5.6.
-- Description in [`betrieb-container.md`](../betrieb-container.md).
+- Description in [`run-in-containers.md`](../run-in-containers.md).
 
 <a id="tfx-5b15717"></a>
 ## 7. Effort (estimated, not measured)

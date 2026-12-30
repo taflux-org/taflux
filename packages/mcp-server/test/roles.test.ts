@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
 import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
 import { toolsWithoutRoleRule } from "../src/roles.js";
 import { buildServer } from "../src/server.js";
+import { seenNow } from "./helpers.js";
 
 /**
  * Roles per bundle (ADR 0014), on the demo
@@ -156,6 +157,7 @@ describe("confirmer", () => {
     const ok = await call(MARTIN, "confirm_section", {
       file: BRANDABSCHNITTE,
       section_id: PLANEN,
+      seen_hash: await seenNow(root, BRANDABSCHNITTE, PLANEN),
     });
     expect(ok.isError, JSON.stringify(ok)).toBeFalsy();
     expect(await file(BRANDABSCHNITTE)).toMatch(/id: sec-86ae, [^\n]*verified: \[\{ by: human:martin\.graf/);
@@ -194,7 +196,12 @@ describe("confirmer", () => {
   });
 
   it("an agent never confirms, also for a person who may", async () => {
-    const r = await call(THOMAS, "confirm_section", { file: BRANDABSCHNITTE, section_id: PLANEN }, "agent");
+    const r = await call(
+      THOMAS,
+      "confirm_section",
+      { file: BRANDABSCHNITTE, section_id: PLANEN, seen_hash: await seenNow(root, BRANDABSCHNITTE, PLANEN) },
+      "agent",
+    );
     expect(r.isError).toBe(true);
     expect(await file(BRANDABSCHNITTE)).not.toMatch(/sec-86ae[^\n]*verified/);
   });
@@ -331,6 +338,7 @@ describe("admin", () => {
     const martin = await call(MARTIN, "confirm_section", {
       file: BRANDABSCHNITTE,
       section_id: PLANEN,
+      seen_hash: await seenNow(root, BRANDABSCHNITTE, PLANEN),
     });
     expect(reason(martin)).toBe("role_missing_confirmer");
   });
@@ -414,15 +422,6 @@ describe("list_bundles names nothing the person may not read", () => {
     await seedPersonalInbox();
     const martin = await call(MARTIN, "list_bundles", {});
     expect(martin.structuredContent!.plain_folders).toContain("personal/inbox");
-  });
-});
-
-describe("the log of deliveries is for admins", () => {
-  it("holds everyone's search queries: refused to someone who is no admin", async () => {
-    const thomas = await call(THOMAS, "list_deliveries", {});
-    expect(reason(thomas)).toBe("role_missing_admin");
-    const petra = await call(PETRA, "list_deliveries", {});
-    expect(petra.isError, JSON.stringify(petra)).toBeFalsy();
   });
 });
 

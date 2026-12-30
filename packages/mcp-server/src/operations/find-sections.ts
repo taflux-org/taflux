@@ -729,7 +729,7 @@ async function rankedByMeaning(
  * The review view (`reviewRows` and `applyQuery`, editor corpus.ts and
  * query.ts): one row per queue item, joined with the directory for depth,
  * text and state; filtered and ordered here, then one page. The queue is
- * what `list_review_queue` gives the editor, filtered by the reader circle.
+ * what `list_review_queue` gives the editor, filtered by the reader groups.
  */
 async function reviewPage(
   deps: FindDeps,
@@ -1043,7 +1043,7 @@ export interface OverviewResult {
   bundles: string[];
   /** The sections' own types, sorted as the editor sorted them. */
   kinds: string[];
-  /** Notes with text written past taflux, for the quarantine view. */
+  /** Notes with text written outside taflux, for the quarantine view. */
   unaddressed: { file: string; title: string; count: number; outside_bundles?: true }[];
   /** The three sections confirmed last, newest first. */
   recent: FoundRow[];

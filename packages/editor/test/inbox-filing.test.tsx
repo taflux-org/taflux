@@ -110,7 +110,7 @@ describe("filing the inbox in a window", () => {
     expect(where().value).toBe("bundles/alpha");
     await waitFor(() => expect(row("alpha").hasAttribute("data-selected")).toBe(true));
     expect(row("alpha").textContent).toContain("proposed");
-    // Who reads it there, and that the circle changes.
+    // Who reads it there, and that the reader groups change.
     expect(row("foundation").textContent).toContain("readable by everyone");
     expect(row("foundation").textContent).toContain("different readers");
     expect(screen.getByRole("button", { name: "File into bundles/alpha" })).toBeTruthy();

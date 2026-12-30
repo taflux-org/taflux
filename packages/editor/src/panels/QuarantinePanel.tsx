@@ -1,5 +1,5 @@
 import { type JSX, useRef, useState } from "react";
-import { type Adapter, errorText, type QuarantineItem } from "../lib/adapter.js";
+import { type Adapter, errorReason, errorText, type QuarantineItem } from "../lib/adapter.js";
 import { useBundleRights } from "../lib/bundle-rights.js";
 import { useI18n } from "../lib/i18n.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
@@ -62,10 +62,16 @@ export function QuarantineDetail(props: QuarantineDetailProps): JSX.Element {
         tool,
         tool === "apply_proposal"
           ? { file: item.file, target_file: proposalTarget }
-          : { file: item.file, section_id: item.section_id },
+          : {
+              file: item.file,
+              section_id: item.section_id,
+              ...(tool === "confirm_section" ? { seen_hash: item.seen_hash } : {}),
+            },
       );
       if (res.isError) {
         props.onToast(serverMessage(res, t("quar.failed")), true);
+        // Changed since: load it again, to be read first.
+        if (errorReason(res) === "confirm_not_as_seen") await props.onDone();
         return;
       }
       props.onToast(done);

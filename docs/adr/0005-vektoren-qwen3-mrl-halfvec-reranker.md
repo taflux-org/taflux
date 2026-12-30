@@ -102,5 +102,5 @@ zusätzliche Stufe vor dem groben Durchgang möglich.
   `postgres-index.ts` (`vecRankList`, `rerankHead`);
   `packages/knowledge-store/src/trust-spaces.ts` (`reranker`);
   `compose.yaml` (`x-search-env`, Dienst `models`); `docker/rpxy/models.toml`
-- Betrieb: [`betrieb-container.md`](../betrieb-container.md) §2a (Modelle auf dem Mac)
+- Betrieb: [`run-in-containers.md`](../run-in-containers.md) §2a (Modelle auf dem Mac)
 - Entwurf: [`entwurf/datenbank-und-skalierung.md`](../entwurf/datenbank-und-skalierung.md) §10b

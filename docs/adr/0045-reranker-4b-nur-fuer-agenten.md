@@ -101,5 +101,5 @@ auf dem Mac statt rund 6 GB.
 - Schalter: `packages/mcp-server/src/operations/search-index.ts`
   (`editorSearchRerank`, `rerankSettingsFor`); Test:
   `packages/mcp-server/test/find-sections-meaning.test.ts`.
-- Betrieb: [`betrieb-container.md`](../betrieb-container.md), §2a «Modelle
+- Betrieb: [`run-in-containers.md`](../run-in-containers.md), §2a «Modelle
   auf dem Mac».

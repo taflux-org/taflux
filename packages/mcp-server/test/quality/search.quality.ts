@@ -12,7 +12,6 @@ import { PostgresVecIndex, type QueryExplain, type QueryExplainCandidate } from 
 import { TEST_TEMPLATE_DB, testPgUrl, testPgUrlFor } from "@taflux/retrieval/testing";
 import pg from "pg";
 import { afterAll, beforeAll, describe, it } from "vitest";
-import { NullAuditLog } from "../../src/audit.js";
 import { loadBundleMap } from "../../src/bundle-registry.js";
 import { grossScenario } from "../../src/demo/fixture-gross.js";
 import { generateDemo } from "../../src/demo/generate.js";
@@ -417,7 +416,7 @@ beforeAll(async () => {
   } catch (err) {
     throw new Error(
       `The embedding model does not answer at ${env.TAFLUX_EMBED_URL}: ${(err as Error).message}. ` +
-        "Start it as in docs/betrieb-container.md, «Modelle auf dem Mac».",
+        "Start it as in docs/technical/guides/run-the-models-on-a-mac.md.",
     );
   }
   const rerank = rerankSettingsFor(undefined, env)!;
@@ -426,7 +425,7 @@ beforeAll(async () => {
   } catch (err) {
     throw new Error(
       `The reranker does not answer at ${env.TAFLUX_RERANK_URL}: ${(err as Error).message}. ` +
-        "Start it as in docs/betrieb-container.md, «Modelle auf dem Mac».",
+        "Start it as in docs/technical/guides/run-the-models-on-a-mac.md.",
     );
   }
 
@@ -446,7 +445,6 @@ beforeAll(async () => {
     git: new SystemGit(root),
     embedder,
     spaces: [{ name: closed, url }],
-    audit: new NullAuditLog(),
     ...tuning,
     log: (l) => console.log(`[Einlesen] ${l}`),
   });

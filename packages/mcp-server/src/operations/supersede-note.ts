@@ -6,6 +6,7 @@ import {
   formatTo,
   type GitAuthor,
   type GitPort,
+  getSection,
   type IndexPort,
   isSectionId,
   linkHref,
@@ -21,6 +22,7 @@ import {
   replaceSectionBody,
   rewriteLinks,
   type SectionState,
+  seenHash,
   TafluxError,
   termForRole,
   WriteRuleError,
@@ -60,7 +62,7 @@ import { composeExtraNote, finalizeWrite, loadVocabulary } from "./write-path.js
  *                   one: each current section becomes `superseded`, with
  *                   the new one as successor. References left behind
  *                   follow it.
- *      placeholder  the destination has a narrower reader circle (point 3):
+ *      placeholder  the destination has narrower reader groups (point 3):
  * leaving the text, or a pointer to
  *                   where it went, in the wider bundle would keep showing
  *                   what was meant to leave it. Every section keeps its id
@@ -132,7 +134,7 @@ export interface SupersedeResult {
 /** What the old note's text becomes in `placeholder` mode. */
 export const DEFAULT_PLACEHOLDER = {
   title: "Moved to a protected area",
-  text: "This content was moved to a bundle with a narrower reader circle.",
+  text: "This content was moved to a bundle with narrower reader groups.",
 };
 
 /** One line, 1–200 characters, nothing that would make Markdown structure. */
@@ -168,7 +170,7 @@ export async function supersedeNoteOp(
 ): Promise<SupersedeResult> {
   if (actor !== "human") {
     throw new WriteRuleError(
-      `superseding a note chooses its reader circle and retires the old ` +
+      `superseding a note chooses its reader groups and retires the old ` +
         `one: a governance decision that belongs to a human`,
       { reason: "supersede_human_only" },
     );
@@ -417,10 +419,14 @@ export async function supersedeNoteOp(
     if (s.validity !== "current") continue;
     const oldIdOf = [...idMap].find(([, n]) => n === s.id)?.[0];
     const seen = oldIdOf ? args.seen?.[oldIdOf] : undefined;
+    const copied = getSection(newDoc, s.id);
     try {
       await confirmSectionOp(fs, git, author, index, actor, {
         file: destination,
         section_id: s.id,
+        // Her text, copied in this very call under the write lock;
+        // `base_fingerprint` above checked that it is the one she saw.
+        seen_hash: copied ? seenHash(copied.title, copied.body) : "",
         ...(seen ? { seen_classification: seen } : {}),
       });
       confirmed.push(s.id);

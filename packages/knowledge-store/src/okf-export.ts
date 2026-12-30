@@ -442,7 +442,7 @@ export function exportBundleToOkf(input: ExportInput): ExportResult {
   }
 
   for (const note of notes) {
-    // Id-less sections are text written past taflux that no rule and no human
+    // Id-less sections are text written outside taflux that no rule and no human
     // has seen; they cannot be filtered one by one (no address), so the whole
     // file is held back.
     const foreign = unaddressedSections(note.doc);
@@ -450,7 +450,7 @@ export function exportBundleToOkf(input: ExportInput): ExportResult {
       omitted.push({
         file: note.file,
         reason:
-          `${foreign.length} section(s) without a stored id — text written past ` +
+          `${foreign.length} section(s) without a stored id — text written outside ` +
           `taflux. Take it in with adopt_unaddressed_sections, then review it.`,
       });
       continue;

@@ -22,7 +22,7 @@ import {
   withPreviousBodies,
   writeSection,
 } from "../operations.js";
-import { notReadableError, readerView } from "../reader-circle.js";
+import { notReadableError, readerView } from "../reader-groups.js";
 import { askerOf, type ToolContext } from "./context.js";
 import { deliveryFinding } from "./delivery-finding.js";
 import {
@@ -59,7 +59,7 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
         const listed = await listNotes(ctx.fs, args.prefix, {
           human: ctx.actor === "human",
         });
-        // And only from bundles the asker may read (reader circle): the list
+        // And only from bundles the asker may read (reader groups): the list
         // carries titles.
         const reader = await readerView(ctx.fs, askerOf(ctx));
         const notes = listed.filter((n) => reader.mayReadFile(n.file));
@@ -82,7 +82,7 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
         "frontmatter and an ordered list of sections, each with its stable id, " +
         "title, depth, body, its stored governance state and the derived values " +
         "(trust, OKF tier, last_reviewed, stale_after). Read-only, and it " +
-        "never invents an id: a section without a stored id (text written past " +
+        "never invents an id: a section without a stored id (text written outside " +
         "taflux) is not returned. With last_change: true also who last changed " +
         "the file and when, as git recorded it. With precedence_hidden: true " +
         "also, per section, the count of precedence edges whose other side " +
@@ -117,7 +117,10 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
         if (!read) {
           return fail(new TafluxError("not_found", `note not found: ${args.file}`));
         }
-        const note = await withPreviousBodies(read, ctx.git);
+        // The replaced text comes out of git's history, so only a person gets
+        // it (ADR 0110): an agent could otherwise read what was taken out of
+        // the section. Fail closed: any other actor gets the current text.
+        const note = ctx.actor === "human" ? await withPreviousBodies(read, ctx.git) : read;
         // «Zuletzt geändert von» from git, instead of a list of changes in
         // the file. Only on request: the editor reads
         // every note at start and asks for this only for the open one.
@@ -231,7 +234,7 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
           candidates,
           (f) => reader.mayReadFile(f),
         );
-        // Changed past taflux and not committed: the
+        // Changed outside taflux and not committed: the
         // editor says so; every write to the file is refused until then
         // (fs-adapter.ts, `withWriteScope`). Unknown without the git check.
         // The directory first (no git process when it can
@@ -445,8 +448,8 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
     async (args) => {
       try {
         const index = await ctx.getIndex();
-        // Resolved from the manifests on every call, never cached: a changed
-        // reader circle applies to the next search. The principal is the
+        // Resolved from the manifests on every call, never cached: changed
+        // reader groups apply to the next search. The principal is the
         // server-set actor until people sign in (Meilenstein 5, Schritt 3);
         // it never comes from the tool arguments.
         const bundleMap = await loadBundleMap(ctx.fs);
@@ -499,12 +502,9 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
             };
           }),
         };
-        // Computed for every delivery, not only when it would be shown, so
-        // timing reveals nothing and the audit log has no gaps.
+        // Counted for every search, not only when it would be shown, so
+        // timing reveals nothing.
         const finding = await deliveryFinding(ctx, args.query, args.limit, args.mode ?? "permissive");
-        // An exception or contradiction whose other side this space does not
-        // admit goes to the log only (L3), never to the model.
-        await ctx.spaces?.hiddenPrecedenceFor(found.hits, terms, String(finding.structured.delivery_id ?? ""));
         return ok(`${renderSearch(result)}\n\n${finding.text}`, {
           hits: result.hits,
           toc: result.toc,
@@ -524,8 +524,8 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
 /**
  * `similar_sections` (ADR 0075): what the editor's panel «Zusammenhang»
  * lists under «Ähnlich». The hybrid search over the readable bundles,
- * without reranker, the section itself left out. No delivery line and no
- * precedence: a person reads the hits, and opens them to see more.
+ * without reranker, the section itself left out. No finding about left-out
+ * sections and no precedence: a person reads the hits, and opens them to see more.
  */
 function registerSimilarSections(reg: RegisterTool, ctx: ToolContext): void {
   reg(
@@ -536,8 +536,7 @@ function registerSimilarSections(reg: RegisterTool, ctx: ToolContext): void {
         "For people in the editor: the sections most similar to `query` " +
         "(usually the title and text of the section being read), from the " +
         "bundles the person may read, best first. `except` leaves that " +
-        "section itself out. Without reranker, and not logged as a " +
-        "delivery: nothing goes to a model.",
+        "section itself out. Without reranker: nothing goes to a model.",
       inputSchema: {
         query: z.string().trim().min(1).max(2000),
         except: z.object({ file: z.string(), section_id: z.string() }).optional(),

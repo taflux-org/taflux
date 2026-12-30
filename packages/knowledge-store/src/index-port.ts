@@ -45,7 +45,7 @@ export interface IndexEntry {
   /**
    * That bundle's `readers` as the manifest names them at the indexed
    * commit. The search index stores a section in the partition of its
-   * bundle's reader circle (ADR 0071); required whenever `bundle_id` is
+   * bundle's reader groups (ADR 0071); required whenever `bundle_id` is
    * set, an entry without it is refused there.
    */
   readers?: readonly string[];
@@ -65,7 +65,7 @@ export type QueryMode = "permissive" | "strict";
 export interface QueryOptions {
   /**
    * The bundles this search may draw from. Required and without a default:
-   * a query that forgot it would search every bundle, and the reader circle
+   * a query that forgot it would search every bundle, and the reader groups
    * of each manifest (`readers`) would be ignored without anyone seeing it.
    * Only `readableBundlesFor` (bundles.ts) makes this value. Implementations
    * apply it before ranking, in both arms (text and vector), so a section
@@ -282,16 +282,7 @@ export interface IndexPort {
    * `classify`, and returns only a count: no ids, titles, ranks or scores.
    * The predicate keeps this layer unaware of trust spaces.
    */
-  countWithheld?(
-    input: ClassifyInput,
-    admits: (section: OmissionSubject) => boolean,
-    /**
-     * Receives the ids of withheld sections (L3 detail). A callback rather
-     * than a return value, so the ids can go to the audit log without ever
-     * reaching the caller.
-     */
-    onWithheld?: (sectionIds: string[]) => void,
-  ): Promise<WithheldCount>;
+  countWithheld?(input: ClassifyInput, admits: (section: OmissionSubject) => boolean): Promise<WithheldCount>;
 }
 
 /**

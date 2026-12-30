@@ -703,7 +703,7 @@ export const KGI_STEPS: Step[] = [
   // --- Projekte (A–E) ------------------------------------------------------
   { kind: "clock", at: "2026-03-23T08:00:00Z" },
   // Every project says «Entrauchung» and «Tiefgarage»: who finds which is
-  // decided by the reader circle alone (scenario 1).
+  // decided by the reader groups alone (scenario 1).
   note(
     "pa.stand",
     "andrea.keller",

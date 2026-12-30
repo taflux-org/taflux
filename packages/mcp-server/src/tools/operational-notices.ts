@@ -7,7 +7,7 @@ import {
   type OperationalNoticeSummary,
   readOperationalNotices,
 } from "../operational-notices.js";
-import { readerView } from "../reader-circle.js";
+import { readerView } from "../reader-groups.js";
 import { SERVER_VERSION } from "../version.js";
 import { askerOf, type ToolContext } from "./context.js";
 import { fail, ok, type RegisterTool } from "./result.js";

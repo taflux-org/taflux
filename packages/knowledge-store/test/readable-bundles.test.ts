@@ -45,7 +45,7 @@ const MAP = new BundleMap(
   ROLES,
 );
 
-describe("readableBundlesFor: the reader circle, per principal", () => {
+describe("readableBundlesFor: the reader groups, per principal", () => {
   it.each([
     ["agent", ["bnd_bundles_foundation", "bnd_bundles_internal"]],
     ["human", ["bnd_bundles_foundation", "bnd_bundles_internal", "bnd_bundles_personal"]],
@@ -112,7 +112,7 @@ describe("a search cannot be written without the readable bundles (type tests)",
   });
 });
 
-describe("persons (ADR 0011): the reader circle by a person's groups", () => {
+describe("persons (ADR 0011): the reader groups by a person's groups", () => {
   const person = (id: string, groups: string[]): Person => ({
     id,
     name: id,
@@ -151,7 +151,7 @@ describe("persons (ADR 0011): the reader circle by a person's groups", () => {
 
 // The comparison by group name (`covers`), for the repository scope
 // warning, asserted directly.
-describe("reader circles compared by group name, with sign-in (ADR 0011, point 9)", () => {
+describe("reader groups compared by group name, with sign-in (ADR 0011, point 9)", () => {
   // With sign-in, schema/roles.md declares the groups without members: the
   // identity provider knows who is in them, taflux does not.
   const SIGNED_IN = new RoleRegistry({
@@ -166,7 +166,7 @@ describe("reader circles compared by group name, with sign-in (ADR 0011, point 9
   };
   const of = (ns: string): string[] => readers[ns] ?? [];
 
-  it("a circle covers another when it names every group of it, or everyone", () => {
+  it("a set of reader groups covers another when it names every group of it, or everyone", () => {
     expect(SIGNED_IN.covers(of("b"), of("a"))).toBe(true);
     expect(SIGNED_IN.covers(of("open"), of("a"))).toBe(true);
   });

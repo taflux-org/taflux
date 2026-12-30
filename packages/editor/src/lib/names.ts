@@ -20,6 +20,10 @@ export function isAllowedFileName(name: string): boolean {
   return name.endsWith(".md") && isAllowedName(name.slice(0, -3));
 }
 
+export function isReservedFileName(name: string): boolean {
+  return name === "index.md" || name === "log.md";
+}
+
 export function suggestName(text: string): string {
   const base = text
     // German umlauts as German writes them without:
@@ -40,7 +44,8 @@ export function suggestName(text: string): string {
 }
 
 export function suggestFileName(text: string): string {
-  return `${suggestName(text.replace(/\.md$/i, ""))}.md`;
+  const name = `${suggestName(text.replace(/\.md$/i, ""))}.md`;
+  return isReservedFileName(name) ? name.replace(/\.md$/, "-note.md") : name;
 }
 
 /**

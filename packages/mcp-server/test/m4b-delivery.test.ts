@@ -1,10 +1,10 @@
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { TrustSpace } from "@taflux/knowledge-store";
 import { modelDisclosureFor, parseDisclosure, parseTrustSpaces, resolveTrustSpace } from "@taflux/knowledge-store";
-import { afterEach, describe, expect, it } from "vitest";
-import { auditPathFor } from "../src/audit.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { type DeliveryRecord, modelFinding } from "../src/delivery.js";
 import { buildServer } from "../src/server.js";
 import {
@@ -182,15 +182,7 @@ describe("the count is real, not decoration", () => {
       // the visible hits legitimately carry scores, and a blanket search for
       // "score" would flag those and prove nothing about the finding.
       expect(new Set(Object.keys(structured))).toEqual(
-        new Set([
-          "hits",
-          "toc",
-          "delivery_id",
-          "omissions_checked",
-          "possible_omissions",
-          "potential_omissions",
-          "omission_reason",
-        ]),
+        new Set(["hits", "toc", "omissions_checked", "possible_omissions", "potential_omissions", "omission_reason"]),
       );
       const blob = JSON.stringify(structured) + text;
       expect(blob).not.toContain(SECRET_ID);
@@ -256,7 +248,6 @@ describe("the count is real, not decoration", () => {
       // question nobody asked.
       expect(structured.omissions_checked).toBeUndefined();
       expect(structured.potential_omissions).toBeUndefined();
-      expect(structured.delivery_id).toMatch(/^dlv-/);
     } finally {
       await c.close();
     }
@@ -291,7 +282,6 @@ describe("the switch actually switches", () => {
       expect(structured.potential_omissions).toBeUndefined();
       expect(structured.possible_omissions).toBeUndefined();
       expect(text).not.toMatch(/incomplete|potential omission|confidentiality/);
-      expect(structured.delivery_id).toMatch(/^dlv-/);
     } finally {
       await c.close();
     }
@@ -367,12 +357,7 @@ describe("an unchecked delivery is not a clean one", () => {
   // The single most misleading answer this code could give is "0 omissions"
   // when the check never ran: it asserts a completeness nobody established.
   const base: DeliveryRecord = {
-    delivery_id: "dlv-000000000000",
-    space: "cloud",
-    profile: "read-write",
-    reason: "confidentiality",
     count: { withheld: 0, checked: false },
-    at: "2026-05-01T00:00:00Z",
   };
 
   it("states the uncertainty above L0 instead of implying completeness", () => {
@@ -386,7 +371,7 @@ describe("an unchecked delivery is not a clean one", () => {
   it("still says nothing at L0, because L0 says nothing", () => {
     const f = modelFinding(base, "L0");
     expect(f.text).not.toMatch(/could not be determined/);
-    expect(Object.keys(f.structured)).toEqual(["delivery_id"]);
+    expect(f.structured).toEqual({});
   });
 
   it("distinguishes a checked zero from an unchecked one", () => {
@@ -396,119 +381,47 @@ describe("an unchecked delivery is not a clean one", () => {
   });
 });
 
-describe("the L3 detail reaches the log and nowhere else", () => {
-  it("writes the withheld section ids to the audit log at L0", async () => {
-    // The asymmetry that lets the log be L3 while the model channel is L0: the
-    // ids never travel outward. `countWithheld` returns a count; the ids reach
-    // the file through a sink the closed closure owns. So the strictest possible
-    // model disclosure and the fullest possible record coexist.
-    await seed("L0");
-    const c = await connect({ trustSpace: "cloud" });
-    try {
-      const { text, structured } = await search(c, SECRET_QUERY);
-      // The model was told nothing.
-      expect(structured.potential_omissions).toBeUndefined();
-      expect(text).not.toContain(SECRET_ID);
+describe("a search is recorded nowhere (ADR 0112)", () => {
+  /** Every file under `.taflux/`, as one text; empty without the folder. */
+  const logs = async (): Promise<string> => {
+    const dir = join(bundle.root, ".taflux");
+    const names = await readdir(dir, { recursive: true }).catch(() => [] as string[]);
+    const texts = await Promise.all(names.map((n) => readFile(join(dir, n), "utf8").catch(() => "")));
+    return texts.join("\n");
+  };
 
-      const lines = (await readFile(auditPathFor(bundle.root, new Date().toISOString()), "utf8"))
-        .trim()
-        .split("\n")
-        .map((l) => JSON.parse(l) as Record<string, unknown>);
-
-      const id = structured.delivery_id as string;
-      const delivery = lines.find((l) => l.kind === "delivery" && l.delivery_id === id);
-      const omission = lines.find((l) => l.kind === "omission" && l.delivery_id === id);
-      // Both lines, tied by the same id.
-      expect(delivery).toBeDefined();
-      expect(delivery!.query).toBe(SECRET_QUERY);
-      expect(delivery!.space).toBe("cloud");
-      expect(omission).toBeDefined();
-      expect(omission!.section_ids).toEqual([SECRET_ID]);
-      expect(omission!.reason).toBe("confidentiality");
-    } finally {
-      await c.close();
-    }
-  });
-
-  it("writes a delivery line even when nothing was withheld", async () => {
-    // Same reason the delivery_id is always minted: a line that appeared only
-    // in the omission case would make its own presence the bit L0 withholds —
-    // and anyone with read access to the log would have an oracle.
-    await seed();
-    const c = await connect({ trustSpace: "cloud" });
-    try {
-      const { structured } = await search(
-        c,
-        // Not "… client timeout", nor "auth service …": see the
-        // unrelated-query test.
-        "issues short-lived tokens",
-      );
-      const lines = (await readFile(auditPathFor(bundle.root, new Date().toISOString()), "utf8"))
-        .trim()
-        .split("\n")
-        .map((l) => JSON.parse(l) as Record<string, unknown>);
-      const id = structured.delivery_id as string;
-      expect(lines.some((l) => l.kind === "delivery" && l.delivery_id === id)).toBe(true);
-      expect(lines.some((l) => l.kind === "omission" && l.delivery_id === id)).toBe(false);
-    } finally {
-      await c.close();
-    }
-  });
-});
-
-describe("get_delivery_status is app-only", () => {
-  it("is not offered to the model at all", async () => {
+  it.each([
+    ["cloud", "permissive"],
+    ["local", "permissive"],
+    ["local", "strict"],
+  ])("in %s, %s: neither the text of the search nor what was left out", async (trustSpace, mode) => {
     await seed("L2");
-    const agent = await connect({ actor: "agent", trustSpace: "cloud" });
+    const c = await connect({ trustSpace });
     try {
-      const names = (await agent.client.listTools()).tools.map((t) => t.name);
-      // Absence, not refusal: a model that could call it would read back the
-      // count the disclosure level withheld.
+      const res = await c.client.callTool({ name: "search_knowledge", arguments: { query: SECRET_QUERY, mode } });
+      expect(res.isError).toBeFalsy();
+      // The endpoint takes its request back after the answer, without
+      // making the caller wait for it.
+      await vi.waitFor(async () => expect(await logs()).not.toContain(SECRET_QUERY), { timeout: 5_000 });
+      const log = await logs();
+      expect(log).not.toContain(SECRET_ID);
+      expect(log).not.toContain('"delivery"');
+      expect(log).not.toContain('"omission"');
+    } finally {
+      await c.close();
+    }
+  });
+
+  it("the tools that read the searches back are gone, also for a person", async () => {
+    await seed("L2");
+    const c = await connect({ actor: "human" });
+    try {
+      const names = (await c.client.listTools()).tools.map((x) => x.name);
+      expect(names).toContain("search_knowledge");
+      expect(names).not.toContain("list_deliveries");
       expect(names).not.toContain("get_delivery_status");
     } finally {
-      await agent.close();
-    }
-  });
-
-  it("tells the human the count even where the model got L0", async () => {
-    // The human column of the matrix is L2 regardless of the space — the switch
-    // governs the model channel only. This is the path by which a user learns
-    // what was left out when the operator chose silence toward the model.
-    await seed("L0"); // the operator chose silence; the human is unaffected
-    const human = await connect({ actor: "human", trustSpace: "cloud" });
-    try {
-      const { structured } = await search(human, SECRET_QUERY);
-      expect(structured.potential_omissions).toBeUndefined(); // model channel: L0
-      const id = structured.delivery_id as string;
-
-      const res = (await human.client.callTool({
-        name: "get_delivery_status",
-        arguments: { delivery_id: id },
-      })) as { structuredContent?: Record<string, unknown> };
-      const st = res.structuredContent ?? {};
-      expect(st.known).toBe(true);
-      expect(st.checked).toBe(true);
-      expect(st.withheld).toBe(1);
-      expect(st.reason).toBe("confidentiality");
-      expect(st.space).toBe("cloud");
-      expect(st.session_deliveries_with_omissions).toBe(1);
-    } finally {
-      await human.close();
-    }
-  });
-
-  it("reports an unknown id as unknown, never as clean", async () => {
-    await seed();
-    const human = await connect({ actor: "human", trustSpace: "cloud" });
-    try {
-      const res = (await human.client.callTool({
-        name: "get_delivery_status",
-        arguments: { delivery_id: "dlv-ffffffffffff" },
-      })) as { structuredContent?: Record<string, unknown> };
-      expect(res.structuredContent?.known).toBe(false);
-      expect(res.structuredContent?.withheld).toBeUndefined();
-    } finally {
-      await human.close();
+      await c.close();
     }
   });
 });
@@ -594,13 +507,8 @@ describe("trust omissions are reported separately, and never summed", () => {
     // compare strict and permissive runs and derive the confidentiality count
     // that L0 hides.
     const both: DeliveryRecord = {
-      delivery_id: "dlv-000000000000",
-      space: "cloud",
-      profile: "read-write",
-      reason: "confidentiality",
       count: { withheld: 1, checked: true },
       trust: { withheld: 1, checked: true },
-      at: "2026-05-01T00:00:00Z",
     };
     const f = modelFinding(both, "L2");
     expect(f.structured.potential_omissions).toBe(1);
@@ -620,13 +528,8 @@ describe("trust omissions are reported separately, and never summed", () => {
     // either way, which is counted in the endpoint's own index.
     const f = modelFinding(
       {
-        delivery_id: "dlv-000000000000",
-        space: "cloud",
-        profile: "read-write",
-        reason: "confidentiality",
         count: { withheld: 0, checked: false },
         trust: { withheld: 2, checked: true },
-        at: "2026-05-01T00:00:00Z",
       },
       "L2",
     );
@@ -647,151 +550,6 @@ describe("trust omissions are reported separately, and never summed", () => {
       expect(text).toMatch(/may be further omissions it did not detect/);
     } finally {
       await c.close();
-    }
-  });
-});
-
-describe("the deliveries view — point 8", () => {
-  it("shows a delivery made by a different process", async () => {
-    // The reason the view reads the log and not this process's memory. The
-    // interesting deliveries are the cloud agent's; the editor is a separate
-    // process in the closed space. They meet on the file both append to.
-    await seed("L0"); // incidental here: the model channel is not what is tested
-
-    const cloud = await connect({ trustSpace: "cloud" });
-    let id: string;
-    try {
-      const { structured } = await search(cloud, SECRET_QUERY);
-      id = structured.delivery_id as string;
-      // At L0 the cloud caller was told nothing.
-      expect(structured.potential_omissions).toBeUndefined();
-    } finally {
-      await cloud.close();
-    }
-
-    // A different server object, human actor, closed space — the editor.
-    const editor = await connect({ actor: "human" });
-    try {
-      const res = (await editor.client.callTool({
-        name: "list_deliveries",
-        arguments: {},
-      })) as { structuredContent?: Record<string, unknown> };
-      const rows = res.structuredContent?.deliveries as Record<string, unknown>[] | undefined;
-      const row = rows?.find((r) => r.delivery_id === id);
-      expect(row).toBeDefined();
-      expect(row!.space).toBe("cloud");
-      expect(row!.withheld).toBe(1);
-      expect(row!.query).toBe(SECRET_QUERY);
-      expect(res.structuredContent?.with_omissions).toBe(1);
-    } finally {
-      await editor.close();
-    }
-  });
-
-  it("reports at L2 — counts and reasons, never the sections", async () => {
-    // The log holds `section_ids`; the view drops them. The disclosure matrix
-    // gives the human channel L2 and L3 to the log alone. Widening that may be
-    // reasonable one day, but not in passing while building a list.
-    await seed();
-    const cloud = await connect({ trustSpace: "cloud" });
-    try {
-      await search(cloud, SECRET_QUERY);
-    } finally {
-      await cloud.close();
-    }
-    const editor = await connect({ actor: "human" });
-    try {
-      const res = (await editor.client.callTool({
-        name: "list_deliveries",
-        arguments: {},
-      })) as {
-        structuredContent?: Record<string, unknown>;
-        content?: { text?: string }[];
-      };
-      const blob = JSON.stringify(res.structuredContent) + (res.content ?? []).map((c) => c.text ?? "").join("");
-      expect(blob).not.toContain(SECRET_ID);
-      expect(blob).not.toContain("section_ids");
-      // …and the vagueness is carried into the view, not left in the tool result.
-      expect(blob).toMatch(/estimates from a relevance check/);
-    } finally {
-      await editor.close();
-    }
-  });
-
-  it("keeps the two omission kinds apart in the view as well", async () => {
-    await seed();
-    // Local, not cloud as before taflux-okf/1: strict mode only drops
-    // something where unconfirmed text is admitted at all (see above).
-    const cloud = await connect({ trustSpace: "local" });
-    try {
-      await cloud.client.callTool({
-        name: "search_knowledge",
-        arguments: {
-          query: "auth service client timeout",
-          limit: 50,
-          mode: "strict",
-        },
-      });
-    } finally {
-      await cloud.close();
-    }
-    const editor = await connect({ actor: "human" });
-    try {
-      const res = (await editor.client.callTool({
-        name: "list_deliveries",
-        arguments: {},
-      })) as { structuredContent?: Record<string, unknown> };
-      const rows = res.structuredContent?.deliveries as Record<string, unknown>[];
-      const row = rows[0]!;
-      // Separate fields here too. A single "omissions" column would let a
-      // reader of the view do the same subtraction the model channel cannot.
-      expect(row.trust_withheld).toBe(1);
-      expect(row.withheld).toBe(0);
-      expect(row.omissions).toBeUndefined();
-    } finally {
-      await editor.close();
-    }
-  });
-
-  it("finds a delivery in the log after the in-memory record is gone", async () => {
-    // Read-through. Before this, a restart made every earlier delivery
-    // "unknown" — truthful, but useless, with the durable record on disk the
-    // whole time.
-    await seed();
-    const cloud = await connect({ trustSpace: "cloud" });
-    let id: string;
-    try {
-      id = (await search(cloud, SECRET_QUERY)).structured.delivery_id as string;
-    } finally {
-      await cloud.close();
-    }
-    const editor = await connect({ actor: "human" });
-    try {
-      const res = (await editor.client.callTool({
-        name: "get_delivery_status",
-        arguments: { delivery_id: id },
-      })) as { structuredContent?: Record<string, unknown> };
-      const st = res.structuredContent ?? {};
-      expect(st.known).toBe(true);
-      expect(st.source).toBe("audit_log");
-      expect(st.withheld).toBe(1);
-    } finally {
-      await editor.close();
-    }
-  });
-
-  it("still reports a genuinely unknown id as unknown", async () => {
-    // Read-through must not turn "we have no record" into a guess.
-    await seed();
-    const editor = await connect({ actor: "human" });
-    try {
-      const res = (await editor.client.callTool({
-        name: "get_delivery_status",
-        arguments: { delivery_id: "dlv-ffffffffffff" },
-      })) as { structuredContent?: Record<string, unknown> };
-      expect(res.structuredContent?.known).toBe(false);
-    } finally {
-      await editor.close();
     }
   });
 });

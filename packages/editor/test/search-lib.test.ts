@@ -406,8 +406,7 @@ describe("loading goes through the same read tools as everything else", () => {
   }
 
   it("reads the notes, and never through search_knowledge", async () => {
-    // search_knowledge logs a delivery per call and skips superseded
-    // sections (E-UX1).
+    // search_knowledge skips superseded sections (E-UX1).
     const { adapter, calls } = recording();
     const corpus = await loadCorpus(adapter);
     // Then the vocabulary, for the relation names that mean a contradiction

@@ -23,13 +23,19 @@
 #              docker build --build-context pg=docker-image://taflux-pg-test .
 # Without this context the build stops at stage 3.
 
+# ---- Versions of other projects ---------------------------------------------
+# With the checksum behind it, a build next month uses the same image as
+# today's; the version before it is only for people. Security updates no
+# longer arrive by themselves: `bash scripts/images.sh` names newer images.
+ARG NODE_IMAGE=node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214
+
 # ---- Stage 1: dependencies --------------------------------------------------
 # Tool chain for native extensions of npm packages; it stays as long as a
 # package needs it.
 # git belongs here too: stage 3 (verify) inherits from this stage, and the
 # integration tests create real repositories (`git init`/`commit`). Without
 # git they fail with `spawnSync git ENOENT`.
-FROM node:26-bookworm-slim AS deps
+FROM ${NODE_IMAGE} AS deps
 WORKDIR /app
 
 RUN apt-get update \
@@ -106,7 +112,7 @@ RUN echo "== Effectiveness test: a successful leak attempt is a failure ==" \
 #
 # Stands BEFORE the runtime stage: `docker build .` without `--target`
 # builds the last stage of the file, and that should stay the taflux image.
-FROM ghcr.io/static-web-server/static-web-server:2.44.1 AS editor-ui
+FROM ghcr.io/static-web-server/static-web-server:2.44.4@sha256:9816c7236b4ff2b591f0866870943efd56887803bf6fd4e7d7195790933b58d9 AS editor-ui
 COPY --from=verify /app/packages/editor/dist /public
 # Explicit instead of silent defaults: folder and port under which the
 # entrance (docker/rpxy/editor.toml) expects the user interface.
@@ -114,7 +120,7 @@ ENV SERVER_ROOT=/public \
     SERVER_PORT=80
 
 # ---- Stage 4: runtime -------------------------------------------------------
-FROM node:26-bookworm-slim AS runtime
+FROM ${NODE_IMAGE} AS runtime
 WORKDIR /app
 
 # git is needed at runtime: every change of state is a commit.

@@ -395,6 +395,12 @@ in jedem neuen Terminal neu setzen, Abschnitt 3).
 
 ## Was im echten Betrieb anders ist
 
+> [!CAUTION]
+> **ACHTUNG: Ohne HTTPS nie im Netz freigeben.** Dieser Aufbau ist
+> unverschlüsselt. Greifen andere Rechner zu, ist HTTPS Pflicht, und dafür
+> ist verantwortlich, wer taflux betreibt. Was es braucht:
+> [HTTP, «Encryption»](../technical/interfaces/http.md#encryption).
+
 - **Ein eigener Rechner oder ein kleiner Server**, der läuft, auch wenn
   der Laptop zu ist. Die Ports bleiben an `127.0.0.1`; von aussen nur über
   einen sicheren Tunnel (zum Beispiel Tailscale) oder mit https davor.
@@ -413,4 +419,4 @@ in jedem neuen Terminal neu setzen, Abschnitt 3).
   wirklich genutzt wird. Sonst: `tc up -d --scale taflux-cloud=0
   --scale gateway-cloud=0`.
 - **Wiederherstellen einmal üben**, bevor es gebraucht wird:
-  [`betrieb-container.md`](../betrieb-container.md) §5.
+  [Restore a backup](../technical/guides/restore-a-backup.md) (englisch).

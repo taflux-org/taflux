@@ -61,6 +61,13 @@ export interface NoteContext {
   mentions: Record<string, MentionBrief[]>;
   /** Sections of this note touched by a live contradiction. */
   contradicted: string[];
+  /**
+   * Per superseded section of this note, the section that takes its place
+   * (`superseded_by`), with its title. Absent for one whose successor the
+   * asker may not read or that no longer exists: then only that it is
+   * superseded is said, never by what.
+   */
+  successors?: Record<string, { file: string; id: string; title: string }>;
 }
 
 /**
@@ -177,6 +184,7 @@ export async function noteContextOp(deps: NoteContextDeps, note: NoteView): Prom
     for (const e of s.state.edges ?? []) {
       if (e.state !== "removed") targets.add(targetId(e.to));
     }
+    if (s.state.superseded_by) targets.add(targetId(s.state.superseded_by));
   }
   const where = new Map<string, { file: string; title: string }>();
   const located = await lists.store.locate(
@@ -187,6 +195,14 @@ export async function noteContextOp(deps: NoteContextDeps, note: NoteView): Prom
     where.set(l.section_id, { file: l.path, title: l.title });
   }
   for (const s of note.sections) where.set(s.id, { file, title: s.title });
+
+  const successors: NonNullable<NoteContext["successors"]> = {};
+  for (const s of note.sections) {
+    if (s.state.validity !== "superseded" || !s.state.superseded_by) continue;
+    const id = targetId(s.state.superseded_by);
+    const at = where.get(id);
+    if (at) successors[s.id] = { file: at.file, id, title: at.title };
+  }
 
   const incoming = await lists.store.linksInto(ownIds, file, readable);
 
@@ -308,5 +324,6 @@ export async function noteContextOp(deps: NoteContextDeps, note: NoteView): Prom
     edges,
     mentions,
     contradicted: flags.rows.filter((r) => r.contradicted).map((r) => r.section_id),
+    ...(Object.keys(successors).length > 0 ? { successors } : {}),
   };
 }

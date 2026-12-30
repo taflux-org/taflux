@@ -2,7 +2,16 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildServer } from "../src/server.js";
-import { actorAsPerson, type Bundle, CONFIRMER, confirmedBy, makeBundle, noteText, REPO_MD } from "./helpers.js";
+import {
+  actorAsPerson,
+  type Bundle,
+  CONFIRMER,
+  confirmedBy,
+  makeBundle,
+  noteText,
+  REPO_MD,
+  seenNow,
+} from "./helpers.js";
 
 /**
  * The system's core path end to end: a public model files research in taflux,
@@ -181,13 +190,14 @@ describe("two surprises on that path, pinned down", () => {
         query: "navigable small world",
         limit: 20,
       });
-      const hit = (structured.hits as { file?: string; section_id?: string }[])[0]!;
+      const hit = (structured.hits as { file: string; section_id: string }[])[0]!;
       // The confirmation dates the level only when the person saw it
       // (entwurf E8: `seen_classification`); before taflux-okf/1 every
       // confirmation dated it.
       const r = await call(editor, "confirm_section", {
         file: hit.file,
         section_id: hit.section_id,
+        seen_hash: await seenNow(bundle.root, hit.file, hit.section_id),
         seen_classification: "internal",
       });
       expect(r.isError).toBe(false);

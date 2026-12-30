@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
 import { AUDIT_DIR, PERSON_AUDIT_DIR } from "../src/audit.js";
 import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
 import { buildServer } from "../src/server.js";
+import { seenNow } from "./helpers.js";
 
 /**
  * Every refusal of the decision point lands in the audit log (ADR 0021): only
@@ -77,7 +78,7 @@ async function lines(dir: string): Promise<Record<string, unknown>[]> {
 const refusals = async () => (await lines(AUDIT_DIR)).filter((l) => l.kind === "refusal");
 
 describe("refusals of the decision point are logged", () => {
-  it("reader circle: tool, reason and path; no text, no person", async () => {
+  it("reader groups: tool, reason and path; no text, no person", async () => {
     const r = await call(PETRA, "read_note", { file: "personal/loehne.md" });
     expect(r.isError).toBe(true);
     const log = await refusals();
@@ -122,6 +123,7 @@ describe("refusals of the decision point are logged", () => {
     const c = await call(THOMAS, "confirm_section", {
       file: "brandschutz/brandabschnitte.md",
       section_id: "sec-86ae",
+      seen_hash: await seenNow(root, "brandschutz/brandabschnitte.md", "sec-86ae"),
     });
     expect(c.isError).toBe(true);
     const log = await refusals();

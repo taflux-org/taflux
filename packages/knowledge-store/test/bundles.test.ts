@@ -98,7 +98,7 @@ describe("bundle ids and manifests", () => {
   });
 });
 
-describe("reader circles are declared, never inherited", () => {
+describe("reader groups are declared, never inherited", () => {
   const roles = new RoleRegistry({
     curators: ["human"],
     "projekt-alpha": ["human", "agent"],
@@ -113,7 +113,7 @@ describe("reader circles are declared, never inherited", () => {
     roles,
   );
 
-  it("each bundle states its own circle, with nothing above to fall back on", () => {
+  it("each bundle states its own reader groups, with nothing above to fall back on", () => {
     expect(map.readersOf("bundles/glossary")).toEqual([EVERYONE]);
     expect(map.readersOf("bundles/inbox")).toEqual(["curators"]);
   });
@@ -159,8 +159,8 @@ describe("reader circles are declared, never inherited", () => {
 
 // Bundles stand side by side (ADR 0017). Where that is asserted:
 //  - an edge may cross into any bundle; whoever may not read one end does not
-//    see it: gate.test.ts («an edge may point into a bundle with a narrower
-//    reader circle») and mcp-server reader-circle-tools.test.ts;
+//    see it: gate.test.ts («an edge may point into a bundle with narrower
+//    reader groups») and mcp-server reader-groups-tools.test.ts;
 //  - a binding rule makes overruling a person's weighty call:
 //    precedence-pairs.test.ts («suggestPrecedence»);
 //  - a search reaches exactly the readable bundles: readable-bundles.test.ts.
@@ -205,7 +205,7 @@ describe("every knowledge file belongs to exactly one bundle", () => {
   });
 
   it("names both failures a file can have, and they are not the same failure", () => {
-    // Zero bundles: no reader circle, index or export. Two: the nearest
+    // Zero bundles: no reader groups, index or export. Two: the nearest
     // silently wins.
     const orphan = bundleTreeProblems(flat, ["bundles/guidelines/liste.md"]);
     expect(orphan.join(" ")).toMatch(/is in no bundle/);

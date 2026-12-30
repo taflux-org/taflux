@@ -30,7 +30,7 @@ einmal:
      bestätigt eine andere Person.
    - Eine neue Überschrift ohne Abschnitts-ID sperrt die Datei für
      Schreibvorgänge, bis ein Mensch sie im Editor aufnimmt (Quarantäne →
-     «In Quarantäne aufnehmen») oder entfernt ([`betriebshandbuch.md`](../betriebshandbuch.md),
+     «In Quarantäne aufnehmen») oder entfernt ([`operations-handbook.md`](../operations-handbook.md),
      Abschnitt zu Text ohne Abschnitts-ID).
 4. **Neu indexieren:** Der Indexdienst sieht den neuen Commit bei seiner
    nächsten Prüfung, spätestens nach 5 Minuten (ADR 0007). Wer nicht warten

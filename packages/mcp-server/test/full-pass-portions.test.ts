@@ -6,7 +6,6 @@ import { type FullWrite, HashingEmbedder, PostgresCatalog, PostgresVecIndex } fr
 import { testPgUrl } from "@taflux/retrieval/testing";
 import pg from "pg";
 import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
-import { NullAuditLog } from "../src/audit.js";
 import { SystemGit } from "../src/git-adapter.js";
 import { Indexer } from "../src/indexer/indexer.js";
 import { operationalNoticesFor, readOperationalNotices } from "../src/operational-notices.js";
@@ -45,7 +44,6 @@ function newIndexer(portionNotes: number): Indexer {
       { name: "local", url: dbs.local },
       { name: "cloud", url: dbs.cloud },
     ],
-    audit: new NullAuditLog(),
     log: () => undefined,
     portionNotes,
   });

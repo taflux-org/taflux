@@ -19,7 +19,7 @@ Unterabschnitt von Context), **Considered Options** und **References**.
   - zu einem Meilenstein → in dessen Entwurf, Abschnitt «Eingänge aus
     anderen Entscheiden» (z. B. [`entwurf/meilenstein-5.md`](../entwurf/meilenstein-5.md));
   - zu keinem Meilenstein → in die Liste der offenen Punkte;
-  - zum Betrieb → in [`betrieb-container.md`](../betrieb-container.md) bzw. `INSTALL.md`.
+  - zum Betrieb → in [`run-in-containers.md`](../run-in-containers.md) bzw. `INSTALL.md`.
 - **Ein ADR wird nicht umgeschrieben.** Ändert sich der Entscheid, ersetzt
   ihn ein neuer ADR, und der alte bekommt den Status «Superseded by ADR
   nnnn». Nur Form und Sprache dürfen nachgebessert werden, nicht der
@@ -97,7 +97,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0004](0004-hybride-suche-pg-search-und-pgvector.md) | Hybrid Search: Full-Text Search mit pg_search (BM25), Vector Search mit pgvector | Accepted |
 | [0005](0005-vektoren-qwen3-mrl-halfvec-reranker.md) | Embeddings mit Qwen3-Embedding-4B, Two-Pass Retrieval (MRL, halfvec), Reranking mit Qwen3-Reranker-4B | Accepted |
 | [0006](0006-schreiben-nacheinander-sperre-je-repository.md) | Schreibvorgänge nacheinander: ein Write Lock je Repository, Dateien atomar ersetzen | Accepted |
-| [0007](0007-indexdienst-ein-schreiber-endpunkte-lesen.md) | Ein Indexdienst schreibt die Suchdatenbanken, die Endpunkte lesen nur | Accepted |
+| [0007](0007-indexdienst-ein-schreiber-endpunkte-lesen.md) | Ein Indexdienst schreibt die Suchdatenbanken, die Endpunkte lesen nur | Accepted; Zeilen im Protokoll superseded by 0112 |
 | [0008](0008-partitionierung-nach-bundle.md) | Suchtabelle partitioniert nach Bundle | Superseded by 0071 |
 | [0009](0009-suche-nur-in-lesbaren-bundles.md) | Die Suche bekommt die lesbaren Bundles als Pflichtangabe und filtert vor dem Ranking | Accepted; Punkt 5 superseded by 0017, Punkt 6 by 0022, SQLite by 0030 |
 | [0010](0010-leserkreis-an-der-werkzeuggrenze.md) | Leserkreis an der Werkzeuggrenze: Eingaben, die Wissen bezeichnen, werden vor dem Werkzeug geprüft | Accepted |
@@ -105,7 +105,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0012](0012-agenten-tokens-des-idp-direkt-pruefen.md) | Agenten: taflux prüft die Tokens des IdP selbst; welche Empfänger gelten | Accepted |
 | [0013](0013-eingang-je-bundle.md) | Eingang je Bundle: eine neue Notiz nennt ihr Ziel und wartet im Eingang dieses Bundles | Accepted |
 | [0014](0014-rollen-je-bundle.md) | Rollen je Bundle: reader, maintainer, confirmer, admin | Accepted; Punkt 7 teils abgelöst durch 0051 |
-| [0015](0015-gesperrte-bundles-unsichtbar.md) | Übersichten verraten nichts Gesperrtes: gesperrte Bundles unsichtbar, Protokoll der Auslieferungen nur für admins | Accepted; Includes superseded by 0017 |
+| [0015](0015-gesperrte-bundles-unsichtbar.md) | Übersichten verraten nichts Gesperrtes: gesperrte Bundles unsichtbar, Protokoll der Auslieferungen nur für admins | Accepted; Includes superseded by 0017, Protokoll der Auslieferungen by 0112 |
 | [0016](0016-einzelperson-ohne-idp.md) | Einzelperson: eine Person allein arbeitet ohne Identity Provider, festgelegt in der Konfiguration des Servers | Accepted; mit PostgreSQL seit 0030; in Teilen abgelöst durch 0051 |
 | [0017](0017-keine-includes-kanten-ueber-bundle-grenzen.md) | Keine Includes mehr: Bundles stehen nebeneinander, Kanten dürfen in jedes Bundle zeigen | Accepted |
 | [0018](0018-kante-verfeinert-ausnahme-nur-aus-widerspruch.md) | Kante «verfeinert» für Präzisierungen; «ausnahme_von» entsteht nur beim Auflösen eines Widerspruchs | Accepted |
@@ -161,7 +161,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0068](0068-okf-header-einzige-wahrheit.md) | Der OKF-Header ist die einzige Wahrheit: eine Datei je Notiz, eine Zeile je Abschnitt, Vertrauen abgeleitet | Accepted |
 | [0069](0069-treffer-einer-suche-mit-einer-abfrage-lesen.md) | Eine Suche liest ihre Treffer, deren Inhaltsverzeichnis und die anderen Enden ihrer Kanten mit je einer Abfrage | Accepted |
 | [0070](0070-planungsgroesse-1-000-000-notizen-gemessen.md) | Planungsgrösse 1 000 000 Notizen, gemessen: der heutige Aufbau trägt sie, mit drei Befunden bei Personen, die sehr viele Bundles lesen dürfen | Accepted |
-| [0071](0071-search-table-partitioned-by-reader-circle.md) | The search table is partitioned by reader circle, not by bundle | Accepted |
+| [0071](0071-search-table-partitioned-by-reader-groups.md) | The search table is partitioned by reader groups, not by bundle | Accepted |
 | [0072](0072-narrowed-search-index-first-exact-up-to-a-limit.md) | A search narrowed to folders asks the vector index first, compares one by one up to a limit, and says when it did not; agents may name up to five folders | Accepted |
 | [0073](0073-word-search-reads-the-note-title.md) | The word search reads the title of the note too, at a lower weight than the section's own title | Accepted |
 | [0074](0074-edge-ends-and-section-lookups-read-only-their-partitions.md) | Edge ends and section lookups read only their partitions | Accepted |
@@ -177,8 +177,8 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0084](0084-hosts-set-up-with-compose-cloud-init-and-scripts.md) | The hosts are set up with Docker Compose, cloud-init and scripts; the DMZ host is replaced, not changed, and has no SSH | Accepted |
 | [0085](0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md) | Edges are suggested by a language model, in a process of their own, into a log; people accept or reject them | Accepted |
 | [0086](0086-between-two-local-bundles-only-related-and-terms-with-a-role-are-protected.md) | Between two bundles with scope local only the type with the role `related`; a term with a role is protected | Accepted |
-| [0087](0087-edge-suggestions-every-type-either-direction-what-set-relation-takes-best-five.md) | Edge suggestions: every type, either direction, only what `set_relation` takes, the best five per section | Accepted |
-| [0088](0088-notes-move-within-a-bundle-bundles-renamed-and-deleted-by-admins.md) | Notes move within their bundle in one commit, with a preview; bundles are renamed and deleted by admins | Accepted; point 9 changed by 0101 |
+| [0087](0087-edge-suggestions-every-type-either-direction-what-set-relation-takes-best-five.md) | Edge suggestions: every type, either direction, only what `set_relation` takes, the best five per section | Accepted; point 8 superseded by 0112 |
+| [0088](0088-notes-move-within-a-bundle-bundles-renamed-and-deleted-by-admins.md) | Notes move within their bundle in one commit, with a preview; bundles are renamed and deleted by admins | Accepted; point 9 changed by 0101, point 8 superseded by 0112 |
 | [0089](0089-node-26-pnpm-installed-by-npm-on-debian-bookworm.md) | taflux runs on Node 26; the image installs pnpm with npm in the version `packageManager` names, on Debian bookworm | Accepted |
 | [0090](0090-tsdown-builds-the-packages-instead-of-tsup.md) | tsdown builds knowledge-store, retrieval and mcp-server instead of tsup | Accepted |
 | [0091](0091-biome-lints-instead-of-eslint-no-formatter-yet-typescript-7-only.md) | Biome lints instead of ESLint; no formatter yet; TypeScript 7 is the only TypeScript | Accepted; point 6 superseded by 0092 |
@@ -186,7 +186,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0093](0093-one-folder-tree-for-every-place-ark-tree-view-inbox-left-out.md) | Every place that shows folders uses one model and one Ark tree view; the inbox is in none of them | Accepted; points 4 and 6 changed by 0101 |
 | [0094](0094-app-shell-split-into-src-shell-without-a-change-of-behaviour.md) | The editor's shell is split into files under `src/shell/`, without a change of behaviour | Accepted |
 | [0095](0095-generated-only-on-a-change-of-content-file-verified-with-the-latest-time-per-actor.md) | `generated` changes only with the content; the file's `verified` names each actor's latest valid confirmation | Accepted |
-| [0096](0096-taflux-writes-okf-v0-3-and-reads-what-others-write-in-it.md) | taflux writes OKF v0.3 and reads what others write in it: single values as lists, bundle metadata admitted, import keeps description and resource | Proposed; links decided by 0098 |
+| [0096](0096-taflux-writes-okf-v0-3-and-reads-what-others-write-in-it.md) | taflux writes OKF v0.3 and reads what others write in it: single values as lists, bundle metadata admitted, import keeps description and resource | Accepted; links decided by 0098, footnotes by 0100 |
 | [0097](0097-taflux-keys-x-taflux-state-and-x-taflux-source.md) | taflux's own data in a header lives under `x-taflux-state`, and in a source under `x-taflux-source`; the profile is `taflux-okf/2` | Accepted |
 | [0098](0098-links-follow-okf-v0-3-taflux-uri-unique-section-ids-export-for-in-house-use.md) | Links follow OKF v0.3, a section in another bundle is addressed as `taflux://<bundle>/<section>`, section ids are unique in the whole base, and the export is a copy for in-house use | Accepted; point 6 amended by 0099 |
 | [0099](0099-section-ids-start-with-four-hex-digits-and-are-checked-against-the-whole-base.md) | Section ids start with four hex digits and are checked against the whole base, by the database or else by `git grep` | Accepted |
@@ -200,6 +200,9 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0107](0107-explorer-docks-beside-the-list-and-shows-folders-before-notes.md) | The explorer docks beside the list, shows folders before notes, and the path above the list leads into it | Accepted; point 4 extended by 0108 |
 | [0108](0108-in-the-explorer-tab-leads-from-a-row-to-its-symbols.md) | In the explorer Tab leads from a row to its symbols | Accepted |
 | [0109](0109-each-search-and-each-folder-found-is-a-step-in-the-browser-history.md) | Each search and each folder found is a step in the browser history | Accepted |
+| [0110](0110-the-text-an-agent-replaced-is-shown-to-people-only.md) | The text an agent replaced is shown to people only; no agent reads text from the Git history | Accepted |
+| [0111](0111-edge-suggestions-by-a-model-at-a-provider-only-for-the-whole-closed-trust-space.md) | The edge suggestions may ask a language model at a provider, but only one that may see the whole closed trust space | Accepted |
+| [0112](0112-the-audit-log-records-no-searches-and-nothing-git-already-holds.md) | The audit log records no searches, and nothing that Git already holds | Accepted |
 
 ## Quellen zur Form
 

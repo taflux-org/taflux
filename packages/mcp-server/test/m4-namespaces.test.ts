@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { type Bundle, CONFIRMER, connectAs, makeBundle, REPO_MD } from "./helpers.js";
+import { type Bundle, CONFIRMER, connectAs, makeBundle, REPO_MD, seenNow } from "./helpers.js";
 
 const AUTH = "internal/guidelines/auth-service.md";
 
@@ -339,7 +339,7 @@ describe("M4 — the inbox: the target is stated at creation, the human confirms
     // human act.
     expect(structured(res).file).toBe(AUTH);
     // But the discarded request is reported, not dropped in silence — the
-    // caller asked for one reader circle and got another.
+    // caller asked for certain reader groups and got others.
     const placement = structured(res).placement as {
       ignored_target?: string;
     };
@@ -630,7 +630,7 @@ describe("M4 — addressing survives a move", () => {
     });
     const confirmed = await confirmer.client.callTool({
       name: "confirm_section",
-      arguments: { file: AUTH, section_id: "sec-a01f22" },
+      arguments: { file: AUTH, section_id: "sec-a01f22", seen_hash: await seenNow(bundle.root, AUTH, "sec-a01f22") },
     });
     expect(isError(confirmed)).toBe(false);
     await confirmer.close();
@@ -849,7 +849,7 @@ describe("M4 — vocabulary management", () => {
 });
 
 describe("M4 — the actor filter, not a second protocol", () => {
-  it("an agent sees twenty tools, a human seventy-six", async () => {
+  it("an agent sees twenty tools, a human seventy-five", async () => {
     const agent = await connectAs(bundle.root, "agent");
     const human = await connectAs(bundle.root, "human");
     const agentTools = (await agent.client.listTools()).tools.map((t) => t.name);
@@ -873,7 +873,7 @@ describe("M4 — the actor filter, not a second protocol", () => {
     // rename_bundle_folder and delete_bundle (ADR 0088); set_source and
     // remove_source (ADR 0100), the second for people only; browse_notes
     // (ADR 0101).
-    expect(humanTools).toHaveLength(77);
+    expect(humanTools).toHaveLength(75);
     expect(humanTools).toContain("browse_notes");
     expect(agentTools).not.toContain("browse_notes");
     expect(agentTools).not.toContain("remove_source");
@@ -920,13 +920,6 @@ describe("M4 — the actor filter, not a second protocol", () => {
     // do. The difference is only what is withheld.
     for (const t of agentTools) expect(humanTools).toContain(t);
 
-    // App-only tools are available to the human channel only; the model side
-    // loses nothing.
-    for (const appOnly of ["get_delivery_status", "list_deliveries"]) {
-      expect(humanTools).toContain(appOnly);
-      expect(agentTools).not.toContain(appOnly);
-    }
-
     // Governance acts are the withheld ones, and they are not merely
     // refused on call — an agent cannot see that they exist.
     for (const t of [
@@ -956,7 +949,7 @@ describe("M4 — attribution is asked for where the claim is made", () => {
     });
     const res = await client.callTool({
       name: "confirm_section",
-      arguments: { file: AUTH, section_id: "sec-b1e8d4" },
+      arguments: { file: AUTH, section_id: "sec-b1e8d4", seen_hash: await seenNow(bundle.root, AUTH, "sec-b1e8d4") },
     });
     expect(isError(res)).toBe(false);
     expect(await bundle.read(AUTH)).toMatch(/by: human:mmuster/);
@@ -972,7 +965,7 @@ describe("M4 — attribution is asked for where the claim is made", () => {
     // operator.
     await client.callTool({
       name: "confirm_section",
-      arguments: { file: AUTH, section_id: "sec-b1e8d4" },
+      arguments: { file: AUTH, section_id: "sec-b1e8d4", seen_hash: await seenNow(bundle.root, AUTH, "sec-b1e8d4") },
     });
     // The section confirmed here names no operator (the other section of
     // the seed was confirmed by mmuster beforehand).

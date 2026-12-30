@@ -1,9 +1,10 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { seenHash } from "@taflux/knowledge-store";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { buildServer } from "../src/server.js";
-import { actorAsPerson, type Bundle, CONFIRMER, makeBundle, REPO_MD, sectionOf } from "./helpers.js";
+import { actorAsPerson, type Bundle, CONFIRMER, makeBundle, REPO_MD, sectionOf, seenNow } from "./helpers.js";
 
 /**
  * E5-a §3.4: the three quarantine exits, reached through the real MCP tools the
@@ -240,7 +241,11 @@ describe("Commit → confirm_section", () => {
     try {
       const res = await client.callTool({
         name: "confirm_section",
-        arguments: { file: w.file, section_id: w.section_id },
+        arguments: {
+          file: w.file,
+          section_id: w.section_id,
+          seen_hash: await seenNow(bundle.root, w.file, w.section_id),
+        },
       });
       expect(res.isError).toBeFalsy();
     } finally {
@@ -250,6 +255,27 @@ describe("Commit → confirm_section", () => {
     expect(st?.trust).toBe("confirmed");
     expect(st?.verified?.[0]?.by).toBe("human:mmuster");
     expect(st?.quarantine).toBeUndefined();
+  });
+
+  it("only the text the list showed: another one stays in quarantine, unconfirmed", async () => {
+    const w = await blindWrite();
+    const { client, close } = await endpoint({ actor: "human" });
+    try {
+      const list = await client.callTool({ name: "list_quarantine", arguments: {} });
+      const items = (list.structuredContent as { items: { section_id: string; seen_hash: string }[] }).items;
+      const shown = items.find((i) => i.section_id === w.section_id)!.seen_hash;
+      expect(shown).toBe(await seenNow(bundle.root, w.file, w.section_id));
+      const res = await client.callTool({
+        name: "confirm_section",
+        arguments: { file: w.file, section_id: w.section_id, seen_hash: seenHash("Another", "text") },
+      });
+      expect(res.isError).toBe(true);
+    } finally {
+      await close();
+    }
+    const st = await stateOf(w.file, w.section_id);
+    expect(st?.trust).toBe("unconfirmed");
+    expect(st?.quarantine?.by).toBe("acme-blindwriter");
   });
 });
 

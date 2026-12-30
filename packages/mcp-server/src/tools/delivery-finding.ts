@@ -1,13 +1,11 @@
 import { isFilteringSpace, type ModelDisclosure, modelDisclosureFor } from "@taflux/knowledge-store";
-import { type DeliveryRecord, type ModelFinding, modelFinding, newDeliveryId } from "../delivery.js";
-import { PROFILES } from "../tool-registry.js";
+import { type DeliveryRecord, type ModelFinding, modelFinding } from "../delivery.js";
 import type { ToolContext } from "./context.js";
 
 /**
- * Mints a delivery, counts what this space withheld and records it in full,
- * then renders the model-visible part at the resolved disclosure level. The
- * log and the human channel therefore always hold the complete finding,
- * whatever the model was told.
+ * Counts what this space withheld from one search and renders the
+ * model-visible part at the resolved disclosure level. Nothing about the
+ * search is recorded (ADR 0112).
  */
 export async function deliveryFinding(
   ctx: ToolContext,
@@ -15,30 +13,12 @@ export async function deliveryFinding(
   limit: number | undefined,
   mode: "permissive" | "strict",
 ): Promise<ModelFinding> {
-  const deliveryId = newDeliveryId();
-  // Logged first so a crash during the check cannot leave omission lines
-  // without their delivery.
-  await ctx.audit?.append({
-    kind: "delivery",
-    delivery_id: deliveryId,
-    at: new Date().toISOString(),
-    profile: ctx.profile?.name ?? PROFILES.read_write.name,
-    space: ctx.trustSpace?.name ?? "(unresolved)",
-    query,
-    mode,
-  });
   const record: DeliveryRecord = {
-    delivery_id: deliveryId,
-    space: ctx.trustSpace?.name ?? "(unresolved)",
-    profile: ctx.profile?.name ?? PROFILES.read_write.name,
-    reason: "confidentiality",
-    count: ctx.spaces ? await ctx.spaces.withheldFor(query, limit, deliveryId) : { withheld: 0, checked: false },
+    count: ctx.spaces ? await ctx.spaces.withheldFor(query, limit) : { withheld: 0, checked: false },
     // Only in strict mode. Permissive drops nothing but `blocked`, which is
     // invisible in every mode and therefore never reported.
-    ...(mode === "strict" && ctx.spaces ? { trust: await ctx.spaces.trustWithheldFor(query, limit, deliveryId) } : {}),
-    at: new Date().toISOString(),
+    ...(mode === "strict" && ctx.spaces ? { trust: await ctx.spaces.trustWithheldFor(query, limit) } : {}),
   };
-  ctx.deliveries?.record(record);
   return modelFinding(record, await resolveDisclosure(ctx));
 }
 

@@ -5,7 +5,6 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { freshTestDatabase, type TestDatabase } from "@taflux/retrieval/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { NullAuditLog } from "../src/audit.js";
 import { SystemGit } from "../src/git-adapter.js";
 import { createHttpApp } from "../src/http.js";
 import { assertCloudAccessMatches, DbMetaFileSystem, EmptyFileSystem } from "../src/inbox/cloud-endpoint.js";
@@ -216,7 +215,6 @@ describe("read_write", () => {
         { name: "local", url: local.url },
         { name: "cloud", url: cloud.url },
       ],
-      audit: new NullAuditLog(),
       log: () => undefined,
     });
     try {
@@ -352,7 +350,6 @@ describe("read_write: term counts from term_usage", () => {
         { name: "local", url: local.url },
         { name: "cloud", url: cloud.url },
       ],
-      audit: new NullAuditLog(),
       log: () => undefined,
     });
     await indexer.sync();

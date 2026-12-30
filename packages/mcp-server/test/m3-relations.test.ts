@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { type Bundle, CONFIRMER, connect, connectAs, makeBundle, REPO_MD, sectionOf } from "./helpers.js";
+import { type Bundle, CONFIRMER, connect, connectAs, makeBundle, REPO_MD, sectionOf, seenNow } from "./helpers.js";
 
 const AUTH = "internal/guidelines/auth-service.md";
 
@@ -28,7 +28,7 @@ afterEach(async () => {
 async function confirm(client: Awaited<ReturnType<typeof connectAs>>["client"], section_id: string): Promise<void> {
   const res = await client.callTool({
     name: "confirm_section",
-    arguments: { file: AUTH, section_id },
+    arguments: { file: AUTH, section_id, seen_hash: await seenNow(bundle.root, AUTH, section_id) },
   });
   expect(isError(res)).toBe(false);
 }
@@ -571,7 +571,8 @@ describe("M3 — who may rewrite a body, and what that costs", () => {
 
   // Was: "keeps both versions and drops trust": the replaced text was copied
   // into the sidecar (`previous_body`). Git keeps it now; the header keeps
-  // the commit that holds it (`previous`), and read_note serves the text.
+  // the commit that holds it (`previous`), and read_note serves the text to a
+  // person; an agent never gets it (ADR 0110).
   it("keeps both versions and the confirmation stops counting when an agent may maintain the section", async () => {
     const human = await connectAs(bundle.root, "human", { person: CONFIRMER });
     await confirm(human.client, "sec-b1e8d4");
@@ -601,8 +602,15 @@ describe("M3 — who may rewrite a body, and what that costs", () => {
     }[];
     const view = sections.find((x) => x.id === "sec-b1e8d4")!;
     expect(view.derived.trust).toBe("confirmed_other_text");
-    expect(view.previous_body).toContain("30 seconds");
+    expect(JSON.stringify(sections)).not.toContain("30 seconds");
+    expect(view).not.toHaveProperty("previous_body");
     await close();
+
+    const editor = await connectAs(bundle.root, "human", { person: CONFIRMER });
+    const forPerson = structured(await editor.client.callTool({ name: "read_note", arguments: { file: AUTH } }))
+      .sections as typeof sections;
+    expect(forPerson.find((x) => x.id === "sec-b1e8d4")!.previous_body).toContain("30 seconds");
+    await editor.close();
   });
 
   it("keeps the first replaced text when a second machine edit follows", async () => {

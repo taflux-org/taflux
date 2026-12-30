@@ -38,12 +38,12 @@ Two goals:
 | Level | How many | What separates it | Cost |
 | --- | --- | --- | --- |
 | **Protection zone** | 1 to 5, recommended 2 or 3 | its own git repository, indexer and PostgreSQL server: credentials and hosts | high, hence few |
-| **Reader circle** | dozens, with personal areas hundreds | a partition of the search table, filters in taflux | almost none |
+| **Reader groups** | dozens, with personal areas hundreds | a partition of the search table, filters in taflux | almost none |
 | **Bundle** | any | a folder with a manifest | none |
 
 **Rule for operators:** an area gets a protection zone of its own when a
-programming error or a stolen password must not expose it. Otherwise a
-reader circle is enough. Inside a zone a reader circle is **filtered, not
+programming error or a stolen password must not expose it. Otherwise
+reader groups are enough. Inside a zone, reader groups are **filtered, not
 protected**: whoever may clone the zone's repository reads every bundle in
 it, with its history. Only the zone's administrators may clone; people work
 through taflux.
@@ -54,7 +54,7 @@ Example used in this draft (picture in
 | Zone | Repository | People | Reads |
 | --- | --- | --- | --- |
 | management | `management` | CEO | `management`, and `non-management` through the fetched copy, read-only |
-| non-management | `non-management` (bundles `dev-a` … `dev-e`, `platform`, `company-handbook`, …) | developers, staff | `non-management`, separated by reader circles |
+| non-management | `non-management` (bundles `dev-a` … `dev-e`, `platform`, `company-handbook`, …) | developers, staff | `non-management`, separated by reader groups |
 
 **Out of scope:** an editor across zones (§6.10); several indexers writing
 the same tables (§2.3); the cloud endpoint on a host of its own (its own
@@ -179,7 +179,7 @@ When the indexer reads:
   the zone.
 - **Fetched repository:** nobody in the other zone may open a connection
   into the fetching zone, so nobody reports. The indexer fetches at the
-  interval in which it already checks for commits past taflux (every
+  interval in which it already checks for commits outside taflux (every
   10 s), and does nothing else in between.
 
 What this buys, and what not:
@@ -187,7 +187,7 @@ What this buys, and what not:
 | Threat | Today (one repository) | Target |
 | --- | --- | --- |
 | a filter error in the indexer of `non-management` | can put any note of the company into a filtering database | can put only notes of `non-management` into a database |
-| a filter error inside one zone | — | can show notes of one reader circle to another reader circle of the **same** zone |
+| a filter error inside one zone | — | can show notes of one set of reader groups to another set in the **same** zone |
 | a leaked password of a reading role | that space's database | that zone's space database, with the copies it fetched |
 | a person with access to git | the whole history of everything | the history of one zone |
 | an error in the endpoint of `management` | — | mixes data within the management's own view; no leak to others |
@@ -232,7 +232,7 @@ if the throwaway test on `search_path` fails.
 - Within one repository nothing changes: bundles, reader groups, trust
   spaces, quarantine, takeover, the nightly comparison, the rolling check.
 - A zone that fetches nothing works exactly as today.
-- The reader circles of a fetched repository apply unchanged: the CEO sees
+- The reader groups of a fetched repository apply unchanged: the CEO sees
   a bundle of `non-management` only if one of her groups is in its
   `readers`.
 
@@ -413,7 +413,7 @@ option for customers who need it.
 
 Considered and rejected. A repository per bundle needs an indexer and
 databases per bundle, or one indexer that reads every bundle again, which
-undoes goal 1. Reader circles and personal areas would make dozens of them,
+undoes goal 1. Reader groups and personal areas would make dozens of them,
 beyond what operations and budget allow. Its other costs: a write across
 two bundles (superseding into another bundle, moving a note with its
 references) is no longer one commit; moving a note loses its history in
@@ -424,7 +424,7 @@ boundary in git, where it matters.
 
 **Gap that stays:** how an existing repository is split into zones (for
 example, the management's bundles moved into a new repository with their
-history). The code already warns when a bundle has a narrower reader circle
+history). The code already warns when a bundle has narrower reader groups
 than another in the same repository (`repoScopeWarnings`,
 `knowledge-store/src/bundles.ts`); the procedure is described nowhere. It
 belongs to the build, as a documented operator procedure.
@@ -491,7 +491,7 @@ roles).
 
 1. **Zones (§1.1).** One to five protection zones, recommended two or
    three. A zone of its own for what an error or a stolen password must not
-   expose; otherwise a reader circle, filtered and not protected.
+   expose; otherwise reader groups, filtered and not protected.
 2. **Storage (§4, §6.1).** S2, one database per zone and trust space with
    one schema per source repository, one PostgreSQL server per zone; S1 if
    the `search_path` test fails.

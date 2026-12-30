@@ -1,30 +1,43 @@
+import {
+  type FileSystemPort,
+  mostClosedSpace,
+  parseTrustSpaces,
+  spaceAllowsExternalLlm,
+  TRUST_SPACES_PATH,
+} from "@taflux/knowledge-store";
+
 /**
  * The language model the suggestion process asks (ADR 0085): any server
  * with an OpenAI-compatible chat interface (llama-server, Ollama, vLLM),
- * reached through the model bridge. Only variant A is built: a model in
- * the own network. `TAFLUX_LLM=external` refuses the start; what an
- * outside model would need is in docs/further_dev/kantenvorschlaege-llm-ausserhalb.md.
+ * reached through a bridge. `TAFLUX_LLM` says where it runs:
+ *
+ *  - `local`: in the own network;
+ *  - `external`: at a provider (ADR 0111). It gets everything the closed
+ *    trust space holds, so the space must say `llm: external` in
+ *    schema/trust-spaces.md (`externalLlmRefusal`).
+ *
+ * This is the declaration of whoever runs taflux; an address does not show
+ * where a server stands. In Compose the internal network keeps a «local»
+ * model local.
  */
 
+export type LlmLocation = "local" | "external";
+
 export interface LlmSettings {
+  location: LlmLocation;
   /** The full address of the chat interface, e.g. …/v1/chat/completions. */
   url: string;
   model: string;
   apiKey?: string;
 }
 
-/** TAFLUX_LLM (must be "local"), TAFLUX_LLM_URL, TAFLUX_LLM_MODEL, TAFLUX_LLM_API_KEY. */
+/** TAFLUX_LLM ("local" or "external"), TAFLUX_LLM_URL, TAFLUX_LLM_MODEL, TAFLUX_LLM_API_KEY. */
 export function llmSettingsFromEnv(env: NodeJS.ProcessEnv = process.env): LlmSettings {
   const kind = env.TAFLUX_LLM?.trim() ?? "";
-  if (kind === "external") {
+  if (kind !== "local" && kind !== "external") {
     throw new Error(
-      "TAFLUX_LLM=external is not built: an outside model needs a way out of the " +
-        "internal network (docs/further_dev/kantenvorschlaege-llm-ausserhalb.md). Refusing to start.",
-    );
-  }
-  if (kind !== "local") {
-    throw new Error(
-      `TAFLUX_LLM must be "local" (a model reached through the model bridge), not "${kind}". Refusing to start.`,
+      `TAFLUX_LLM must be "local" (a model in the own network) or "external" ` +
+        `(a model at a provider), not "${kind}". Refusing to start.`,
     );
   }
   const url = env.TAFLUX_LLM_URL?.trim();
@@ -32,7 +45,27 @@ export function llmSettingsFromEnv(env: NodeJS.ProcessEnv = process.env): LlmSet
   const model = env.TAFLUX_LLM_MODEL?.trim();
   if (!model) throw new Error("TAFLUX_LLM_MODEL is not set. Refusing to start.");
   const apiKey = env.TAFLUX_LLM_API_KEY?.trim();
-  return { url, model, ...(apiKey ? { apiKey } : {}) };
+  return { location: kind, url, model, ...(apiKey ? { apiKey } : {}) };
+}
+
+/**
+ * Why a model at a provider may not be asked, or null when it may. The most
+ * closed trust space decides, since its database is the one the process
+ * reads. Fail closed: no file, an unreadable one, another spelling or a
+ * filtering space all refuse.
+ */
+export async function externalLlmRefusal(
+  fs: Pick<FileSystemPort, "readFile">,
+  location: LlmLocation,
+): Promise<string | null> {
+  if (location === "local") return null;
+  const space = mostClosedSpace(parseTrustSpaces(await fs.readFile(TRUST_SPACES_PATH)));
+  if (spaceAllowsExternalLlm(space)) return null;
+  return (
+    `TAFLUX_LLM=external is not allowed for trust space "${space.name}": the provider would get ` +
+    `every section it holds. Set \`llm: external\` for the space that admits secret in ${TRUST_SPACES_PATH}, ` +
+    "or use a model in the own network (ADR 0111)."
+  );
 }
 
 export interface LlmPort {

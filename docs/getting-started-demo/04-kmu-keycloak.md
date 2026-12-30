@@ -42,6 +42,7 @@ TAFLUX_PG_CLOUD_PASSWORD=$(openssl rand -hex 24)
 TAFLUX_PG_INDEXER_PASSWORD=$(openssl rand -hex 24)
 TAFLUX_PG_AUTH_PASSWORD=$(openssl rand -hex 24)
 TAFLUX_INDEXER_TOKEN=$(openssl rand -hex 32)
+TAFLUX_INBOX_TOKEN=$(openssl rand -hex 32)
 BACKUP_CIPHER_PASS=$(openssl rand -hex 32)
 RESTIC_PASSWORD=$(openssl rand -hex 32)
 TAFLUX_MODEL_API_KEY=$(cat ~/models/qwen3/api-keys.txt)
@@ -66,7 +67,7 @@ EOF
 grep -c '^[A-Z]' .env.kmu
 ```
 
-Erwartet: `20` (Zeilen mit einem Wert). Das Client-Geheimnis
+Erwartet: `21` (Zeilen mit einem Wert). Das Client-Geheimnis
 `taflux-editor-dev-secret` steht fest im Realm der Demo. In echtem Betrieb
 kommt es von der IT der Firma.
 
@@ -274,6 +275,12 @@ rm -rf daten/kmu .env.kmu
 
 ## Was im echten Betrieb anders ist
 
+> [!CAUTION]
+> **ACHTUNG: Ohne HTTPS nie im Netz freigeben.** Dieser Aufbau ist
+> unverschlüsselt. Greifen andere Rechner zu, ist HTTPS Pflicht, und dafür
+> ist verantwortlich, wer taflux betreibt. Was es braucht:
+> [HTTP, «Encryption»](../technical/interfaces/http.md#encryption).
+
 - **Der IdP der Firma statt des Demo-Keycloak.** Die IT legt zwei Clients
   an: einen vertraulichen für den Editor (Redirect URI
   `<Adresse des Editors>/auth/callback/idp`, Gruppen ins ID-Token,
@@ -295,4 +302,4 @@ rm -rf daten/kmu .env.kmu
   Modell-Dienst im eigenen Netz für die Suche.
 - **Sicherung nach S3 und auf ein zweites System** (zum Beispiel das NAS
   der Firma), Wiederherstellen einmal im Jahr üben
-  ([`betrieb-container.md`](../betrieb-container.md) §5).
+  ([Restore a backup](../technical/guides/restore-a-backup.md), englisch).

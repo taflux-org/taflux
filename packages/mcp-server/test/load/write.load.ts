@@ -417,9 +417,13 @@ async function round(
     () => ({ word: word("text"), id: sectionId }),
   );
 
+  // As the editor: what the person saw comes from opening the note. Not a
+  // step of its own, so the times stay comparable.
+  const opened = (await call(c, "read_note", { file: note.file })).sc.sections as { id: string; seen_hash?: string }[];
   await step("3 confirm_section", "confirm_section", {
     file: note.file,
     section_id: sectionId,
+    seen_hash: opened.find((s) => s.id === sectionId)?.seen_hash,
   });
 
   // A bare section id would mean a section of the same note

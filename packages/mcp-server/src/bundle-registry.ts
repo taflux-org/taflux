@@ -110,7 +110,7 @@ export function everyReaderCanFollow(
  *
  * Only inside `withBundleMapOnce`, which tools.ts puts around read-only
  * tools: a writer may change a manifest during its own call and must see
- * that (the reader circle is checked inside its write lock). Between two
+ * that (the reader groups are checked inside its write lock). Between two
  * calls nothing is kept: a manifest changed between them takes effect at
  * the next call, as before ("resolved on every call, never cached").
  */

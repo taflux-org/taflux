@@ -7,10 +7,13 @@ import {
   bundleAddress,
   type FileSystemPort,
   type GitAuthor,
+  getSection,
   type IndexPort,
   linkHref,
   nowIso,
+  parseDocument,
   resetRuntime,
+  seenHash,
   setClock,
   setDeterministicRuntime,
 } from "@taflux/knowledge-store";
@@ -331,10 +334,12 @@ async function play(root: string, scenario: Scenario): Promise<DemoResult> {
         const level = /classification: (\w+)/.exec(
           md.split("\n").find((line) => line.includes(`id: ${l.id},`)) ?? "",
         )?.[1];
+        const seen = getSection(parseDocument(md), l.id);
         await as(step.by, "human", (author) =>
           confirmSectionOp(fs, git, author, index, "human", {
             file: l.file,
             section_id: l.id,
+            seen_hash: seen ? seenHash(seen.title, seen.body) : "",
             ...(step.level && level ? { seen_classification: level } : {}),
           }),
         );

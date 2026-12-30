@@ -124,6 +124,9 @@ Das Skript:
 - baut mit `pnpm build` und führt alle fünf Prüfungen nacheinander aus, auch wenn eine fehlschlägt;
 - schreibt Logs nach `/tmp/taflux-pruef/<Datum-Zeit>/<name>.log`; `/tmp/taflux-pruef/letzter` verweist auf den neuesten Lauf;
 - zeigt je Prüfung Exit Code, Dauer und Testzahl;
+- lässt bei `test` immer alle Pakete laufen, auch nach einem roten;
+- liest das Ergebnis der Leak-Tests aus dem Lauf von `test`, der sie enthält; ein fehlender oder übersprungener Test gilt als rot. `pnpm test:leak` allein lässt sie laufen, ebenso der Docker-Bau und GitHub;
+- zeigt die langsamsten Testdateien und schreibt die Dauer jeder Datei und jedes Tests nach `laufzeiten.log`;
 - nennt bei Fehlern den Logpfad und Zeilen mit `FAIL` oder `error`;
 - endet nur bei fünf erfolgreichen Prüfungen mit Exit Code 0.
 
@@ -270,7 +273,7 @@ Der Bericht enthält:
 - Fortschritt, offene Arbeiten und Meilensteine gehören nicht in ADRs:
   - Meilensteinbezogenes: in den Entwurf `docs/entwurf/meilenstein-<n>.md`, Abschnitt «Eingänge aus anderen Entscheiden», mit ADR-Verweis.
   - Nicht einem Meilenstein zugeordnet: `docs/uebergabe/todo.md`.
-  - Betrieb: `betrieb-container.md` für Docker Compose, `INSTALL.md` für manuelle Installation und Entwicklung.
+  - Betrieb: `run-in-containers.md` für Docker Compose, `INSTALL.md` für manuelle Installation und Entwicklung.
 - Vor Entwurf oder Umsetzung eines Meilensteins dessen Abschnitt «Eingänge aus anderen Entscheiden» und alle dort verlinkten ADRs lesen.
 
 <a id="tfx-59db44f"></a>

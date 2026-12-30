@@ -46,7 +46,7 @@ The timing log (ADR 0074) showed 2.4 to 4.6 s per opened section in the demo
   where the reranker changed it.
 - The log of deliveries holds deliveries again, not the reading of people.
 - The tool table (`tool-registry.ts`, `roles.ts`) has one more entry;
-  the reader circle and the roles treat it as `search_knowledge`.
+  the reader groups and the roles treat it as `search_knowledge`.
 
 ## References
 

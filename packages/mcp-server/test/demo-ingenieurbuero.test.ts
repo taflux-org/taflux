@@ -9,14 +9,15 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loadPeople } from "../src/auth/dev-login.js";
 import { GROSS_PEOPLE } from "../src/demo/fixture-gross.js";
-import { KGI_PEOPLE, KGI_SCENARIO } from "../src/demo/fixture-ingenieurbuero.js";
-import { generateDemo } from "../src/demo/generate.js";
+import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
 import { buildServer } from "../src/server.js";
+import { copyKgiRepo } from "./helpers.js";
 
 /**
  * The demo «Ingenieurbüro» (docs/graveyard/entwurf/demo-ingenieurbuero.md#tfx-0c5b3d8): the
- * scenarios as tests, each person signed in with her groups. Built once,
- * through the regular write paths, then searched per person.
+ * scenarios as tests, each person signed in with her groups. Built once per
+ * test run, through the regular write paths (kgi-tree.global-setup.ts); this
+ * file searches a copy of it per person.
  */
 const run = promisify(execFile);
 let root: string;
@@ -25,7 +26,7 @@ let dir: string;
 beforeAll(async () => {
   dir = await mkdtemp(join(tmpdir(), "taflux-kgi-"));
   root = join(dir, "repo");
-  await generateDemo(root, KGI_SCENARIO);
+  await copyKgiRepo(root);
 }, 180_000);
 afterAll(async () => {
   // Retried: git may still write into .git right after the last commit

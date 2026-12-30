@@ -98,7 +98,7 @@ function contract(name: string, make: () => IndexPort | Promise<IndexPort>) {
       expect(tocA?.sections.map((s) => s.section_id)).toEqual(["sec-trains", "sec-flights", "sec-old-rule"]);
     });
 
-    // Reader circles (Meilenstein 5). Two bundles: "open" readable by everyone,
+    // Reader groups (Meilenstein 5). Two bundles: "open" readable by everyone,
     // "curated" only by the group `curators` (= the editor's `human`).
     describe("only readable bundles are searched", () => {
       const map = new BundleMap(
@@ -288,19 +288,20 @@ function contract(name: string, make: () => IndexPort | Promise<IndexPort>) {
       expect(empty.fail_closed).toBe(true);
     });
 
-    it("countWithheld reports a count and hands the ids to the sink only", async () => {
+    it("countWithheld reports a count and nothing else", async () => {
       if (!index.countWithheld) return;
-      const sink: string[][] = [];
-      const res = await index.countWithheld(
-        { text: "train travel trips" },
-        (s) => s.trust === "confirmed",
-        (ids) => sink.push(ids),
-      );
-      expect(res.checked).toBe(true);
+      const text = "train travel trips";
       // Which sections a bag-of-words cut touches depends on the corpus, so
-      // the assertion is the invariant, not a fixed number: everything the
-      // sink saw is counted, and nothing else.
-      expect(res.withheld).toBe(sink.flat().length);
+      // the assertion is the invariant, not a fixed number: what the
+      // predicate refuses is counted, and all or nothing at its two ends.
+      let seen = 0;
+      const all = await index.countWithheld({ text }, () => {
+        seen += 1;
+        return false;
+      });
+      expect(all).toEqual({ withheld: seen, checked: true });
+      expect(seen).toBeGreaterThan(0);
+      expect(await index.countWithheld({ text }, () => true)).toEqual({ withheld: 0, checked: true });
       const nothing = await index.countWithheld({ text: "" }, () => true);
       expect(nothing).toEqual({ withheld: 0, checked: false });
     });

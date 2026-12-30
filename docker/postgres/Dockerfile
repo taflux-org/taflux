@@ -29,7 +29,11 @@
 # Build time: pg_search is written in Rust; the first build takes 10 to 30
 # minutes depending on the computer and needs a few GB of memory. After
 # that it comes from the Docker cache.
-ARG PG_TAG=18-trixie
+
+# With its checksum, so that every build starts from the same image;
+# `bash scripts/images.sh` names a newer one. The same line is in
+# docker/backup/Dockerfile, and a test compares the two.
+ARG PG_IMAGE=postgres:18.7-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
 ARG PG_MAJOR=18
 # v0.8.7 supports PG 18.
 ARG PGVECTOR_VERSION=v0.8.7
@@ -37,7 +41,7 @@ ARG PG_SEARCH_VERSION=0.26.6
 # Must match the pgrx version in pg_search/Cargo.toml (0.26.6: =0.19.3).
 ARG PGRX_VERSION=0.19.3
 
-FROM postgres:${PG_TAG} AS pgvector-build
+FROM ${PG_IMAGE} AS pgvector-build
 ARG PG_MAJOR
 ARG PGVECTOR_VERSION
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -47,7 +51,7 @@ RUN git clone --depth 1 --branch ${PGVECTOR_VERSION} https://github.com/pgvector
     && make -C /tmp/pgvector OPTFLAGS="" \
     && make -C /tmp/pgvector install
 
-FROM postgres:${PG_TAG} AS pg-search-build
+FROM ${PG_IMAGE} AS pg-search-build
 ARG PG_MAJOR
 ARG PG_SEARCH_VERSION
 ARG PGRX_VERSION
@@ -80,7 +84,7 @@ RUN set -e; mkdir -p /out/lib /out/extension; \
     find /src/paradedb/target/release -path '*usr/share/postgresql*/extension/*' -name 'pg_search*' -exec cp {} /out/extension/ \; ; \
     ls /out/extension/pg_search.control; ls -l /out/lib /out/extension
 
-FROM postgres:${PG_TAG}
+FROM ${PG_IMAGE}
 ARG PG_MAJOR
 ARG PG_SEARCH_VERSION
 ARG PG_SEARCH_SOURCE_MIRROR="PLEASE-SET: address of your own mirror (PG_SEARCH_SOURCE_MIRROR in .env)"

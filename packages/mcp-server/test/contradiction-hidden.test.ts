@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { Person } from "@taflux/knowledge-store";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
-import { connectAs, copyKgiRepo } from "./helpers.js";
+import { connectAs, copyKgiRepo, seenNow } from "./helpers.js";
 
 /**
  * A contradiction whose other end lies in a bundle the asker may not read
@@ -73,7 +73,15 @@ describe("a contradiction from a bundle the asker may not read", () => {
     const before = await readFile(join(root, FILE), "utf8");
     const commit = head();
     for (const [tool, args] of [
-      ["confirm_section", { file: FILE, section_id: SECTION, seen_classification: "internal" }],
+      [
+        "confirm_section",
+        {
+          file: FILE,
+          section_id: SECTION,
+          seen_hash: await seenNow(root, FILE, SECTION),
+          seen_classification: "internal",
+        },
+      ],
       // «Save + Mark reviewed», the same rule (write-section.ts).
       ["write_section", { file: FILE, section_id: SECTION, body: "Fluchtwege höchstens 35 m.", confirm: true }],
     ] as const) {
@@ -93,6 +101,7 @@ describe("a contradiction from a bundle the asker may not read", () => {
     const r = await as(both, "confirm_section", {
       file: FILE,
       section_id: SECTION,
+      seen_hash: await seenNow(root, FILE, SECTION),
       seen_classification: "internal",
     });
     expect(r.isError).toBe(true);

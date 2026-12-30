@@ -1,0 +1,135 @@
+---
+type: Guide
+title: "Connect an identity provider"
+description: "What to set up at the identity provider and in taflux, so that people and agents can sign in."
+tags: [guide, sign-in, oidc, keycloak, rauthy]
+status: draft
+generated: { by: "claude/opus-5.6", at: "2026-12-26T10:30:00Z" }
+x-doc-code:
+  - packages/mcp-server/src/server.ts
+  - packages/mcp-server/src/auth/oidc.ts
+  - packages/mcp-server/src/auth/agent-tokens.ts
+  - packages/mcp-server/src/auth/protected-resource.ts
+  - compose.idp.yaml
+  - docker/auth/README.md
+---
+
+# Connect an identity provider
+
+**Goal:** People sign in to the editor with their company account, and agents act on their behalf.
+[Sign-in](../runtime/sign-in.md) explains how this works. This page contains the settings.
+
+It applies to every identity provider that supports OpenID Connect (OIDC). It was tried out with
+Keycloak and Rauthy. [`docker/auth/README.md`](../../../docker/auth/README.md) describes both step by
+step for a demo (in German).
+
+The identity provider needs two kinds of clients. A client is the entry of a program there.
+
+## 1. The groups
+
+Every group that is used in a bundle must be listed in `schema/roles.md` of the knowledge base, for
+example `sicherheit: []`. The members are not listed there: they come from the identity provider.
+
+## 2. The editor
+
+### At the identity provider
+
+Create a client with these settings:
+
+| Setting | Value |
+| --- | --- |
+| Kind | confidential, with a secret |
+| Flow | Authorization Code with PKCE |
+| Redirect address | `<address of the editor>/auth/callback/idp` |
+| Address after signing out | `<address of the editor>/` |
+| Groups | in the **ID token**, field `groups` |
+| Refresh token | switched on |
+
+- **Keycloak:** create a mapper «Group Membership» and switch off «Full group path».
+- **Rauthy:** the access token may be valid for at most 600 seconds. Otherwise, people are signed out
+  after 10 minutes, because Rauthy accepts the refresh token only in the last minute.
+
+### In taflux
+
+With Docker Compose, add `compose.idp.yaml` and set these values in
+[`.env`](../deployment/settings.md):
+
+```bash
+TAFLUX_OIDC_DISCOVERY_URL=https://idp.example.com/realms/company/.well-known/openid-configuration
+TAFLUX_OIDC_CLIENT_ID=taflux-editor
+TAFLUX_OIDC_CLIENT_SECRET=<secret of the client>
+TAFLUX_EDITOR_PUBLIC_URL=<address of the editor>
+TAFLUX_AUTH_SECRET=<openssl rand -hex 32>
+TAFLUX_PG_AUTH_PASSWORD=<openssl rand -hex 24>
+```
+
+If you start the server by hand, set `TAFLUX_AUTH=oidc` as well. The address is then called
+`TAFLUX_PUBLIC_URL`, and `TAFLUX_AUTH_DB_URL` names the database for the sessions.
+
+**Check:** open the editor and sign in. In the settings, «Account» shows your name and your groups.
+
+## 3. The agents
+
+### At the identity provider
+
+Create a client for each agent app:
+
+| Setting | Value |
+| --- | --- |
+| Redirect address | the one the agent app names |
+| Audience (`aud`) of the access token | exactly `<address of the endpoint>/mcp` |
+| Groups | in the **access token**, field `groups` |
+| Validity of the access token | 10 minutes |
+
+- **Keycloak:** the audience needs an «Audience Mapper». Keycloak does not take over the audience that
+  the app asks for.
+- **Rauthy:** the audience belongs in the field `default_aud` of the client.
+
+### In taflux
+
+With Docker Compose, `compose.idp.yaml` sets everything. If the endpoints have other addresses than
+`localhost`, also set `TAFLUX_LOCAL_PUBLIC_URL` and `TAFLUX_CLOUD_PUBLIC_URL`. By hand, an endpoint
+for agents needs these values:
+
+```bash
+TAFLUX_ACTOR=agent
+TAFLUX_AUTH=oidc
+TAFLUX_OIDC_DISCOVERY_URL=https://idp.example.com/realms/company/.well-known/openid-configuration
+TAFLUX_PUBLIC_URL=<address of the endpoint>
+```
+
+**Check:** without a token, the endpoint must refuse the call and name the identity provider:
+
+```bash
+curl -si -X POST <address of the endpoint>/mcp | head -5
+```
+
+Expected: `401` and a line `WWW-Authenticate`.
+
+## If something does not work
+
+| Problem | Likely cause |
+| --- | --- |
+| The editor server does not start | A value is missing. The message names it. |
+| Someone is signed in but finds nothing | Her groups are missing in the ID token, or no bundle names them as readers. |
+| Everyone is signed out after 10 minutes | The client gets no refresh token. |
+| An agent is refused with 401 although the sign-in worked | The audience in the token is not exactly the address of the endpoint with `/mcp`. |
+| An error appears after signing out | The address after signing out is missing at the identity provider. The session in taflux has ended anyway. |
+| Signing in again works without a password | The identity provider offers no page for signing out, so the session there continues. |
+
+`TAFLUX_AUTH=oidc` and the dev login exclude each other: with both, no server starts.
+
+## Decisions
+
+- [ADR 0011](../../adr/0011-anmeldung-beim-idp-agent-im-auftrag.md): sign-in at the identity provider
+- [ADR 0012](../../adr/0012-agenten-tokens-des-idp-direkt-pruefen.md): which tokens an endpoint accepts
+
+## See also
+
+- [Connect an agent app safely](connect-an-agent-app.md)
+- [Sign-in](../runtime/sign-in.md)
+- [Permissions](../crosscutting/permissions.md)
+- [Settings of the services](../deployment/settings.md)
+- [Set up taflux for development](development-setup.md)
+- [Run taflux with Docker Compose](run-with-docker-compose.md)
+- [Manage bundles](../ux/user-flows/manage-bundles.md): how a group gets a role

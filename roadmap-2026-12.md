@@ -1,96 +1,198 @@
 # Roadmap to the end of 2026
 
-What comes next, and in which order. A step is removed from this file as
-soon as it is covered in an ADR or a commit. (only the reference to the ADR is kept)
+What comes next, and in which order. As soon as a step is built, it moves to
+[Built](#built), with a link to the ADR, the note or the page that describes it.
+
+How taflux works today is described in the [technical documentation](docs/technical/index.md); what is
+missing before real use, in [Risks and open points](docs/technical/quality/risks.md). Known errors are
+[below](#known-bugs-and-gaps).
 
 ## Where taflux stands
 
-- Notes live in git. One indexer reads the committed notes and writes one
+- Notes live in git. One index service reads the committed notes and writes one
   search database per trust space; the endpoints (editor, local agent,
-  cloud agent) only read.
-- The search table has one partition per reader circle (ADR 0071). A search combines
-  full-text search (BM25) and vector search; agents' searches are reranked.
+  cloud agent) only read the databases.
+- The search table has one partition per set of reader groups. A search combines
+  word search (BM25) and search by meaning; agents' searches are reranked.
 - Writes to a repository run one after the other and commit without git's
   index.
 - Measured with 1 000 000 notes: the design holds, except for a person who
-  may read very many bundles. A search over 1 000 readable bundles takes
-  about 6 seconds.
+  may read very many bundles. A search over 1 000 readable bundles took
+  about 9 seconds ([ADR 0070](docs/adr/0070-planungsgroesse-1-000-000-notizen-gemessen.md)). ADR 0071
+  removed the cause; it has not been measured again
+  ([Quality](docs/technical/quality/quality.md#what-has-changed-since-the-large-measurement)).
+
+## Built
+
+| Step | Decided in | Former number |
+| --- | --- | --- |
+| Partition the search by reader groups | [ADR 0071](docs/adr/0071-search-table-partitioned-by-reader-groups.md) | 1 |
+| Edge lookups without reading every partition | [ADR 0074](docs/adr/0074-edge-ends-and-section-lookups-read-only-their-partitions.md) | 2 |
+| Personal area | [ADR 0078](docs/adr/0078-my-area-a-bundle-read-by-one-person.md) | 5 |
+| Limit the growth of file headers | [ADR 0082](docs/adr/0082-confirmation-list-keeps-only-entries-a-fixed-rule-selects.md) | 6 |
+| Cloud endpoint on a host of its own: transfers over HTTPS | [ADR 0083](docs/adr/0083-cloud-endpoint-on-a-host-of-its-own-inside-fetches-over-https.md) | 3 |
+| Edge suggestions by a language model | [ADR 0085](docs/adr/0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md) | 7 |
+
+### Bugs fixed
+
+The numbers are not used again.
+
+| # | What was wrong | How it is now | Why so |
+| --- | --- | --- | --- |
+| B2 | «Confirm» did not say which text was on the screen. If an agent changed a number while somebody was reading, she vouched for a number she had never seen. | The server sends a checksum of title and text with every section, and the editor returns it. If the section is different by then, nothing is confirmed, and the editor shows the new version ([Confirm a section](docs/technical/ux/user-flows/confirm-a-section.md)). | [note](docs/further_dev/bestaetigen-was-man-gesehen-hat.md) |
+| B3 | The editor said about «AI curated» that machines maintain the section by themselves, and about «human on doubt» that a person decides in doubt. Nothing does either. | Both hints say what is true today: agents may change the text, then a person confirms it again ([Maintenance](docs/technical/glossary/maintenance.md)). | [note](docs/further_dev/hinweistexte-zur-pflege.md) |
+| B4 | Light grey text had a contrast of 3.3 to 3.8; the guideline WCAG asks for 4.5. | The grey is darker and reaches 4.6 to 5.3 on the main backgrounds. A test checks it ([Design system](docs/technical/ux/design-system.md#accessibility)). | [note](docs/further_dev/kontrast-der-hellgrauen-schrift.md) |
+| B5, text | The editor said that imported sections are held back until the search finds them. That never happens. | The text says that they are not listed and can be confirmed at the note. The list of their own is [still missing](#bugs). | [note](docs/further_dev/importierte-abschnitte-pruefen.md) |
+| B6 | The import accepted `log.md` and reported success, but the note was in no list and no search. A new note with the title «Log» or «Index» disappeared in the same way. | taflux refuses `log.md` and `index.md` for every new note and suggests another name ([Import existing documents](docs/technical/guides/import-existing-documents.md)). | such a note could never be found |
+| B7 | After an import, the editor named only the tags that were left out, for three seconds. | A list names an unknown type, tags, keys of the header and sources that were left out. It stays until the person closes it. | whoever misses the message believes that everything has arrived |
+| B8 | The import took a line of code that starts with `#` for a heading and added an empty line inside the code block. | The first heading comes from the parsed document. Code arrives exactly as in the file. | the text must not change |
+| B9 | If somebody set a section to «superseded», the editor took the first other section of the note as the newer one, without asking and without showing it. The server did not check a newer section in another note. | A window asks which section applies now, also in other notes. The person chooses whether to set an edge as well; without the role maintainer at the new section, only without. The old section names the new one. The server refuses a section that does not exist, cannot be read or does not apply itself ([Validity](docs/technical/glossary/validity.md)). | [note](docs/further_dev/nachfolger-beim-abloesen-waehlen.md) |
+| B10 | The form for a new edge offered «both apply, each in its own area», which the server always refuses. In the demo, it was even preselected. | The form no longer offers it. It only comes from resolving a contradiction ([Connect sections](docs/technical/ux/user-flows/connect-sections.md)). | [note](docs/further_dev/kantenart-beide-gelten.md) |
+| B11 | If the editor started before the identity provider was ready, everybody who was signed in already counted as signed out after 10 minutes at the latest. This lasted until somebody signed in anew. | While refreshing the groups, the editor asks the identity provider for its addresses again ([Sign-in](docs/technical/runtime/sign-in.md#people-in-the-editor)). | Docker Compose starts all services at the same time |
+
+### Gaps closed
+
+The numbers are not used again.
+
+| # | What was missing | How it is now | Why so |
+| --- | --- | --- | --- |
+| S3 | The index service asks the cloud endpoint to delete notes that were taken over. For this address (`TAFLUX_INBOX_REMOVE_<NAME>`), taflux did not insist on HTTPS. With two servers, the secret token could cross the network in readable form. | With `http://` to another computer, the index service does not start, and says so before it reads the knowledge base; the address for the count requests is now checked that early too. `http://` stays allowed to the same computer and to a name without a dot ([One server or several](docs/technical/deployment/one-or-several-servers.md#settings-for-two-servers)). | `compose.yaml` calls the service `taflux-cloud` with `http://` in the same Docker network |
+| O1 | The model servers were started by hand in a terminal. After a restart of the computer, agents found nothing until somebody did that. A guide for Linux was missing. | `scripts/models.sh install` starts all three models now and after every restart, with `launchd` on macOS and `systemd` on Linux; `stop` frees their memory in between ([Mac](docs/technical/guides/run-the-models-on-a-mac.md#automatically), [Linux](docs/technical/guides/run-the-models-on-linux.md)). **The part for Linux has not been tested.** | A container on a Mac cannot use the graphics processor, so the models run outside Docker |
+| O3 | `node:26` and `postgres:18` meant «the latest 26» and «the latest 18». The same build could give a different result next month, and nobody would have noticed why. | Every image of another project has its full version and a checksum, and a test checks it. `scripts/images.sh` names newer images ([Update the dependencies](docs/technical/guides/update-the-dependencies.md)). At the same time, rpxy, static-web-server, Keycloak and Rauthy were updated. | A script instead of a tool such as Renovate: that one needs access to the repository, and taflux is not in use yet. Packages of Debian and the Rust compiler are still not fixed |
+
+### Documentation written
+
+| What | Pages |
+| --- | --- |
+| Guides | [Import existing documents](docs/technical/guides/import-existing-documents.md), [Change the code](docs/technical/guides/change-the-code.md) |
+| User flows | [Manage bundles](docs/technical/ux/user-flows/manage-bundles.md), [Manage the vocabulary](docs/technical/ux/user-flows/manage-the-vocabulary.md), [Request an exception](docs/technical/ux/user-flows/request-an-exception.md), [Connect sections](docs/technical/ux/user-flows/connect-sections.md), [Move a note](docs/technical/ux/user-flows/move-a-note.md) |
+| Glossary | [Contradiction](docs/technical/glossary/contradiction.md), [Exception](docs/technical/glossary/exception.md), [Quarantine](docs/technical/glossary/quarantine.md), [Validity](docs/technical/glossary/validity.md), [Vocabulary](docs/technical/glossary/vocabulary.md) |
+| Corrected | which groups a bundle may name ([Settings in the knowledge base](docs/technical/interfaces/settings-files.md)); how an exception arises ([Edge](docs/technical/glossary/edge.md)); 18 links under «See also» that led in one direction only; seven of the [risks](docs/technical/quality/risks.md), which sounded worse than they are: for example, a test has long been checking the limit for a match, on which confidentiality depends |
+
+One page is still missing, because taflux cannot do this yet: HTTPS (S4).
 
 ## Next steps
 
 | # | Step | Why at this position |
 | --- | --- | --- |
-| 1 | Partition the search by reader circle | The largest measured problem. Steps 2, 4 and 5 build on the new search table; done first, nothing in them is built twice. |
-| 2 | Edge lookups without reading every partition | Same cause as step 1. Built before step 1, its fix (a bundle column) would be replaced by the reader circle. |
-| 3 | Cloud endpoint on a host of its own | Decided, small, independent of step 1. Needed for any deployment with a DMZ. It replaces two shared files by HTTPS transfers. |
-| 4 | Protection zones: separate knowledge bases, joint queries | Decided in large part. It changes the indexer and the endpoints that steps 1 to 3 change first, and reuses the HTTPS transfers of step 3. Medium. |
-| 5 | Personal area | A feature on top of step 1, with no gain in security; therefore after the deployment steps. |
-| 6 | Limit the growth of file headers | Becomes a problem only after years of confirmations. It changes the check before each commit, a safety-critical place. |
-| 7 | Edge suggestions by a language model | Replaces the staleness proposals of ADR 0079 and 0080; suggestions with their type, accepted or rejected by people. |
+| 1 | Encrypted log of what an agent has received | Without it, nobody can say after an incident what went out and when. As soon as possible, in any case before real use. |
+| 2 | Make the cloud endpoint ready: honest answers, HTTPS, hosts of its own | Before a cloud agent may search, its answers must say correctly what is missing. The transfers are built, but nobody has run them on two hosts yet. |
+| 3 | Protection zones: joint queries over separate knowledge bases | Decided in large part. It reuses the HTTPS transfers of ADR 0083. Medium. |
+| 4 | Only when needed | These gaps harm nobody today. Each one has an occasion that makes it due. |
 
-### 1. Partition the search by reader circle
+The letters and numbers in brackets, for example (B3), refer to the tables in
+[Known bugs and gaps](#known-bugs-and-gaps).
 
-Decided in [ADR 0071](docs/adr/0071-search-table-partitioned-by-reader-circle.md)  and built.
+### 1. Encrypted log of what an agent has received
 
-### 2. Edge lookups without reading every partition
+taflux records no searches ([ADR 0112](docs/adr/0112-the-audit-log-records-no-searches-and-nothing-git-already-holds.md)).
+A new log records which sections an agent received, when and for whom, but not what was searched for. taflux can
+only write it; reading needs a private key that is kept outside taflux. Off by default. Medium. The plan and the
+open questions are in the [note](docs/further_dev/audit-verschluesselt-protokollieren.md) (in German).
 
-Decided in [ADR 0074](docs/adr/0074-edge-ends-and-section-lookups-read-only-their-partitions.md) and built.
+1. Settle the open questions, ADR.
+2. Build; a backup of its own with the same period.
 
-### 3. Cloud endpoint on a host of its own
+### 2. Make the cloud endpoint ready
 
-Decided in [ADR 0083](docs/adr/0083-cloud-endpoint-on-a-host-of-its-own-inside-fetches-over-https.md)
-(transfers over HTTPS, no model for a write-only endpoint) and
-[ADR 0084](docs/adr/0084-hosts-set-up-with-compose-cloud-init-and-scripts.md)
-(setting up the hosts). Built: the scripts, cloud-init files and
-hardened Compose files of ADR 0084. Not tested yet.
+1. **Honest answers**, before the cloud endpoint may search (`cloud_access: read_write`): name the right reason for
+   a left-out section (B1), and say that a rule has a hidden exception (S1).
+2. **HTTPS** as a ready configuration (S4). If other computers get access earlier, this comes earlier too.
+3. **Hosts of its own**, see below. Try it out on two servers.
 
-### 4. Protection zones: separate knowledge bases, joint queries
+The hosts are decided in [ADR 0084](docs/adr/0084-hosts-set-up-with-compose-cloud-init-and-scripts.md): one hardened Compose file
+per host, cloud-init files and scripts. These files are not in this repository, and the setup has not been tested.
+Described in [One server or several](docs/technical/deployment/one-or-several-servers.md).
 
-**NOT built yet.**
+### 3. Protection zones: separate knowledge bases, joint queries
 
-A company runs one to five protection zones (recommended two or three),
-for example «management» and «non-management». Each zone has its own git
-repository, indexer, editor and PostgreSQL server, so that a programming
-error or a stolen password in one zone cannot reach another. Inside a zone,
-reader circles separate the people; they are filtered, not protected. The
-indexer of a zone may fetch the git repository of another zone (the
-fetching zone opens the connection) and writes those notes into its own
-filtered databases; the management's AI endpoints then search both zones.
-In the demo one model server outside the zones serves all of them.
-
-A person's AI client gets the endpoint of one zone only, and an endpoint
-writes only into its own zone: an agent with endpoints of two zones would
-carry notes from one into the other.
+**The joint search is NOT built yet.** Separate zones that know nothing of each
+other are possible today. Described in
+[Protection zone](docs/technical/glossary/protection-zone.md) and, from the point of view
+of a company, in
+[Company divisions with several zones](docs/technical/ux/usage-contexts/corporate-divisions-several-zones.md).
+The details are in the [design](docs/entwurf/separate-repositories-joint-queries.md).
 
 1. Throwaway test: does node-postgres pass a `search_path` in the
    connection URL? It decides how each source gets a schema of its own.
 2. ADR, GitHub issues, build; a documented procedure for splitting an
    existing repository into zones.
 
-### 5. Personal area
+### 4. Only when needed
 
-Decided in [ADR 0078](docs/adr/0078-my-area-a-bundle-read-by-one-person.md) and built.
+| Occasion | What is due then |
+| --- | --- |
+| An embedding model at a provider is planned | consent in the knowledge base (S2) |
+| A larger import is planned | a list of its own for imported sections (B5) |
+| A team wants the four-eyes principle for edges and retiring | decide and build it (S5) |
+| The size of the knowledge base is known | limits for memory and processor (O2) |
+| A very large knowledge base goes live | shared memory for PostgreSQL (O4), together with a large measurement |
 
-### 6. Limit the growth of file headers
+## Before the trial import
 
-Decided in [ADR 0082](docs/adr/0082-confirmation-list-keeps-only-entries-a-fixed-rule-selects.md) and built.
+Before the technical documentation is imported into taflux as a trial, these points matter. The steps are in
+[Import existing documents](docs/technical/guides/import-existing-documents.md).
 
-### 7. Edge suggestions by a language model
+- **Add types and tags to the vocabulary first.** Otherwise every section gets the type `unknown_type`, and each one
+  has to be corrected by itself. Unknown tags are left out.
+- **Links between the files lead nowhere afterwards.** They stay in the text, but a link inside taflux needs the ID
+  of a section, and it only exists after the import.
+- **The editor imports only one file at a time,** and images are not taken over. A command for a whole folder is only
+  an [idea](docs/further_dev/okf-weitere-moeglichkeiten.md) (in German).
+- **`index.md` and `log.md` need another name.** taflux refuses both.
+- **Imported sections do not appear under «To review»** (B5). They are confirmed on the page of the note.
 
-Decided in [ADR 0085](docs/adr/0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md) and built.
+## Known bugs and gaps
 
-## Smaller open items
+As soon as an entry is fixed, it moves to [Bugs fixed](#bugs-fixed). «How to fix it» is a proposal, not a decision. «Step» says
+where it belongs in [Next steps](#next-steps). The linked notes
+(in German) contain the details and the effort.
+What these gaps mean for someone who runs taflux today is in
+[Risks and open points](docs/technical/quality/risks.md).
 
-- **Baseline measurement:** 100 bundles × 10 000 notes, as a further data
-  point next to the 1 000 000-note measurement (about 46 GB of disk). Best
-  before step 1.
-- **`/dev/shm` of the database container is 64 MB:** building an HNSW
-  index in parallel needs more. Check `shm_size` for full passes.
+### Bugs
+
+| # | What is wrong | What happens | How to fix it | Step |
+| --- | --- | --- | --- | --- |
+| B1 | **Wrong reason for a left-out section.** If the cloud endpoint leaves out a section, the answer always says «confidentiality». Often the section is not secret; nobody has confirmed it yet. | Laura thinks the section is secret and gives up. In fact, somebody would only have to confirm it. | Count two numbers instead of one: «level too high» and «only unconfirmed». For the second one, the answer says that somebody has to confirm the section. | [2](#2-make-the-cloud-endpoint-ready) |
+| B5 | **Imported sections have no list of their own.** «To review» only says how many there are. | Laura imports 40 documents and has to open every note to confirm it. What she misses stays unconfirmed, and agents with a cloud model do not find it. | Give imported sections a list of their own under «To review» ([note](docs/further_dev/importierte-abschnitte-pruefen.md)). | [4](#4-only-when-needed) |
+
+### Gaps in security and privacy
+
+| # | What is missing | What happens | How to fix it | Step |
+| --- | --- | --- | --- | --- |
+| S1 | **A hint about a hidden exception.** Example: the rule «keep documents for ten years» is internal, its exception for one client is secret. | The cloud agent finds the rule and answers «ten years». Neither the agent nor the person learns that an exception exists. | While reading the notes, the index service sees both. It writes a number next to the rule in the cloud database: «1 hidden exception», without title or place. The answer then says: «There is an exception you cannot see here. Ask with the local profile.» With `L0`, nothing is written ([note](docs/further_dev/hinweis-auf-verborgene-ausnahmen.md)). | [2](#2-make-the-cloud-endpoint-ready) |
+| S2 | **Consent for an embedding model at a provider.** This model reads every section, also secret ones. For the other two models, the knowledge base must allow a provider; for this one, a changed address is enough. | Somebody enters the address of a provider, and all knowledge leaves the house. Git does not show who decided it. In Docker Compose, the services have no way to the internet, which prevents it. | As for the other two: whoever starts taflux says whether the model is in the house or at a provider (`TAFLUX_EMBED_LOCATION`). For a provider, `schema/trust-spaces.md` must contain `embedder: external`, otherwise taflux refuses to start ([note](docs/further_dev/zustimmung-fuer-externes-embedding.md)). | [4](#4-only-when-needed) |
+| S4 | **A ready configuration for HTTPS.** The gateway rpxy is included, but only set up for `http://` on the same computer. | Everybody has to work it out alone. A mistake makes texts and tokens readable on the way. | Add a second set of files for rpxy with a host name and certificate files, a `compose.https.yaml` that uses them, and a guide: get a certificate, start, check. | [2](#2-make-the-cloud-endpoint-ready) |
+| S5 | **Four-eyes principle for edges and retiring.** With `four_eyes: true`, nobody can confirm her own text. She can still accept her own edge or retire a section alone. | One person alone can take a rule out of force. | Edges: store who proposed the edge; the same person cannot accept it ([note](docs/further_dev/vier-augen-fuer-kanten.md)). Retiring: one person asks, another one agrees, as with exceptions today. Needs a decision first. | [4](#4-only-when-needed) |
+
+### Gaps in operation
+
+| # | What is missing | What happens | How to fix it | Step |
+| --- | --- | --- | --- | --- |
+| O2 | **Limits for memory and processor.** No service in `compose.yaml` has one. | One service, for example the database while it builds an index, can take all the memory. The others become slow or are stopped. | Measure with `docker stats` while a full knowledge base is read. Then set `mem_limit` and `cpus` for each service, with values that can be changed in `.env`. | [4](#4-only-when-needed) |
+| O4 | **Shared memory for PostgreSQL.** Docker gives the container 64 MB in `/dev/shm`. Building the search index with several processes needs more; taflux allows it 1 GB. | Reading a very large knowledge base for the first time could fail or be slow. Not tried. | Set `shm_size: 2gb` for the two PostgreSQL services in `compose.yaml` and check it with the next large measurement. | [4](#4-only-when-needed) |
+
+### Never tried
+
+| What | Step |
+| --- | --- |
+| HTTPS | [2](#2-make-the-cloud-endpoint-ready) |
+| Two servers | [2](#2-make-the-cloud-endpoint-ready) |
+| The models on Linux ([guide](docs/technical/guides/run-the-models-on-linux.md), `compose.linux.yaml`) | when taflux moves to the private cloud |
+| Restoring from S3; from a folder, it was practiced once | [4](#4-only-when-needed): before real use with a backup on S3 |
+| Many people at the same time, many connections to PostgreSQL | [4](#4-only-when-needed): before a larger team |
+| A model at a provider, for all three kinds of models | [4](#4-only-when-needed): before using one |
+| The endpoint for a customer portal (`compose.portal.yaml`) | [4](#4-only-when-needed): before using it |
+| The editor with a screen reader | [4](#4-only-when-needed): before somebody needs it |
+| 100 bundles × 10 000 notes, next to the measurement with 1 000 000 notes (about 46 GB of disk) | [4](#4-only-when-needed): before a very large knowledge base goes live |
+
+The browser tests do not run on GitHub, only by hand.
 
 ## Ideas, not planned
 
-- **Named reader circles:** a circle is named once and assigned to
-  bundles, instead of listing groups. Only if the count from step 1 shows
+- **Named reader groups:** a set of groups is named once and assigned to
+  bundles, instead of listing groups. Only if it turns out
   that subsets of groups create many partitions.
 - **Archived bundles:** a flag that takes a bundle out of the search over
   all bundles; searching inside the bundle stays possible, and the flag can

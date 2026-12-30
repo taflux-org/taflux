@@ -174,7 +174,7 @@ Kante festhalten ([`entwurf/vorrang.md`](../entwurf/vorrang.md) §2).
   `mcp-server/test/precedence.test.ts`,
   `mcp-server/test/move-references.test.ts`,
   `mcp-server/test/supersede-note.test.ts`,
-  `mcp-server/test/reader-circle-search.test.ts`,
+  `mcp-server/test/reader-groups-search.test.ts`,
   `mcp-server/test/demo-ingenieurbuero.test.ts` (Szenarien 4 und 8),
   `mcp-server/test/okf-native.test.ts`
 - [`entwurf/vorrang.md`](../entwurf/vorrang.md), [`graveyard/entwurf-meilenstein-5-v1.md`](../graveyard/entwurf-meilenstein-5-v1.md) §2 und §7,

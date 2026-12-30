@@ -124,12 +124,12 @@ export interface ToolCapability {
   /** Where a filtering trust space offers it (policy.ts, PolicyCapability). */
   in_filtering: "no" | "both" | "read_write" | "only";
   /**
-   * How the tool meets the reader circle (`readers` in each bundle
+   * How the tool meets the reader groups (`readers` in each bundle
    * manifest). A required argument of `cap`, without a default: a new tool
    * that does not say how it touches bundles does not compile, instead of
    * reading every bundle in silence (variant A).
    */
-  readerCircle: ReaderCircle;
+  readerGroups: ReaderGroups;
 }
 
 /**
@@ -141,10 +141,10 @@ export interface ToolCapability {
  *    points into must be readable. A reference that cannot be placed is left
  *    to the tool, which refuses it on its own (dangling).
  */
-export type ReaderCircleArgKind = "file" | "bundle" | "ref";
+export type ReaderGroupsArgKind = "file" | "bundle" | "ref";
 
 /**
- * The reader circle at the tool boundary
+ * The reader groups at the tool boundary
  * (docs/graveyard/entwurf-meilenstein-5-v1.md §5, Schritt 3; variant A).
  *
  * Every tool that opens a file by its path keeps to `readers`, not only
@@ -152,9 +152,9 @@ export type ReaderCircleArgKind = "file" | "bundle" | "ref";
  * front of the tool (tools.ts, `registerTools`), not inside each one, so a
  * tool cannot forget it, and this table says per tool what is checked.
  */
-export interface ReaderCircle {
+export interface ReaderGroups {
   /** Inputs that address knowledge; each must lie in a readable bundle. */
-  args: readonly { name: string; kind: ReaderCircleArgKind }[];
+  args: readonly { name: string; kind: ReaderGroupsArgKind }[];
   /**
    * What the output can hold beyond the knowledge named by `args`:
    *  - `addressed`: nothing beyond it (the far end of a `ref` is checked).
@@ -162,14 +162,14 @@ export interface ReaderCircle {
    *    to readable bundles, and a test holds that for each such tool.
    *  - `structure`: no section text or title — names, paths, ids, counts.
    *  - `repo_wide`: curation over every file (vocabulary, derived files,
-   *    references, reset). Human-only by this table; the reader circle does
+   *    references, reset). Human-only by this table; the reader groups do
    *    not apply.
-   *  - `beyond_reader_circle`: on purpose, text of a section in a bundle the
+   *  - `beyond_reader_groups`: on purpose, text of a section in a bundle the
    *    asker may not read: the request for an exception, to whoever may
    *    approve it (ADR 0047, point 4). Human-only; every showing is
    *    recorded in the audit log; a test holds the list of such tools.
    */
-  output: "addressed" | "filtered" | "structure" | "repo_wide" | "beyond_reader_circle";
+  output: "addressed" | "filtered" | "structure" | "repo_wide" | "beyond_reader_groups";
 }
 
 /**
@@ -185,8 +185,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
   cap("search_knowledge", { args: [], output: "filtered" }, { reads: true, in_filtering: "read_write" }),
   // The sections similar to one a person reads, for the editor's panel
   // «Zusammenhang» (ADR 0075): the same index and readable bundles as
-  // search_knowledge, without reranker and without a delivery line, since
-  // a person reading is no delivery to a model (ADR 0040). People only.
+  // search_knowledge, without reranker. People only.
   cap("similar_sections", { args: [], output: "filtered" }, { reads: true, human_only: true }),
 
   // Read section text, ids or titles from the working tree.
@@ -254,7 +253,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
   ),
   cap(
     "list_exception_requests",
-    { args: [], output: "beyond_reader_circle" },
+    { args: [], output: "beyond_reader_groups" },
     { reads: true, worktree: true, human_only: true },
   ),
   // The project's exceptions that no longer hold (E3a): titles
@@ -289,15 +288,6 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
       human_only: true,
     },
   ),
-
-  // App-only: these report omissions at L2, while the model channel may only
-  // learn them at L0.
-  cap(
-    "get_delivery_status",
-    { args: [], output: "structure" },
-    { reads: true, visibility: "app", in_filtering: "both" },
-  ),
-  cap("list_deliveries", { args: [], output: "structure" }, { reads: true, visibility: "app", in_filtering: "both" }),
 
   // Writers that only echo the caller's input, never the replaced text, so
   // they count as non-reading.
@@ -680,12 +670,12 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
 
 function cap(
   name: string,
-  readerCircle: ReaderCircle,
-  over: Partial<Omit<ToolCapability, "name" | "readerCircle">>,
+  readerGroups: ReaderGroups,
+  over: Partial<Omit<ToolCapability, "name" | "readerGroups">>,
 ): ToolCapability {
   return {
     name,
-    readerCircle,
+    readerGroups,
     visibility: "both",
     writes: false,
     reads: false,

@@ -14,6 +14,7 @@ import { I18nProvider } from "../src/lib/i18n.js";
 import { saveListDetail } from "../src/lib/preferences.js";
 import { BundleTable } from "../src/panels/BundleTable.js";
 import { searchBox, setupUser } from "./helpers.js";
+import { kgiRepo } from "./kgi-repo.js";
 
 /**
  * The real server, in process: this test is the editor against the actual
@@ -44,15 +45,9 @@ interface ServerModule {
  */
 const fromHere = (relative: string): string => fileURLToPath(new URL(relative, import.meta.url));
 const SERVER_MODULE = fromHere("../../mcp-server/src/server.js");
-/** The demo generator, by path for the same reason. */
-interface DemoModule {
-  generateDemo: (root: string, scenario: unknown) => Promise<unknown>;
-}
 interface FixtureModule {
-  KGI_SCENARIO: unknown;
   KGI_GROUPS: readonly string[];
 }
-const DEMO_MODULE = fromHere("../../mcp-server/src/demo/generate.js");
 /**
  * Every server gets its index from an index service; in
  * tests one per repository, in the test process, on a fresh PostgreSQL
@@ -78,8 +73,8 @@ interface DemoPerson {
  * The editor against the real server, end to end, on the demo
  * «Ingenieurbüro» (`taflux demo init`).
  *
- * The demo tree is generated once for this file; every test works on a
- * copy. The editor talks to a real MCP server (human channel) over an
+ * The demo tree is built once per test run (kgi-repo.ts); every test works
+ * on a copy. The editor talks to a real MCP server (human channel) over an
  * in-memory transport, signed in as a person in every group of the demo
  * (ADR 0014: confirming needs a signed-in person, and without sign-in only
  * the bundles `everyone` reads are seen). What is checked afterwards is
@@ -106,15 +101,12 @@ beforeAll(async () => {
   // service of a repository takes the embedder of the first server built
   // for it — here the blind writer of `beforeEach`.
   process.env.TAFLUX_EMBEDDER = "hashing";
+  demoTree = await kgiRepo();
   const { prepareTestTemplate } = (await import(/* @vite-ignore */ PG_TESTING_MODULE)) as PgTestingModule;
   await prepareTestTemplate();
   const { installTestIndexHarness } = (await import(/* @vite-ignore */ HARNESS_MODULE)) as HarnessModule;
   harness = installTestIndexHarness();
-  const { generateDemo } = (await import(/* @vite-ignore */ DEMO_MODULE)) as DemoModule;
-  const { KGI_SCENARIO, KGI_GROUPS } = (await import(/* @vite-ignore */ FIXTURE_MODULE)) as FixtureModule;
-  const dir = mkdtempSync(join(tmpdir(), "taflux-demo-kgi-"));
-  await generateDemo(join(dir, "repo"), KGI_SCENARIO);
-  demoTree = join(dir, "repo");
+  const { KGI_GROUPS } = (await import(/* @vite-ignore */ FIXTURE_MODULE)) as FixtureModule;
   person = { id: "demo", name: "Demo", groups: [...KGI_GROUPS] };
 }, 120_000);
 
@@ -638,7 +630,7 @@ describe("a move between two bundles everyone reads, against the real server (AD
   }, 40_000);
 });
 
-describe("superseding into a narrower reader circle, in the demo", () => {
+describe("superseding into narrower reader groups, in the demo", () => {
   // «Entrauchung von Einstellhallen» (brandschutz) into `personal`, which
   // only the management reads: project D's exception points at it and not
   // all of D's readers may read `personal`, so the move is refused; everyone

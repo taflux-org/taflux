@@ -10,9 +10,9 @@ import { pgIndex } from "./pg-index.js";
 /**
  * ADR 0074: the far ends of edges, `lookupSection` with a bundle and the
  * check «far end held» read only the partitions they need. `doc_files`
- * says which bundle a file's sections lie in; `bundle_circles` the circle.
+ * says which bundle a file's sections lie in; `bundle_reader_groups` its key.
  *
- * Four bundles in three circles: a and b ([planung]), c ([statik]),
+ * Four bundles with three sets of reader groups: a and b ([planung]), c ([statik]),
  * d ([leitung]). The edges of a point into b and c; d has none, so a read
  * that touches d's partition reads too much.
  *
@@ -102,7 +102,7 @@ async function docFiles(index: PostgresVecIndex): Promise<string[]> {
   return r.rows.map((x) => `${x.file} ${x.bundle_id}`);
 }
 
-/** The partition of a reader circle, named as `partitionName` names it (ADR 0071). */
+/** The partition of a set of reader groups, named as `partitionName` names it (ADR 0071). */
 function partitionOf(readers: string[]): string {
   const key = readersKeyOf({ bundle_id: "x", readers });
   return `docs_r_${createHash("sha256").update(key).digest("hex").slice(0, 16)}`;
@@ -165,7 +165,7 @@ describe("doc_files (ADR 0074)", () => {
 });
 
 describe("edge ends and lookups read only their partitions (ADR 0074)", () => {
-  it("outlinks resolves far ends in two circles, reading only those two partitions", async () => {
+  it("outlinks resolves far ends in two partitions, reading only those two", async () => {
     const index = await written();
     const hits = await index.outlinks("bundles/a/n1.md", "sec-a-1");
     expect(hits.map((h) => `${h.section_id} ${h.title ?? "-"} ${h.dangling}`).sort()).toEqual([
@@ -200,7 +200,7 @@ describe("edge ends and lookups read only their partitions (ADR 0074)", () => {
     const hits = await index.outlinks("bundles/a/n1.md", "sec-a-1");
     expect(hits.map((h) => h.section_id).sort()).toEqual(["sec-b-2", "sec-c-1"]);
     const read = await partitionsRead(index, () => index.outlinks("bundles/a/n1.md", "sec-a-1"));
-    // a and b ([planung]) and c ([statik]); d's circle holds no end.
+    // a and b ([planung]) and c ([statik]); d's partition holds no end.
     expect(read).toEqual([partitionOf(["planung"]), partitionOf(["statik"])].sort());
     // A far end not held here is left out, not shown as dangling.
     await index.applyChanges({ notes: [], removed: ["bundles/c/n1.md"], commit: "c2" });

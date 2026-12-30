@@ -13,8 +13,8 @@ import type { BundleNode, InboxEntry } from "./BundleTable.js";
  * «Einordnen» from the start page: the inbox, one note at a time, in a
  * window.
  *
- * Filing chooses who reads a note, so every destination here says its reader circle, and says it when
- * that circle is not the inbox's. The note itself is shown — title, path,
+ * Filing chooses who reads a note, so every destination here says its reader groups, and says it when
+ * they differ from the inbox's. The note itself is shown — title, path,
  * the start of its text — with «View» for the whole of it.
  *
  * The proposed destination is preselected; one click files the note. Then the next one comes up, until the inbox is empty. «Skip»
@@ -325,7 +325,7 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
                     setChoice(path);
                   }}
                   // Each place with who reads it there, and whether that is
-                  // another circle than in the inbox (ADR 0013).
+                  // different from the inbox (ADR 0013).
                   meta={(row) => {
                     const d = destOf.get(row.path);
                     if (!d) return null;
@@ -337,7 +337,7 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
                           {t("if.readers", {
                             readers: show.readers(d.readers) || "?",
                           })}
-                          {wider && <span className="if-changes"> · {t("if.otherCircle")}</span>}
+                          {wider && <span className="if-changes"> · {t("if.otherReaders")}</span>}
                         </span>
                       </>
                     );

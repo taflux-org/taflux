@@ -28,6 +28,7 @@ import {
   normalizeIds,
   noteStateOf,
   nowIso,
+  type ParsedDocument,
   parseDocument,
   parseRepoConfig,
   proposeTerm,
@@ -38,6 +39,7 @@ import {
   SectionChangedError,
   SectionNotFoundError,
   type SectionState,
+  seenHash,
   serializeRepoConfig,
   TafluxError,
   unaddressedSections,
@@ -53,6 +55,7 @@ import { actingRights } from "./acting-rights.js";
 import { assertNoOpenContradiction, mayReadForRefusal, openContradictions } from "./contradictions.js";
 import { assertFourEyes } from "./four-eyes.js";
 import { derivedOf, isKnowledgeFile, parseForWrite, type SectionDerived } from "./notes.js";
+import { assertSuccessorHolds } from "./successor-guard.js";
 import { VocabularyDecisionRequired } from "./type-decision.js";
 import { withUniqueIds } from "./unique-ids.js";
 import { finalizeWrite, loadVocabulary, normalizeLinks, type RewrittenLink } from "./write-path.js";
@@ -190,10 +193,28 @@ async function loadForStateWrite(fs: FileSystemPort, file: string, sectionId: st
 }
 
 /**
+ * Refuses to confirm a title or text other than the one the person had on the
+ * screen: someone changed it after she opened the note, and she would vouch
+ * for something she has not read. Its own step before the confirmation, so
+ * that a test reaches it alone (docs/arbeitsweise.md#tfx-277dd97). Fail
+ * closed: a checksum that matches nothing is refused, whatever the reason.
+ */
+export function assertConfirmedAsSeen(doc: ParsedDocument, sectionId: string, seen: string): void {
+  const section = getSection(doc, sectionId);
+  if (section && seenHash(section.title, section.body) === seen) return;
+  throw new WriteRuleError(
+    `section "${sectionId}" is not as it was when it was read; nothing was confirmed. Read it again and confirm ` +
+      `what it says now.`,
+    { reason: "confirm_not_as_seen" },
+  );
+}
+
+/**
  * `confirm_section` (app-only): a person confirms the section as they saw it
  * (entwurf §4).
  *
  *  - appends `{ by: human:<operator>, at, hash: B }` to `verified`;
+ *  - only the title and text she saw (`seen_hash`, `assertConfirmedAsSeen`);
  *  - stamps `classification_confirmed_at` only if `seen_classification`
  *    equals the stored level — the stamp attests to a level, and a person who
  *    saw another one did not attest to this one;
@@ -209,7 +230,7 @@ export async function confirmSectionOp(
   author: GitAuthor,
   index: IndexPort | undefined,
   actor: Actor,
-  args: { file: string; section_id: string; seen_classification?: string },
+  args: { file: string; section_id: string; seen_hash: string; seen_classification?: string },
 ): Promise<
   SetStateResult & {
     classification_confirmed_at?: string;
@@ -227,6 +248,9 @@ export async function confirmSectionOp(
   const vocab = await loadVocabulary(fs);
   const bundles = await loadBundleMap(fs);
   const { doc, note } = await loadForStateWrite(fs, args.file, args.section_id);
+  // Before the other rules, as when saving: whether she saw this text does
+  // not depend on whether it could be confirmed.
+  assertConfirmedAsSeen(doc, args.section_id, args.seen_hash);
   const at = nowIso();
   const before = getSectionState(note, args.section_id);
   const wasQuarantined = before?.quarantine !== undefined;
@@ -560,7 +584,7 @@ export interface AdoptResult {
 }
 
 /**
- * `adopt_unaddressed_sections`: the only way in for text written past taflux
+ * `adopt_unaddressed_sections`: the only way in for text written outside taflux
  * (sections without a stored id). In one commit, their ids are assigned and
  * they are quarantined like a blind write; the usual exits apply from there.
  *
@@ -636,7 +660,7 @@ export async function adoptUnaddressedSectionsOp(
     args.file,
     doc,
     note,
-    `taflux: adopt ${assigned.length} section(s) written past taflux in ` + `${args.file} into quarantine`,
+    `taflux: adopt ${assigned.length} section(s) written outside taflux in ` + `${args.file} into quarantine`,
     [],
     bundles,
     { actor, previous },
@@ -655,7 +679,7 @@ export async function setSectionStateOp(
   fs: FileSystemPort,
   git: GitPort,
   author: GitAuthor,
-  _index: IndexPort | undefined,
+  index: IndexPort | undefined,
   actor: Actor,
   args: SetStateArgs,
   embedder?: EmbedderPort,
@@ -703,6 +727,18 @@ export async function setSectionStateOp(
     ...(curationCap ? { curationCap } : {}),
     ...(args.reason === undefined ? {} : { reason: args.reason }),
   });
+  // After the rules of the library, so that an agent is still told first
+  // that it may not supersede at all; before anything is written.
+  if (patch.superseded_by !== undefined) {
+    await assertSuccessorHolds(
+      fs,
+      bundles,
+      index,
+      actor,
+      { file: args.file, sectionId: args.section_id },
+      patch.superseded_by,
+    );
+  }
 
   const { commit, markdown } = await finalizeWrite(
     fs,

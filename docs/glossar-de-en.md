@@ -1,9 +1,10 @@
 # taflux — Begriffe Deutsch ↔ Englisch
 
 Nachschlagewerk für die Begriffe der Oberfläche (`packages/editor/src/locales/{de-CH,en-US}.json`),
-der Fachschicht (`packages/editor/src/lib/i18n.tsx`: `VALUE_LABEL`, `KEY_LABEL`, `AXIS_LABEL`, `KIND_LABEL`),
+der taflux-Begriffe im Editor (`packages/editor/src/lib/i18n.tsx`: `VALUE_LABEL`, `KEY_LABEL`, `AXIS_LABEL`, `KIND_LABEL`),
 des Codes (`knowledge-store/src/types.ts`, `reasons.ts`, `mcp-server/src/tool-registry.ts`, Dateinamen, Tests),
-von `.env.example` und der ADRs (`docs/adr/`). Ausführliche Definitionen: [`glossary.md`](glossary.md).
+von `.env.example` und der ADRs (`docs/adr/`). Ausführliche Definitionen (englisch): [Glossar der technischen Dokumentation](technical/index.md#glossary);
+wo die früheren deutschen Einträge stehen: [`glossary.md`](glossary.md).
 
 Spalten: **Deutsch** = Wort in `de-CH.json` bzw. in den ADRs; **Englisch** = Wort in `en-US.json`;
 **Englisch (Alternative)** = Bezeichner im Code / Werkzeugname, wenn er abweicht.
@@ -64,7 +65,7 @@ mit Stand je Eintrag).
 | Vertrauen / Bestätigungsstand | Vertrauensgrad | Trust | `trust`, `Trust` | Abgeleitet, nicht gespeichert (`types.ts` Achse 3) |
 | bestätigt | | confirmed | `confirmed` | |
 | bestätigt, andere Fassung | `bestätigt_andere_fassung` | confirmed, other text | `confirmed_other_text` | Bestätigungsanker passt nicht mehr zum Text |
-| nicht bestätigt | offen (alt) | unconfirmed | `unconfirmed` | `del.unconfirmed` (I-4); alte Form «offen» findet weiter (`VALUE_EXTRA_ALIASES`) |
+| nicht bestätigt | offen (alt) | unconfirmed | `unconfirmed` | I-4; alte Form «offen» findet weiter (`VALUE_EXTRA_ALIASES`) |
 | Geltung | Geltung der Regeln | Rules hold | `scope`, `RuleScope` | `roles.th.scope`; ADR 0036, 0049 |
 | gilt nur in diesem Bundle | lokal | only in this bundle | `local` | `roles.scopeLocal` |
 | gilt übergreifend | | beyond this bundle | `shared` | `roles.scopeShared` |
@@ -152,7 +153,7 @@ mit Stand je Eintrag).
 | Übernehmen | | Take over | `apply_proposal`, takeover | `quar.proposalApply` |
 | eingegangen | | arrived | `arrived` | Suchschlüssel `eingegangen` |
 | blind geschrieben | | blind write | `blindwrite` | `quar.noFile`, `mark.blindBy` |
-| an taflux vorbei | | past taflux | unaddressed | `un.mark`; `adopt_unaddressed_sections`, ADR 0026 |
+| an taflux vorbei | | outside taflux | unaddressed | `un.mark`; `adopt_unaddressed_sections`, ADR 0026 |
 | Herkunft (Client) | | Source | `SourceTaflux`, `SectionOrigin` | `quar.unknownSource` «unbekannter Client» |
 
 ## 7. Rollen, Anmeldung, Nachvollziehbarkeit
@@ -160,7 +161,7 @@ mit Stand je Eintrag).
 | Deutsch | Alternative (deutsch) | Englisch | Englisch (Alternative) | Beschreibung / Verweise / ADR |
 | --- | --- | --- | --- | --- |
 | Rollen je Bundle | | Roles per bundle | `set_bundle_roles` | `set.bundles` «Bundles und Rollen»; ADR 0014, ADR 0102 |
-| Lesergruppen | Leserkreis, lesend | Reader groups | `readers`, reader circle | `bt.readersLabel`, `oc.role.reader`; ADR 0010 (Leserkreis) |
+| Lesergruppen | Leserkreis, lesend | Reader groups | `readers`, `readerGroups` | `bt.readersLabel`, `oc.role.reader`; ADR 0010 (Leserkreis) |
 | ändern dürfen | ändernd | maintainers | `maintainers` | `roles.th.maintainers` «maintainers – dürfen ändern»: der englische Name ist der Schlüssel in `.taflux.yaml`, der getippt wird (I-19) |
 | bestätigen dürfen | bestätigend | confirmers | `confirmers` | `roles.th.confirmers` |
 | admin | Admin | admin | `admins` | `schema/repo.md`; ADR 0015, 0065 schreibt «Admin»/«admins» gemischt |
@@ -201,14 +202,15 @@ mit Stand je Eintrag).
 | Konsistenzprüfung |                                | Consistency check | `check_consistency` | ganze Wissensbasis, von Hand; ADR 0027 (I-22) |
 | Rollierende Konsistenzprüfung | Prüfung je Bundle             | Rolling check | `check_bundle`, `rolling-check`, `bundle_checks` | ein Bundle nach dem anderen; `bm.*`, `.env` `TAFLUX_INDEXER_CHECK_CYCLE_DAYS`; ADR 0064 |
 | Reranker |                                | Reranker | `reranker` | ADR 0005, 0041, 0045; `.env` `TAFLUX_RERANK*` |
-| Vertrauensraum | Raum | Trust space | `TrustSpace`, `trust-spaces.md` | ADRs und `glossary.md` «Vertrauensraum»; UI `del.space` «Raum» (E-4) |
+| Vertrauensraum | Raum | Trust space | `TrustSpace`, `trust-spaces.md` | ADRs und `glossary.md` «Vertrauensraum»; in der Oberfläche «Raum» (E-4) |
+| Schutzzone | Zone | Protection zone | – | eigene Installation mit eigenen Servern und Passwörtern; kein Name im Code; [Protection zone](technical/glossary/protection-zone.md) |
 | Geschlossenster Raum |                                | most closed space | `local`, most closed database | `glossary.md`; Code-Kommentare «most closed» |
 | Filternder Raum |                                | filtering space | `isFilteringSpace` | |
 | Cloud-Endpunkt |                                | Cloud endpoint | `cloud-endpoint` | ADR 0031; `.env` `TAFLUX_CLOUD_PROFILE` |
 | Profil |                                | Profile | `write-only`/`read-write` | `.env` `TAFLUX_CLOUD_PROFILE` mit Bindestrich; passt zu `cloud_access: write_only`/`read_write` beim Vertrauensraum (`CloudAccess`, Unterstrich). `.env.example` erklärt beide nebeneinander (I-24) |
-| Auslieferung |                                | Delivery | `delivery_id`, `list_deliveries` | `set.delivery`, `del.title` |
-| Auslassung |                                | Omission | `OmissionSubject`, withheld | `glossary.md`; `further_dev/delivery-omissions…` |
-| Frage | Anfrage                        | Query | `query` | `del.query` |
+| Auslieferung |                                | Delivery | `delivery-finding.ts` | Antwort auf die Suche eines Agenten; wird nicht aufgezeichnet (ADR 0112) |
+| Auslassung |                                | Omission | `OmissionSubject`, withheld | `glossary.md` |
+| Frage | Anfrage                        | Query | `query` | |
 | Werkzeug |                                | Tool | `tool-registry` | ADR 0010 |
 
 ## 9. Vokabular

@@ -1,4 +1,4 @@
-import { cp, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { cp, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
 import { deriveSection, foldNote, noteStateOf, parseDocument, resetRuntime, setClock } from "@taflux/knowledge-store";
@@ -20,6 +20,7 @@ import {
   makeBundle,
   noteText,
   REPO_MD,
+  seenNow,
 } from "./helpers.js";
 
 /**
@@ -411,12 +412,12 @@ describe("Pflichtfall 11 — taflux export through the CLI", () => {
             "--space",
             "local",
             "--out",
-            out,
+            join(out, links),
             "--links",
             links,
           ]),
         ).toBe(0);
-        return readFile(join(out, "guidelines/auth-service.md"), "utf8");
+        return readFile(join(out, links, "guidelines/auth-service.md"), "utf8");
       };
       const kept = await run("keep");
       expect(kept).toContain("[Zeitlimit](#sec-b1e8d4)");
@@ -442,6 +443,30 @@ describe("Pflichtfall 11 — taflux export through the CLI", () => {
       .filter((l) => l.includes('"kind":"export"'))
       .map((l) => JSON.parse(l) as { links: string });
     expect(entries.map((e) => e.links)).toEqual(["keep", "remove"]);
+  });
+
+  // The export used to empty the destination first: `--out ~/Documents` would
+  // have cost the whole folder. Both sides: a folder with a file in it is
+  // refused and the file stays; a folder that does not exist yet is created.
+  it("refuses a destination that is not empty and deletes nothing; a new one is created", async () => {
+    const err = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    const run = (dir: string) =>
+      exportMain(["--root", bundle.root, "--bundle", "internal", "--space", "local", "--out", dir]);
+    try {
+      await writeFile(join(out, "brief.txt"), "wichtig");
+      expect(await run(out)).toBe(2);
+      expect(err.mock.calls.map((c) => String(c[0])).join("")).toMatch(/is not empty\. The export deletes nothing/);
+      expect(await walk(out)).toEqual(["brief.txt"]);
+      expect(await readFile(join(out, "brief.txt"), "utf8")).toBe("wichtig");
+
+      expect(await run(join(out, "brief.txt"))).toBe(2);
+      expect(err.mock.calls.map((c) => String(c[0])).join("")).toMatch(/is not a directory/);
+
+      expect(await run(join(out, "neu/kopie"))).toBe(0);
+      expect(await walk(join(out, "neu/kopie"))).toContain("guidelines/auth-service.md");
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 
   it("refuses a value of --links other than keep or remove, and writes nothing", async () => {
@@ -525,24 +550,25 @@ describe("taflux demo init is deterministic", () => {
   // The demo «Ingenieurbüro» is built in tests and must come out the same
   // every time.
   it("builds byte-identical trees (and commits) twice", async () => {
-    const a = await mkdtemp(join(tmpdir(), "taflux-demo-a-"));
+    // The first build is the one of this test run (kgi-tree.global-setup.ts),
+    // made in another process; the second one is made here.
+    const a = inject("kgiRepo");
     const b = await mkdtemp(join(tmpdir(), "taflux-demo-b-"));
     try {
-      const ra = await generateDemo(join(a, "repo"));
-      const rb = await generateDemo(join(b, "repo"));
-      const ta = await walk(join(a, "repo"));
+      await generateDemo(join(b, "repo"));
+      const ta = await walk(a);
+      expect(ta.length).toBeGreaterThan(0);
       expect(await walk(join(b, "repo"))).toEqual(ta);
       for (const f of ta) {
-        expect(await readFile(join(b, "repo", f), "utf8"), f).toBe(await readFile(join(a, "repo", f), "utf8"));
+        expect(await readFile(join(b, "repo", f), "utf8"), f).toBe(await readFile(join(a, f), "utf8"));
       }
       // Commit dates come from the fixed clock and git config is isolated,
-      // so even the history is the same.
-      expect(rb.commits).toBe(ra.commits);
-      const headA = await new SystemGit(join(a, "repo")).head!();
+      // so even the history is the same: the last commit names all before it.
+      const headA = await new SystemGit(a).head!();
+      expect(headA).toMatch(/^[0-9a-f]{40}$/);
       const headB = await new SystemGit(join(b, "repo")).head!();
       expect(headB).toBe(headA);
     } finally {
-      await rm(a, { recursive: true, force: true });
       await rm(b, { recursive: true, force: true });
     }
   }, 120_000);
@@ -566,6 +592,7 @@ describe("a person asks for a fresh review (request_review)", () => {
     const again = await call("human", "confirm_section", {
       file: AUTH,
       section_id: "sec-b1e8d4",
+      seen_hash: await seenNow(bundle.root, AUTH, "sec-b1e8d4"),
       seen_classification: "internal",
     });
     expect(again.structuredContent!.derived.trust).toBe("confirmed");
@@ -670,6 +697,7 @@ describe("an OKF v0.3 reader reads a confirmed note as human-reviewed (ADR 0095)
     const c = await call("human", "confirm_section", {
       file: AUTH,
       section_id: "sec-b1e8d4",
+      seen_hash: await seenNow(bundle.root, AUTH, "sec-b1e8d4"),
       seen_classification: "internal",
     });
     expect(c.isError).toBeFalsy();

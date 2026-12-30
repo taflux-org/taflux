@@ -5,7 +5,6 @@ export type Key =
   | "ax.kindPh"
   | "ax.cancel"
   | "ax.termFailed"
-  | "ax.noSupersede"
   | "ax.curateNone"
   | "ax.curateUnknown"
   | "ax.curateTail"
@@ -210,20 +209,6 @@ export type Key =
   | "bp.root"
   | "bp.waits"
   | "bp.readBy"
-  | "del.title"
-  | "del.noLog"
-  | "del.loading"
-  | "del.refresh"
-  | "del.failed"
-  | "del.estimate"
-  | "del.onlyOmissions"
-  | "del.none"
-  | "del.when"
-  | "del.space"
-  | "del.query"
-  | "del.confidential"
-  | "del.unconfirmed"
-  | "del.unknownQuery"
   | "mg.label"
   | "mg.hint"
   | "mg.original"
@@ -291,7 +276,12 @@ export type Key =
   | "ba.importFailed"
   | "ba.imported"
   | "ba.importedRenamed"
-  | "ba.importedDropped"
+  | "ba.leftHead"
+  | "ba.leftType"
+  | "ba.leftTags"
+  | "ba.leftFields"
+  | "ba.leftSources"
+  | "ba.leftClose"
   | "ba.resetHead"
   | "ba.resetLead"
   | "ba.phrasePh"
@@ -549,7 +539,7 @@ export type Key =
   | "if.noBundles"
   | "if.proposed"
   | "if.readers"
-  | "if.otherCircle"
+  | "if.otherReaders"
   | "if.other"
   | "if.otherLabel"
   | "if.otherPh"
@@ -761,7 +751,6 @@ export type Key =
   | "set.g.account"
   | "set.bundles"
   | "set.index"
-  | "set.delivery"
   | "set.kinds"
   | "set.relations"
   | "set.accountability"
@@ -816,7 +805,6 @@ export type Key =
   | "set.profile"
   | "set.lead.bundles"
   | "set.lead.index"
-  | "set.lead.delivery"
   | "set.lead.kinds"
   | "set.lead.relations"
   | "set.lead.review"
@@ -844,7 +832,6 @@ export type Key =
   | "set.find.ttlP"
   | "set.lead.profile"
   | "set.close"
-  | "set.deliveryFold"
   | "set.th.kind"
   | "set.th.interval"
   | "set.th.usage"
@@ -978,6 +965,7 @@ export type Key =
   | "srv.header_scalar"
   | "srv.header_map_order"
   | "srv.confirm_human_only"
+  | "srv.confirm_not_as_seen"
   | "srv.confirm_actor_not_human"
   | "srv.run_actor_process"
   | "srv.actor_invalid"
@@ -1169,6 +1157,7 @@ export type Key =
   | "srv.target_required"
   | "srv.target_unknown"
   | "srv.file_name_invalid"
+  | "srv.file_name_reserved"
   | "srv.folder_name_invalid"
   | "srv.inbox_name_taken"
   | "srv.target_inbox_taken"
@@ -1223,7 +1212,6 @@ export type Key =
   | "quar.othersDecide"
   | "set.adminOnly"
   | "set.maintainerOnly"
-  | "set.deliveryAdminOnly"
   | "bt.notReadable"
   | "signin.single"
   | "bt.maintainersPh"
@@ -1629,7 +1617,25 @@ export type Key =
   | "place.in"
   | "place.up"
   | "nn.placeNone"
-  | "back.resultsShort";
+  | "back.resultsShort"
+  | "sup.title"
+  | "sup.context"
+  | "sup.here"
+  | "sup.find"
+  | "sup.findNone"
+  | "sup.edge"
+  | "sup.withEdge"
+  | "sup.withoutEdge"
+  | "sup.noEdgeRight"
+  | "sup.noEdgeTerm"
+  | "sup.needPick"
+  | "sup.noBundle"
+  | "sup.edgeFailed"
+  | "sup.submit"
+  | "srv.successor_missing"
+  | "srv.successor_self"
+  | "srv.successor_not_current"
+  | "srv.successor_between_local";
 
 export interface ParamMap {
   "ax.curateNone": { term: string | number };
@@ -1686,7 +1692,6 @@ export interface ParamMap {
   "un.home": { count: number };
   "bp.waits": { readers: string | number };
   "bp.readBy": { readers: string | number };
-  "del.onlyOmissions": { n: string | number; total: string | number };
   "ba.checkStarted": { count: number };
   "bm.title": { path: string | number };
   "bm.lastOk": { date: string | number };
@@ -1707,7 +1712,11 @@ export interface ParamMap {
   };
   "ba.imported": { count: number; file: string | number };
   "ba.importedRenamed": { renamed: string | number };
-  "ba.importedDropped": { dropped: string | number };
+  "ba.leftHead": { file: string | number };
+  "ba.leftType": { type: string | number };
+  "ba.leftTags": { list: string | number };
+  "ba.leftFields": { list: string | number };
+  "ba.leftSources": { list: string | number };
   "ba.resetLead": { phrase: string | number };
   "ba.phraseEmpty": { phrase: string | number };
   "ba.phraseWrong": { phrase: string | number };
@@ -2121,6 +2130,10 @@ export interface ParamMap {
     name: string | number;
     suggestion: string | number;
   };
+  "srv.file_name_reserved": {
+    name: string | number;
+    suggestion: string | number;
+  };
   "srv.folder_name_invalid": {
     name: string | number;
     suggestion: string | number;
@@ -2309,6 +2322,13 @@ export interface ParamMap {
   "scope.label": { folder: string | number };
   "scope.unlisted": { folder: string | number };
   "place.up": { name: string | number; parent: string | number };
+  "sup.context": { title: string | number };
+  "sup.noEdgeRight": { bundle: string | number };
+  "sup.noBundle": { title: string | number };
+  "sup.edgeFailed": { reason: string | number };
+  "srv.successor_missing": { target: string | number };
+  "srv.successor_not_current": { target: string | number };
+  "srv.successor_between_local": { target: string | number };
 }
 
 export type Params<K extends Key> = K extends keyof ParamMap

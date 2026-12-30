@@ -15,7 +15,7 @@ import type { Jump } from "./nav.js";
 
 /**
  * The pages that show one thing alone: a note, a file with text written
- * past taflux, a section no readable note holds. A quarantine entry is
+ * outside taflux, a section no readable note holds. A quarantine entry is
  * `QuarantineDetail` (panels/QuarantinePanel.tsx). No list beside them and
  * no search above them; the way back is the link, or the browser's Back.
  */
@@ -86,12 +86,17 @@ export function NoteDetail(props: {
   // The sections a new edge can point at, found as the person types (the
   // edge form), asked from the server.
   const searchTargets = useCallback(
-    async (query: string, self: { file: string; id: string }): Promise<TargetCandidate[]> => {
+    async (
+      query: string,
+      self: { file: string; id: string },
+      only?: { current?: boolean },
+    ): Promise<TargetCandidate[]> => {
       const words = query.split(/\s+/).filter(Boolean);
       if (words.length === 0) return [];
       const res = await adapter.callTool("find_sections", {
         target_words: words,
         except: { file: self.file, section_id: self.id },
+        ...(only?.current ? { filters: { validity: ["current"] } } : {}),
         limit: 8,
       });
       if (res.isError) return [];
@@ -176,6 +181,7 @@ export function NoteDetail(props: {
         mentions={open.mentions}
         runSectionId={props.reviewing ? sectionId : null}
         edgeBriefs={open.edges}
+        successors={open.successors}
         searchTargets={searchTargets}
         // Two rows at the top of the note's scrolling area, which stay: the
         // ways on, then what one reads (NoteBar). So the outline is in reach
@@ -214,13 +220,13 @@ export function NoteDetail(props: {
 }
 
 /**
- * A file with text written past taflux: shown, to be adopted. Keyed by its
+ * A file with text written outside taflux: shown, to be adopted. Keyed by its
  * file where it is used, so another file starts afresh.
  */
 export function ForeignFileDetail(props: {
   adapter: Adapter;
   item: { file: string; title: string; outside_bundles?: true };
-  /** Its text written past taflux, read when it is opened. */
+  /** Its text written outside taflux, read when it is opened. */
   sections: UnaddressedSection[];
   onToast: (message: string, isError?: boolean) => void;
   onAdopted: () => void;

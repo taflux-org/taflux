@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { Person } from "@taflux/knowledge-store";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
-import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
+import { connectAs, copyKgiRepo, KGI_ALL, seenNow } from "./helpers.js";
 
 /**
  * Who confirms an edge (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-cb5d03b,
@@ -91,6 +91,7 @@ async function confirm(person: Person, x: { file: string; id: string }): Promise
   return call("human", person, "confirm_section", {
     file: x.file,
     section_id: x.id,
+    seen_hash: await seenNow(root, x.file, x.id),
     seen_classification: "internal",
   });
 }

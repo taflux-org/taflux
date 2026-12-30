@@ -26,7 +26,7 @@ import { composeExtraNote, loadVocabulary, regenerateDerivedFiles } from "./writ
  *
  * Only within one bundle: who may read a note never changes here. Between
  * bundles a note is moved one at a time (`supersede_note`), with the
- * warnings a narrower reader circle needs.
+ * warnings narrower reader groups need.
  *
  * Every move is first worked out in memory (`OverlayFs`), one after the
  * other, so a later move sees the links an earlier one rewrote. Nothing is

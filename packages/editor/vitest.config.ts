@@ -6,6 +6,7 @@ export default defineConfig({
   test: {
     include: ["test/**/*.test.{ts,tsx}"],
     environment: "jsdom",
+    globalSetup: ["test/kgi-dir.global-setup.ts"],
     setupFiles: ["test/setup.ts"],
   },
 });
