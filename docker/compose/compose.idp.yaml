@@ -3,8 +3,8 @@
 # Extends compose.yaml. Start both together, with exactly one file for the
 # IdP:
 #
-#   docker compose -f compose.yaml -f compose.idp.yaml -f compose.rauthy.yaml up -d
-#   docker compose -f compose.yaml -f compose.idp.yaml -f compose.keycloak.yaml up -d
+#   docker compose -f compose.yaml -f docker/compose/compose.idp.yaml -f docker/compose/compose.rauthy.yaml up -d
+#   docker compose -f compose.yaml -f docker/compose/compose.idp.yaml -f docker/compose/compose.keycloak.yaml up -d
 #
 # One file per IdP instead of profiles: Compose checks the required values
 # (${...:?}) of every service in a file, also those of a profile that is

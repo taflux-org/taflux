@@ -56,8 +56,9 @@ remote mkdir -p taflux-upload
 # The settings for Docker Compose, and nothing that Git does not know or this
 # list does not name: no .env, no knowledge base.
 # Without the attributes macOS adds: the tar of Linux warns about each one.
-(cd "$root" && COPYFILE_DISABLE=1 tar --no-xattrs -czf - compose.yaml compose.models-external.yaml compose.idp.yaml \
-  compose.https.yaml compose.inside-host-sign-in.yaml docker/haproxy docker/rpxy \
+(cd "$root" && COPYFILE_DISABLE=1 tar --no-xattrs -czf - compose.yaml docker/compose/compose.models-external.yaml \
+  docker/compose/compose.idp.yaml docker/compose/compose.https.yaml \
+  docker/compose/compose.inside-host-sign-in.yaml docker/haproxy docker/rpxy \
   deploy/infomaniak/app/compose.app.yaml deploy/infomaniak/app/server.sh) |
   remote 'cat >taflux-upload/files.tgz'
 sum=""

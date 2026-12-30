@@ -8,7 +8,7 @@ generated: { by: "claude/opus-5.6", at: "2026-12-27T08:00:00Z" }
 x-doc-code:
   - scripts/pruefungen.sh
   - package.json
-  - compose.dev.yaml
+  - docker/compose/compose.dev.yaml
   - packages/mcp-server/package.json
   - packages/mcp-server/src/indexer/test-harness.ts
   - packages/mcp-server/test/load/write.load.ts
@@ -58,7 +58,7 @@ started by hand also takes `TAFLUX_FTS_*` from the terminal**.
 The tests need PostgreSQL. Without it, they fail at once with a message:
 
 ```bash
-docker compose -f compose.dev.yaml up -d --wait
+docker compose -f docker/compose/compose.dev.yaml up -d --wait
 export TAFLUX_TEST_PG_URL=postgres://postgres:test@127.0.0.1:55432/taflux_test
 ```
 
@@ -180,7 +180,7 @@ docker build --build-context pg=docker-image://taflux-pg-test .
 ## Clean up
 
 ```bash
-docker compose -f compose.dev.yaml down
+docker compose -f docker/compose/compose.dev.yaml down
 unset TAFLUX_TEST_PG_URL
 ```
 

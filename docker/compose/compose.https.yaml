@@ -2,9 +2,9 @@
 #
 # Used together with compose.yaml, for one person or with an IdP:
 #
-#   docker compose -f compose.yaml -f compose.https.yaml up -d
-#   docker compose -f compose.yaml -f compose.idp.yaml -f compose.rauthy.yaml \
-#     -f compose.https.yaml -f compose.rauthy-https.yaml up -d
+#   docker compose -f compose.yaml -f docker/compose/compose.https.yaml up -d
+#   docker compose -f compose.yaml -f docker/compose/compose.idp.yaml -f docker/compose/compose.rauthy.yaml \
+#     -f docker/compose/compose.https.yaml -f docker/compose/compose.rauthy-https.yaml up -d
 #
 # compose.https.yaml comes after compose.idp.yaml: it replaces the addresses
 # set there. Guide: docs/technical/guides/set-up-https.md.

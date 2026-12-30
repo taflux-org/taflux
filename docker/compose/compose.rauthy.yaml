@@ -2,7 +2,7 @@
 #
 # Only together with compose.yaml and compose.idp.yaml:
 #
-#   docker compose -f compose.yaml -f compose.idp.yaml -f compose.rauthy.yaml up -d
+#   docker compose -f compose.yaml -f docker/compose/compose.idp.yaml -f docker/compose/compose.rauthy.yaml up -d
 #
 # Why the name ends in .localhost and the port is the same inside and
 # outside: see the head of compose.idp.yaml.

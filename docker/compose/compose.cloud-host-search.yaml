@@ -3,6 +3,10 @@
 #
 #   docker compose -f compose.cloud-host.yaml -f compose.cloud-host-search.yaml up -d
 #
+# Both files are copied to that server, into one folder with its .env, and
+# started there. From this repository, only with `--project-directory .` in
+# its top folder: the paths in them begin there.
+#
 # On the inside server: compose.inside-host-search.yaml. In the knowledge base,
 # the trust space needs `cloud_access: read_write` (schema/trust-spaces.md).
 # Guide: docs/technical/guides/run-the-cloud-endpoint-on-its-own-server.md.

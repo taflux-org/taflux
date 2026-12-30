@@ -7,7 +7,7 @@ status: draft
 generated: { by: "claude/opus-5.6", at: "2026-12-26T10:30:00Z" }
 x-doc-code:
   - package.json
-  - compose.dev.yaml
+  - docker/compose/compose.dev.yaml
   - packages/mcp-server/src/server.ts
   - packages/mcp-server/src/bin/demo.ts
   - packages/mcp-server/src/auth/dev-login.ts
@@ -52,7 +52,7 @@ pnpm build
 ## 2. Start PostgreSQL
 
 ```bash
-docker compose -f compose.dev.yaml up -d --wait
+docker compose -f docker/compose/compose.dev.yaml up -d --wait
 ```
 
 Expected: `Container taflux-pg-test Healthy`. The first start builds the image, which takes 10 to

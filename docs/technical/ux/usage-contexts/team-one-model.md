@@ -7,7 +7,7 @@ status: draft
 generated: { by: "claude/opus-5.6", at: "2026-12-25T22:00:00Z" }
 x-doc-code:
   - compose.yaml
-  - compose.idp.yaml
+  - docker/compose/compose.idp.yaml
   - packages/knowledge-store/src/bundles.ts
   - packages/knowledge-store/src/readable-bundles.ts
   - packages/mcp-server/src/auth/agent-tokens.ts

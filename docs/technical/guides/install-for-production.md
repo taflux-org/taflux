@@ -6,9 +6,9 @@ tags: [guide, installation, server, demo, rauthy]
 status: draft
 generated: { by: "claude/opus-5.6", at: "2026-12-28T19:00:00Z" }
 x-doc-code:
-  - compose.idp-host.yaml
-  - compose.cloud-host.yaml
-  - compose.inside-host.yaml
+  - docker/compose/compose.idp-host.yaml
+  - docker/compose/compose.cloud-host.yaml
+  - docker/compose/compose.inside-host.yaml
   - docker/auth/rauthy/fill-demo.mjs
   - deploy/infomaniak/create-idp.sh
   - deploy/infomaniak/idp/setup.sh

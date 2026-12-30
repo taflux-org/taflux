@@ -7,7 +7,7 @@ status: draft
 generated: { by: "claude/opus-5.6", at: "2026-12-26T13:00:00Z" }
 x-doc-code:
   - scripts/models.sh
-  - compose.linux.yaml
+  - docker/compose/compose.linux.yaml
   - docker/rpxy/models.toml
   - docker/rpxy/llm.toml
 ---
@@ -63,7 +63,7 @@ At the first start, the third model is downloaded. `bash scripts/models.sh statu
 Start taflux with the additional file, always together with the files you already use:
 
 ```bash
-docker compose -f compose.yaml -f compose.linux.yaml up -d
+docker compose -f compose.yaml -f docker/compose/compose.linux.yaml up -d
 ```
 
 ## 3. Keep others out

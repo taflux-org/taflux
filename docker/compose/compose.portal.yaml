@@ -2,8 +2,8 @@
 #
 # Extends compose.yaml (and compose.idp.yaml, if people sign in):
 #
-#   docker compose -f compose.yaml -f compose.idp.yaml -f compose.keycloak.yaml \
-#     -f compose.portal.yaml up -d
+#   docker compose -f compose.yaml -f docker/compose/compose.idp.yaml -f docker/compose/compose.keycloak.yaml \
+#     -f docker/compose/compose.portal.yaml up -d
 #
 # A customer portal (invented here: `kundenportal`) delivers notes and
 # cannot read anything. Every note goes into quarantine in the general

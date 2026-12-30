@@ -30,7 +30,7 @@ arrive by themselves.** Look for them once a month, and before a release.
 
 | What | Where the version is | How to notice a newer one |
 | --- | --- | --- |
-| Images of other projects: Node.js, PostgreSQL, rpxy, HAProxy, llama.cpp, static-web-server, Rauthy, Keycloak | `Dockerfile`, `docker/*/Dockerfile`, `compose*.yaml`, each with a checksum | `bash scripts/images.sh` |
+| Images of other projects: Node.js, PostgreSQL, rpxy, HAProxy, llama.cpp, static-web-server, Rauthy, Keycloak | `Dockerfile`, `docker/*/Dockerfile`, `compose.yaml`, `docker/compose/*.yaml`, each with a checksum | `bash scripts/images.sh` |
 | npm packages | `package.json` of each package; exactly in `pnpm-lock.yaml` | `pnpm outdated -r` and `pnpm audit` |
 | pnpm | `packageManager` in `package.json` | releases of pnpm |
 | Extensions of PostgreSQL: `pgvector`, `pg_search` | `PGVECTOR_VERSION`, `PG_SEARCH_VERSION` and `PGRX_VERSION` in `docker/postgres/Dockerfile` | releases of the two projects |
@@ -121,7 +121,7 @@ Then run the [five checks](run-tests.md). After a new version of Playwright, the
 `PGRX_VERSION` must be the version that `pg_search/Cargo.toml` of the new `pg_search` names. Otherwise, the build fails.
 
 - The [search depends on how `pg_search` works](../quality/risks.md#dependencies) with divided tables. Run all tests
-  against the new image: `docker compose -f compose.dev.yaml build`, then the five checks.
+  against the new image: `docker compose -f docker/compose/compose.dev.yaml build`, then the five checks.
 - An existing database keeps the old version of an extension, because taflux does not update it. This has not been
   practiced. The safe way is to let the index service build the databases again from Git.
 - `pg_search` is under the AGPL: the image contains its source code. If you pass the image on, your own mirror needs the

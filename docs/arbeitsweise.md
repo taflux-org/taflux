@@ -50,7 +50,7 @@ Verbindliche Arbeitsanweisung für Mensch und KI bei der Softwareentwicklung von
   - `node_modules/`, `dist/`
   - `demo/`, `demo-large/`, `demo-ingenieurbuero/`
   - `backups/`, `.env*`
-- `compose*.yaml` und `docker/` nur ändern, wenn der Auftrag es ausdrücklich verlangt. Sie steuern Datenbank, Rauthy und Demo auf dem Mac.
+- `compose.yaml` und `docker/` (mit den übrigen Compose-Dateien in `docker/compose/`) nur ändern, wenn der Auftrag es ausdrücklich verlangt. Sie steuern Datenbank, Rauthy und Demo auf dem Mac.
 - Zurückschreiben: nur geänderte oder neu angelegte Dateien an ihren ursprünglichen Ort kopieren.
 - Vor dem Zurückschreiben: geänderte Dateien formatieren; `biome ci` muss über die Arbeitskopie fehlerfrei laufen (Linux-Biome in der durch `pnpm-lock.yaml` festgelegten und per Prüfsumme geprüften Version); per Prüfsumme sicherstellen, dass der Nutzer die Dateien nicht verändert hat. Bei Abweichung nicht zurückschreiben, sondern melden.
 - Danach bytegenau prüfen, dass jede zurückgeschriebene Datei der Arbeitskopie entspricht.
@@ -118,7 +118,7 @@ bash scripts/pruefungen.sh
 
 Das Skript:
 
-- startet die Test-DB aus `docker/postgres` (`docker compose -f compose.dev.yaml up -d --wait`);
+- startet die Test-DB aus `docker/postgres` (`docker compose -f docker/compose/compose.dev.yaml up -d --wait`);
 - setzt `TAFLUX_TEST_PG_URL`, falls die Variable fehlt;
 - zeigt `TAFLUX_`-Variablen ohne Schlüssel und Passwörter;
 - baut mit `pnpm build` und führt alle fünf Prüfungen nacheinander aus, auch wenn eine fehlschlägt;

@@ -10,10 +10,10 @@ x-doc-code:
   - .env.example.einzelperson
   - .env.example.prod-demo
   - compose.yaml
-  - compose.idp.yaml
-  - compose.https.yaml
-  - compose.llm-external.yaml
-  - compose.models-external.yaml
+  - docker/compose/compose.idp.yaml
+  - docker/compose/compose.https.yaml
+  - docker/compose/compose.llm-external.yaml
+  - docker/compose/compose.models-external.yaml
   - packages/mcp-server/src/server.ts
   - packages/mcp-server/src/delivery-log.ts
   - packages/mcp-server/src/auth/protected-resource.ts
@@ -29,7 +29,8 @@ x-doc-code:
 # Settings of the services (.env)
 
 Passwords, keys and addresses are in the file `.env`, in the same folder as `compose.yaml`.
-Docker Compose reads it at the start and gives each service only the values it needs.
+Docker Compose reads it at the start and gives each service only the values it needs. The other Compose files
+are in `docker/compose/`; they use the same `.env`.
 
 The template is [`.env.example`](../../../.env.example). It names every value that Docker Compose reads from
 `.env`, with an explanation and its default. This page explains what the template does not say. taflux knows a

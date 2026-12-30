@@ -133,7 +133,7 @@ file() { printf '  - { path: %s, permissions: "%s", encoding: b64, content: %s }
   printf 'HOST=%s\nVOLUME_ID=%s\nADMIN_EMAIL=%s\nSHUTDOWN_AFTER_MIN=%s\n' "$host" "$volume" "$email" "$shutdown_after" |
     file /etc/taflux/idp.conf 0600
   if [ -n "$password" ]; then printf '%s' "$password" | file /etc/taflux/admin-password 0600; fi
-  file /opt/taflux-idp/compose.idp-host.yaml 0644 <"$root/compose.idp-host.yaml"
+  file /opt/taflux-idp/compose.idp-host.yaml 0644 <"$root/docker/compose/compose.idp-host.yaml"
   file /opt/taflux-idp/compose.data.yaml 0644 <"$here/idp/compose.data.yaml"
   file /opt/taflux-idp/setup.sh 0700 <"$here/idp/setup.sh"
   echo "runcmd:"

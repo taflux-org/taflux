@@ -89,7 +89,7 @@ Die Abkürzung für dieses Terminal:
 
 ```bash
 cd /Volumes/priv/taflux
-alias tc='docker compose -p taflux-kmu --env-file .env.kmu -f compose.yaml -f compose.idp.yaml -f compose.keycloak.yaml -f compose.portal.yaml'
+alias tc='docker compose -p taflux-kmu --env-file .env.kmu -f compose.yaml -f docker/compose/compose.idp.yaml -f docker/compose/compose.keycloak.yaml -f docker/compose/compose.portal.yaml'
 ```
 
 Zuerst Keycloak (der Editor fragt beim Start dort nach):

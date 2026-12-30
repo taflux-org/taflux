@@ -4,6 +4,10 @@
 #   docker compose -f compose.cloud-host.yaml -f compose.cloud-host-search.yaml \
 #     -f compose.cloud-host-sign-in.yaml up -d
 #
+# All three are copied to that server, into one folder with its .env, and
+# started there. From this repository, only with `--project-directory .` in
+# its top folder: the paths in them begin there.
+#
 # Without compose.cloud-host-search.yaml, the endpoint only writes.
 # Guide: docs/technical/guides/sign-in-with-two-servers.md.
 #

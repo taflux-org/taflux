@@ -16,7 +16,7 @@ x-doc-code:
   - docker/rpxy/local.toml
   - docker/rpxy/cloud.toml
   - compose.yaml
-  - compose.https.yaml
+  - docker/compose/compose.https.yaml
 ---
 
 # HTTP

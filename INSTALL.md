@@ -18,7 +18,7 @@ You need Node.js 26, pnpm and Docker. Run this in the folder of the project:
 
 ```bash
 pnpm install && pnpm build
-docker compose -f compose.dev.yaml up -d --wait
+docker compose -f docker/compose/compose.dev.yaml up -d --wait
 ```
 
 Then follow the [guide](docs/technical/guides/development-setup.md#3-create-a-knowledge-base) from step 3 on: it

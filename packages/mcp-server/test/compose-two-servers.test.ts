@@ -36,8 +36,8 @@ interface File {
 }
 /** Compose's own tags (`!override`, `!reset`) are unknown to `parse`; it then keeps the content. */
 const load = (f: string) => parse(read(f), { merge: true, logLevel: "error" }) as File;
-const cloud = load("compose.cloud-host.yaml");
-const inside = load("compose.inside-host.yaml");
+const cloud = load("docker/compose/compose.cloud-host.yaml");
+const inside = load("docker/compose/compose.inside-host.yaml");
 const service = (f: File, name: string): Service => {
   const s = f.services[name];
   if (!s) throw new Error(`service ${name} is missing`);
@@ -58,7 +58,9 @@ const paths = (toml: string) => [...toml.matchAll(/\{ path = "([^"]+)"/g)].map((
 
 describe("compose.cloud-host.yaml", () => {
   it("knows no secret, no address and no folder of the inside", () => {
-    const names = new Set([...read("compose.cloud-host.yaml").matchAll(/\$\{([A-Z0-9_]+)/g)].map((m) => m[1]!));
+    const names = new Set(
+      [...read("docker/compose/compose.cloud-host.yaml").matchAll(/\$\{([A-Z0-9_]+)/g)].map((m) => m[1]!),
+    );
     expect(names.size).toBeGreaterThan(8);
     for (const n of names)
       expect(n).not.toMatch(/^POSTGRES_|_PG_|INDEXER|BUNDLE_DIR|BACKUP|RESTIC|OIDC_CLIENT|AUTH_SECRET/);
@@ -105,7 +107,7 @@ describe("compose.cloud-host.yaml", () => {
 describe("compose.inside-host.yaml", () => {
   it("takes the services of the other server away", () => {
     for (const n of ["taflux-cloud", "gateway-cloud", "postgres-cloud"]) {
-      expect(read("compose.inside-host.yaml")).toMatch(new RegExp(`^ {2}${n}: !reset null$`, "m"));
+      expect(read("docker/compose/compose.inside-host.yaml")).toMatch(new RegExp(`^ {2}${n}: !reset null$`, "m"));
       expect(networksOf(inside.services[n] ?? {})).toEqual([]);
     }
   });
@@ -156,8 +158,8 @@ describe("compose.inside-host.yaml", () => {
 });
 
 describe("compose.cloud-host-search.yaml and compose.inside-host-search.yaml", () => {
-  const search = load("compose.cloud-host-search.yaml");
-  const insideSearch = load("compose.inside-host-search.yaml");
+  const search = load("docker/compose/compose.cloud-host-search.yaml");
+  const insideSearch = load("docker/compose/compose.inside-host-search.yaml");
 
   it("the database and the model stand in the closed network only, without a port", () => {
     for (const n of ["postgres-cloud", "embedding"]) {
@@ -191,10 +193,12 @@ describe("compose.cloud-host-search.yaml and compose.inside-host-search.yaml", (
   });
 
   it("the other server gets a password of its own, never one of the inside", () => {
-    const names = [...read("compose.inside-host-search.yaml").matchAll(/\$\{([A-Z0-9_]+)/g)].map((m) => m[1]);
+    const names = [...read("docker/compose/compose.inside-host-search.yaml").matchAll(/\$\{([A-Z0-9_]+)/g)].map(
+      (m) => m[1],
+    );
     expect(names).toContain("TAFLUX_CLOUD_PG_INDEXER_PASSWORD");
     expect(names).not.toContain("TAFLUX_PG_INDEXER_PASSWORD");
-    expect(read("compose.cloud-host-search.yaml")).not.toMatch(/taflux_local|PG_CLOSED|taflux_auth/);
+    expect(read("docker/compose/compose.cloud-host-search.yaml")).not.toMatch(/taflux_local|PG_CLOSED|taflux_auth/);
   });
 
   it("over the network, the database lets in two roles, with TLS, into one database", () => {
@@ -207,16 +211,18 @@ describe("compose.cloud-host-search.yaml and compose.inside-host-search.yaml", (
 });
 
 describe("compose.cloud-host-sign-in.yaml and compose.inside-host-sign-in.yaml", () => {
-  const signIn = load("compose.cloud-host-sign-in.yaml");
-  const insideSignIn = load("compose.inside-host-sign-in.yaml");
-  const idp = load("compose.idp.yaml");
+  const signIn = load("docker/compose/compose.cloud-host-sign-in.yaml");
+  const insideSignIn = load("docker/compose/compose.inside-host-sign-in.yaml");
+  const idp = load("docker/compose/compose.idp.yaml");
   const IDP = { TAFLUX_IDP_HOST: "idp.example.com", TAFLUX_IDP_ADDRESS: "192.0.2.20" };
   const envOf = (f: File, name: string, env: Record<string, string>) =>
     Object.fromEntries(Object.entries(service(f, name).environment!).map(([k, v]) => [k, resolved(v, env)]));
 
   it("the other server gets no service, no secret and no folder of the inside", () => {
     expect(Object.keys(signIn.services).sort()).toEqual(["idp-link", "taflux-cloud"]);
-    const names = [...read("compose.cloud-host-sign-in.yaml").matchAll(/\$\{([A-Z0-9_]+)/g)].map((m) => m[1]!);
+    const names = [...read("docker/compose/compose.cloud-host-sign-in.yaml").matchAll(/\$\{([A-Z0-9_]+)/g)].map(
+      (m) => m[1]!,
+    );
     expect(names.length).toBeGreaterThan(5);
     for (const n of names)
       expect(n).not.toMatch(/^POSTGRES_|_PG_|INDEXER|BUNDLE_DIR|BACKUP|RESTIC|OIDC_CLIENT|AUTH_SECRET|RAUTHY/);
@@ -305,12 +311,12 @@ describe("compose.cloud-host-sign-in.yaml and compose.inside-host-sign-in.yaml",
 });
 
 describe("compose.idp-host.yaml", () => {
-  const host = load("compose.idp-host.yaml");
+  const host = load("docker/compose/compose.idp-host.yaml");
   const rauthy = service(host, "rauthy");
 
   it("stands alone: only the identity provider, and nothing of taflux", () => {
     expect(Object.keys(host.services)).toEqual(["rauthy"]);
-    const names = [...read("compose.idp-host.yaml").matchAll(/\$\{([A-Z0-9_]+)/g)].map((m) => m[1]!);
+    const names = [...read("docker/compose/compose.idp-host.yaml").matchAll(/\$\{([A-Z0-9_]+)/g)].map((m) => m[1]!);
     for (const n of names) expect(n).toMatch(/^(TAFLUX_HTTPS_|RAUTHY_)/);
   });
 
@@ -354,7 +360,7 @@ describe(".env.example", () => {
   it("names every value the inside server reads for the two other servers", () => {
     const example = read(".env.example");
     const text = ["inside-host", "inside-host-search", "inside-host-sign-in"]
-      .map((f) => read(`compose.${f}.yaml`))
+      .map((f) => read(`docker/compose/compose.${f}.yaml`))
       .join();
     const names = new Set([...text.matchAll(/\$\{([A-Z0-9_]+)/g)].map((m) => m[1]!));
     expect(names.size).toBeGreaterThan(10);

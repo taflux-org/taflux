@@ -2,7 +2,7 @@
 #
 # Added directly after compose.yaml, before all other files:
 #
-#   docker compose -f compose.yaml -f compose.models-external.yaml up -d
+#   docker compose -f compose.yaml -f docker/compose/compose.models-external.yaml up -d
 #
 # Every section then goes to the provider, of every classification, also
 # `secret`, and every search text. Use it only with a provider you would trust

@@ -3,6 +3,7 @@
 ## 2026-12-30
 * **Update**: The page about the settings names two complete example files, for one person alone and for the inside server with demo data.
 * **Update**: The page about HTTP says that taflux accepts a model at an unencrypted address in your own network.
+* **Update**: All Compose files except `compose.yaml` are now in `docker/compose/`. The commands in the guides name the new place.
 
 ## 2026-12-29
 * **Update**: The taflux image builds on Debian trixie. The guide about the dependencies and the list of decisions say so.

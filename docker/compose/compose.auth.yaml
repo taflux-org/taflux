@@ -6,8 +6,8 @@
 #
 # Start one of them, without the other services of taflux:
 #
-#   docker compose -f compose.auth.yaml --profile keycloak up
-#   docker compose -f compose.auth.yaml --profile rauthy up
+#   docker compose -f docker/compose/compose.auth.yaml --profile keycloak up
+#   docker compose -f docker/compose/compose.auth.yaml --profile rauthy up
 #
 # Guide, persons, password and the trial with an agent (German):
 # docker/auth/README.md.
@@ -16,6 +16,8 @@
 # are fixed localhost addresses, so that the browser, the script and a
 # taflux that runs directly on the Mac see the same issuer. For taflux in
 # containers, use compose.idp.yaml.
+
+name: taflux-auth
 
 services:
   keycloak:
@@ -32,7 +34,7 @@ services:
       KC_HOSTNAME: http://localhost:8180
       KC_HEALTH_ENABLED: "true"
     volumes:
-      - ./docker/auth/keycloak:/opt/keycloak/data/import:ro
+      - ../auth/keycloak:/opt/keycloak/data/import:ro
     ports: ["127.0.0.1:8180:8080"]
 
   rauthy:

@@ -80,8 +80,10 @@ docker compose up --build -d
 The first time, this takes 10 to 30 minutes longer, because the database extension `pg_search` is
 compiled. All tests also run during the build. If one fails, no image is created.
 
+`compose.yaml` is the main file. The others are in `docker/compose/`. They add something to it, for example HTTPS.
+
 For sign-in at an identity provider, add its files to **every** command, for example
-`docker compose -f compose.yaml -f compose.idp.yaml up --build -d`.
+`docker compose -f compose.yaml -f docker/compose/compose.idp.yaml up --build -d`.
 
 ## 4. Check
 
@@ -119,7 +121,7 @@ bash docker/check-separation.sh
 ```
 
 Expected: six lines that begin with `ok`. The texts are in German. With several Compose files, pass them
-on: `bash docker/check-separation.sh -f compose.yaml -f compose.idp.yaml`.
+on: `bash docker/check-separation.sh -f compose.yaml -f docker/compose/compose.idp.yaml`.
 
 **The index service has read the notes:**
 

@@ -37,7 +37,7 @@ cat > .env.mini <<EOF
 # Guide 03: small company with Rauthy. Created on $(date +%Y-%m-%d).
 # Always with its project name and compose files
 # (docs/getting-started-demo/03-mini-firma-rauthy.md):
-#   alias tc='docker compose -p taflux-mini --env-file .env.mini -f compose.yaml -f compose.idp.yaml -f compose.rauthy.yaml'
+#   alias tc='docker compose -p taflux-mini --env-file .env.mini -f compose.yaml -f docker/compose/compose.idp.yaml -f docker/compose/compose.rauthy.yaml'
 # Demo values only, nothing productive.
 POSTGRES_SUPER_PASSWORD=$(openssl rand -hex 24)
 TAFLUX_PG_CLOSED_PASSWORD=$(openssl rand -hex 24)
@@ -124,7 +124,7 @@ Die Abkürzung für dieses Terminal:
 
 ```bash
 cd /Volumes/priv/taflux
-alias tc='docker compose -p taflux-mini --env-file .env.mini -f compose.yaml -f compose.idp.yaml -f compose.rauthy.yaml'
+alias tc='docker compose -p taflux-mini --env-file .env.mini -f compose.yaml -f docker/compose/compose.idp.yaml -f docker/compose/compose.rauthy.yaml'
 tc up -d rauthy
 sleep 15
 curl -s http://localhost:8080/auth/v1/.well-known/openid-configuration | head -c 120; echo
@@ -221,8 +221,8 @@ Erwartet: `200`.
 
 **Mit HTTPS ausprobieren (freiwillig):** Anleitung
 [Set up HTTPS](../technical/guides/set-up-https.md#with-rauthy) (Englisch). Dafür kommen
-`-f compose.https.yaml -f compose.rauthy-https.yaml` ans Ende von `tc`, und Rauthy braucht die neuen
-Adressen. Ohne die zwei Dateien läuft alles wieder wie hier beschrieben.
+`-f docker/compose/compose.https.yaml -f docker/compose/compose.rauthy-https.yaml`
+ans Ende von `tc`, und Rauthy braucht die neuen Adressen. Ohne die zwei Dateien läuft alles wieder wie hier beschrieben.
 
 ## 5. Vorführen
 

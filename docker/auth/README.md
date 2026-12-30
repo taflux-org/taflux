@@ -1,7 +1,7 @@
 # Identity Provider zum Ausprobieren
 
-Nur für Entwicklung und Versuche. Gestartet wird mit `compose.auth.yaml`
-im Hauptordner. Im Betrieb bringt der Kunde seinen eigenen Identity
+Nur für Entwicklung und Versuche. Gestartet wird im Hauptordner
+mit `docker/compose/compose.auth.yaml`. Im Betrieb bringt der Kunde seinen eigenen Identity
 Provider (IdP) mit.
 
 > **Nicht in meiner Umgebung geprüft.** Dort läuft kein Docker. Ob
@@ -11,7 +11,7 @@ Provider (IdP) mit.
 
 ## Keycloak
 
-    docker compose -f compose.auth.yaml --profile keycloak up
+    docker compose -f docker/compose/compose.auth.yaml --profile keycloak up
 
 - Verwaltung: <http://localhost:8180/admin>, Benutzer `admin`, Passwort
   `admin` (oder `KEYCLOAK_ADMIN_PASSWORD`).
@@ -56,7 +56,7 @@ nehmen.
 
 ## Rauthy
 
-    docker compose -f compose.auth.yaml --profile rauthy up
+    docker compose -f docker/compose/compose.auth.yaml --profile rauthy up
 
 - Läuft mit der eingebauten Demo-Einstellung von Rauthy (`LOCAL_TEST`),
   HTTPS mit selbst signiertem Zertifikat: <https://localhost:8443/auth/v1>.
@@ -70,7 +70,7 @@ nehmen.
   API-Schlüssel `taflux_demo` für das Skript unten. Beides wirkt **nur bei
   leerer Datenbank**. Ein Rauthy, das schon vor dieser Änderung lief,
   behält sein altes Passwort und hat keinen Schlüssel; dann einmal
-  `docker compose -f compose.auth.yaml --profile rauthy down -v` und neu
+  `docker compose -f docker/compose/compose.auth.yaml --profile rauthy down -v` und neu
   starten (löscht alles, was darin angelegt war).
 - **Füllen mit der Demo «Ingenieurbüro»** (vierzehn Gruppen, zehn Personen aus
   `docker/dev/personen.yaml`, Clients `taflux-editor` und
@@ -99,7 +99,7 @@ nehmen.
   IP-Adresse nur eine Registrierung pro Stunde. `compose.auth.yaml` senkt
   das für Versuche auf 10 s (`DYN_CLIENT_RATE_LIMIT_REG`). Diese Einstellung
   wirkt bei jedem Start; es genügt
-  `docker compose -f compose.auth.yaml --profile rauthy up -d`, ohne
+  `docker compose -f docker/compose/compose.auth.yaml --profile rauthy up -d`, ohne
   `down -v`. `DEVICE_GRANT_RATE_LIMIT` hilft hier nicht: es begrenzt nur
   den Geräte-Ablauf (Device Grant), den taflux nicht nutzt.
 
@@ -169,7 +169,7 @@ genügt. Die Erweiterungen von Hand anlegen: In einer leeren Datenbank
 legt der Server sie heute nicht zuverlässig an. Nach jedem neuen Bau der Demo die Datenbank des
 Suchindexes neu anlegen (die ersten zwei Zeilen):
 
-    docker compose -f compose.dev.yaml up -d --wait
+    docker compose -f docker/compose/compose.dev.yaml up -d --wait
     docker exec taflux-pg-test dropdb -U postgres --if-exists taflux_demo
     docker exec taflux-pg-test createdb -U postgres taflux_demo
     docker exec taflux-pg-test psql -U postgres -d taflux_demo \
@@ -226,7 +226,7 @@ hat jede Person ihre Kennung aus `docker/dev/personen.yaml`
       node packages/mcp-server/dist/server.js
 
 (Das Realm muss dafür neu eingelesen sein:
-`docker compose -f compose.auth.yaml --profile keycloak down -v`, dann
+`docker compose -f docker/compose/compose.auth.yaml --profile keycloak down -v`, dann
 `up -d`.)
 
 **Mit Rauthy** (Passwort `Test-1234!!!!!`): Rauthy starten (Abschnitt

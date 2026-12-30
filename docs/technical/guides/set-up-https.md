@@ -6,8 +6,8 @@ tags: [guide, deployment, https, security]
 status: draft
 generated: { by: "claude/opus-5.6", at: "2026-12-27T17:00:00Z" }
 x-doc-code:
-  - compose.https.yaml
-  - compose.rauthy-https.yaml
+  - docker/compose/compose.https.yaml
+  - docker/compose/compose.rauthy-https.yaml
   - docker/https/test-certificate.sh
   - .env.example
 ---
@@ -110,7 +110,7 @@ TAFLUX_HTTPS_DIR=./daten/https
 **For one single person:**
 
 ```bash
-docker compose -f compose.yaml -f compose.https.yaml up -d
+docker compose -f compose.yaml -f docker/compose/compose.https.yaml up -d
 ```
 
 **With Rauthy from the demo files:** see [the next section](#with-rauthy) first.
@@ -119,7 +119,7 @@ docker compose -f compose.yaml -f compose.https.yaml up -d
 [at the identity provider](connect-an-identity-provider.md):
 
 ```bash
-docker compose -f compose.yaml -f compose.idp.yaml -f compose.https.yaml up -d
+docker compose -f compose.yaml -f docker/compose/compose.idp.yaml -f docker/compose/compose.https.yaml up -d
 ```
 
 `compose.https.yaml` must come after `compose.idp.yaml`. It sets the addresses of the endpoints by itself.
@@ -148,8 +148,8 @@ certificate, at port 8443. Rauthy then has a new address, so its clients need ne
 1. Start only Rauthy:
 
    ```bash
-   docker compose -f compose.yaml -f compose.idp.yaml -f compose.rauthy.yaml \
-     -f compose.https.yaml -f compose.rauthy-https.yaml up -d rauthy
+   docker compose -f compose.yaml -f docker/compose/compose.idp.yaml -f docker/compose/compose.rauthy.yaml \
+     -f docker/compose/compose.https.yaml -f docker/compose/compose.rauthy-https.yaml up -d rauthy
    ```
 
 2. Open `https://taflux.localhost:8443/auth/v1/admin/clients` and sign in as the administrator. If you land on the

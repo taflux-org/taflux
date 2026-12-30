@@ -2,7 +2,7 @@
 #
 # Added to compose.yaml (and to the files for sign-in) on a Linux computer:
 #
-#   docker compose -f compose.yaml -f compose.linux.yaml up -d
+#   docker compose -f compose.yaml -f docker/compose/compose.linux.yaml up -d
 #
 # Not tested yet.
 #

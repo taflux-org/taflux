@@ -3,6 +3,10 @@
 #
 #   docker compose -f compose.cloud-host.yaml up -d
 #
+# This file is copied to that server, into one folder with its .env, and
+# started there. From this repository, only with `--project-directory .` in
+# its top folder: its .env is expected there.
+#
 # The inside server uses compose.yaml with compose.inside-host.yaml.
 # Guide: docs/technical/guides/run-the-cloud-endpoint-on-its-own-server.md.
 #

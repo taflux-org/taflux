@@ -48,7 +48,7 @@ cd /Volumes/priv/taflux-public
 Die beiden Aliase (je nach Richtung einen davon setzen):
 
 ```bash
-alias tc='docker compose -p taflux-mini --env-file .env.mini -f compose.yaml -f compose.idp.yaml -f compose.rauthy.yaml'
+alias tc='docker compose -p taflux-mini --env-file .env.mini -f compose.yaml -f docker/compose/compose.idp.yaml -f docker/compose/compose.rauthy.yaml'
 alias tc='docker compose -p taflux-einzel --env-file .env.einzelperson -f compose.yaml'
 ```
 
@@ -56,7 +56,7 @@ alias tc='docker compose -p taflux-einzel --env-file .env.einzelperson -f compos
 
 | Befehl | Erwartet |
 | --- | --- |
-| `alias tc='docker compose -p taflux-mini --env-file .env.mini -f compose.yaml -f compose.idp.yaml -f compose.rauthy.yaml'` | – |
+| `alias tc='docker compose -p taflux-mini --env-file .env.mini -f compose.yaml -f docker/compose/compose.idp.yaml -f docker/compose/compose.rauthy.yaml'` | – |
 | `tc down` | alle `taflux-mini-…` Container und Netze `Removed` |
 | `docker ps --format '{{.Names}}' \| grep taflux` | keine Ausgabe |
 | `alias tc='docker compose -p taflux-einzel --env-file .env.einzelperson -f compose.yaml'` | – |
@@ -73,7 +73,7 @@ Danach `http://localhost:8848`: keine Anmeldeseite, Reto ist angemeldet.
 | `alias tc='docker compose -p taflux-einzel --env-file .env.einzelperson -f compose.yaml'` | – |
 | `tc down` | alle `taflux-einzel-…` Container und Netze `Removed` |
 | `docker ps --format '{{.Names}}' \| grep taflux` | keine Ausgabe |
-| `alias tc='docker compose -p taflux-mini --env-file .env.mini -f compose.yaml -f compose.idp.yaml -f compose.rauthy.yaml'` | – |
+| `alias tc='docker compose -p taflux-mini --env-file .env.mini -f compose.yaml -f docker/compose/compose.idp.yaml -f docker/compose/compose.rauthy.yaml'` | – |
 | `tc up -d` (nach einer Code-Änderung `tc up --build -d`) | alle Container `Started`, `postgres` `Healthy` |
 | `tc ps --format 'table {{.Service}}\t{{.Status}}'` | 14 Dienste `Up`, darunter `rauthy` |
 

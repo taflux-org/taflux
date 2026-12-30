@@ -1,7 +1,7 @@
 # taflux: Rauthy with HTTPS (ADR 0115). The last of five files:
 #
-#   docker compose -f compose.yaml -f compose.idp.yaml -f compose.rauthy.yaml \
-#     -f compose.https.yaml -f compose.rauthy-https.yaml up -d
+#   docker compose -f compose.yaml -f docker/compose/compose.idp.yaml -f docker/compose/compose.rauthy.yaml \
+#     -f docker/compose/compose.https.yaml -f docker/compose/compose.rauthy-https.yaml up -d
 #
 # Guide: docs/technical/guides/set-up-https.md.
 #

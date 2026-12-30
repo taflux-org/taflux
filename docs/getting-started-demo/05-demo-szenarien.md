@@ -32,7 +32,7 @@ Servers Ctrl+C, oder `kill <PID>`. Terminal 1:
 cd /Volumes/priv/taflux
 lsof -nP -iTCP:8858 -sTCP:LISTEN
 pnpm build
-docker compose -f compose.dev.yaml up -d --wait
+docker compose -f docker/compose/compose.dev.yaml up -d --wait
 docker exec taflux-pg-test dropdb -U postgres --if-exists --force taflux_demo
 docker exec taflux-pg-test createdb -U postgres taflux_demo
 docker exec taflux-pg-test psql -U postgres -d taflux_demo \

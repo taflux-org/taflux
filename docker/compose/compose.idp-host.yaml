@@ -3,6 +3,10 @@
 #
 #   docker compose -f compose.idp-host.yaml up -d
 #
+# This file is copied to that server, into one folder with its .env, and
+# started there. From this repository, only with `--project-directory .` in
+# its top folder: its .env is expected there.
+#
 # Who asks it: people in the browser, the agent apps, and the servers of
 # taflux with compose.cloud-host-sign-in.yaml and compose.inside-host-sign-in.yaml.
 # It asks nobody. A company that has an identity provider needs no server like this.

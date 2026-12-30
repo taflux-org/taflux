@@ -15,7 +15,7 @@ import { parse } from "yaml";
 const ROOT = join(import.meta.dirname, "../../..");
 const read = (f: string) => readFileSync(join(ROOT, f), "utf8");
 const DOCKERFILES = ["Dockerfile", "docker/postgres/Dockerfile", "docker/backup/Dockerfile"];
-const COMPOSE = readdirSync(ROOT).filter((f) => /^compose.*\.yaml$/.test(f));
+const COMPOSE = ["compose.yaml", ...readdirSync(join(ROOT, "docker/compose")).map((f) => `docker/compose/${f}`)];
 
 /** What a Dockerfile starts from, without its own stages and `pg` (built here, compose.yaml). */
 function basesOf(file: string): string[] {
@@ -116,7 +116,7 @@ describe("scripts/images.sh", () => {
   });
 
   it("tells a later release from the same version built again", () => {
-    const name = imagesOf("compose.rauthy.yaml")[0]!.split("@")[0]!;
+    const name = imagesOf("docker/compose/compose.rauthy.yaml")[0]!.split("@")[0]!;
     const path = name.split(":")[0]!;
     expect(run({ ...current(), [`${name} --format`]: OTHER }).out).toContain(`${name}@${OTHER}  (the same version`);
     const later = { ...current(), [releaseOf(path)]: '{"tag_name": "v99.0.1"}', [`${path}:99.0.1 --format`]: OTHER };
@@ -124,7 +124,7 @@ describe("scripts/images.sh", () => {
   });
 
   it("llama.cpp: the newest release that has an image, with the name of the image", () => {
-    const name = imagesOf("compose.cloud-host-search.yaml")
+    const name = imagesOf("docker/compose/compose.cloud-host-search.yaml")
       .find((i) => i.includes("llama.cpp"))!
       .split("@")[0]!;
     const path = name.split(":")[0]!;
@@ -143,7 +143,7 @@ describe("scripts/images.sh", () => {
   });
 
   it("an update of an older line is nothing newer", () => {
-    const path = imagesOf("compose.keycloak.yaml")[0]!.split(":")[0]!;
+    const path = imagesOf("docker/compose/compose.keycloak.yaml")[0]!.split(":")[0]!;
     expect(run({ ...current(), [releaseOf(path)]: '{"tag_name": "1.2.3"}' }).code).toBe(0);
   });
 

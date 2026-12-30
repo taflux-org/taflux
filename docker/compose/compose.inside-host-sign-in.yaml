@@ -2,9 +2,9 @@
 # its own (ADR 0117). One more file, as the last one, together with
 # compose.idp.yaml, but without compose.rauthy.yaml or compose.keycloak.yaml:
 #
-#   docker compose -f compose.yaml -f compose.idp.yaml -f compose.https.yaml \
-#     -f compose.inside-host.yaml -f compose.inside-host-search.yaml \
-#     -f compose.inside-host-sign-in.yaml up -d
+#   docker compose -f compose.yaml -f docker/compose/compose.idp.yaml -f docker/compose/compose.https.yaml \
+#     -f docker/compose/compose.inside-host.yaml -f docker/compose/compose.inside-host-search.yaml \
+#     -f docker/compose/compose.inside-host-sign-in.yaml up -d
 #
 # On the server of the cloud endpoint: compose.cloud-host-sign-in.yaml.
 # Guide: docs/technical/guides/sign-in-with-two-servers.md.

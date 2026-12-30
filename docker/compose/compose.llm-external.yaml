@@ -2,7 +2,7 @@
 #
 # Added to compose.yaml (and to the files for sign-in):
 #
-#   docker compose -f compose.yaml -f compose.llm-external.yaml up -d
+#   docker compose -f compose.yaml -f docker/compose/compose.llm-external.yaml up -d
 #
 # taflux-suggester then sends section texts to a provider outside: every
 # classification, also `secret`, and unconfirmed text; not sections in

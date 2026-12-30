@@ -1,8 +1,8 @@
 # taflux: the inside server, when the cloud endpoint on its own server also
 # reads (ADR 0116). Used together with compose.inside-host.yaml, as the last:
 #
-#   docker compose -f compose.yaml -f compose.inside-host.yaml \
-#     -f compose.inside-host-search.yaml up -d
+#   docker compose -f compose.yaml -f docker/compose/compose.inside-host.yaml \
+#     -f docker/compose/compose.inside-host-search.yaml up -d
 #
 # On the other server: compose.cloud-host-search.yaml.
 # Guide: docs/technical/guides/run-the-cloud-endpoint-on-its-own-server.md.

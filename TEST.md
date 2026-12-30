@@ -27,6 +27,6 @@ The tests need PostgreSQL 18 with `vector`, `pg_search` and `pg_trgm`. Without i
 single tests, start it by hand:
 
 ```bash
-docker compose -f compose.dev.yaml up -d --wait
+docker compose -f docker/compose/compose.dev.yaml up -d --wait
 export TAFLUX_TEST_PG_URL=postgres://postgres:test@127.0.0.1:55432/taflux_test
 ```
