@@ -4,7 +4,7 @@ title: "Decisions"
 description: "All architecture decision records by topic, and important decisions that have none."
 tags: [decisions, adr]
 status: draft
-generated: { by: "claude/opus-5.6", at: "2026-12-26T06:30:00Z" }
+generated: { by: "claude/opus-5.6", at: "2026-12-27T08:00:00Z" }
 x-doc-code:
   - docs/adr/README.md
 ---
@@ -71,6 +71,7 @@ taflux always knows who is asking.
 | [0032](../../adr/0032-row-level-security-weiter-zurueckgestellt.md) | This stays so, although the editor reads from the database. |
 | [0110](../../adr/0110-the-text-an-agent-replaced-is-shown-to-people-only.md) | No agent reads text from the Git history. |
 | [0112](../../adr/0112-the-audit-log-records-no-searches-and-nothing-git-already-holds.md) | The audit log records no searches, and nothing that Git already holds. |
+| [0113](../../adr/0113-encrypted-log-of-the-sections-an-agent-received.md) | An encrypted log records which sections an agent received; taflux cannot read it. |
 
 ## Confidentiality and trust spaces
 

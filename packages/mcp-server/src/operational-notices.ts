@@ -20,8 +20,9 @@ import {
  * Kept 90 days. Never in git; never sent anywhere: the
  * admin reads the report and passes it on himself.
  *
- * Never fatal: a notice that cannot be written is lost, the write it is
- * about goes on.
+ * Never fatal: the write it is about goes on. A notice that cannot be
+ * written (full disk) stays in memory and is tried again every minute, as
+ * long as the process runs (ADR 0113, point 7).
  */
 
 export const OPERATIONAL_NOTICES_DIR = ".taflux/meldungen";
@@ -29,6 +30,8 @@ export const OPERATIONAL_NOTICES_DONE_FILE = "erledigt.json";
 /** One line per notice and process at most this often. */
 export const OPERATIONAL_NOTICE_LINE_EVERY_MS = 60 * 60_000;
 export const OPERATIONAL_NOTICES_KEEP_DAYS = 90;
+/** How soon a line that could not be written is tried again. */
+export const OPERATIONAL_NOTICE_RETRY_MS = 60_000;
 /** Examples kept per notice when summing. */
 export const OPERATIONAL_NOTICE_EXAMPLES = 5;
 
@@ -55,6 +58,9 @@ export class OperationalNoticeRecorder {
   private timer: NodeJS.Timeout | undefined;
   private excluded = false;
   private writing: Promise<void> = Promise.resolve();
+  /** Lines not in the file yet, oldest first; at most one per notice and hour. */
+  private readonly unwritten: OperationalNoticeLine[] = [];
+  private retry: NodeJS.Timeout | undefined;
 
   constructor(
     private readonly root: string,
@@ -107,17 +113,28 @@ export class OperationalNoticeRecorder {
     return line;
   }
 
-  /** Appends the line, one after another; never fails the caller. */
+  /**
+   * Appends the line, one after another; never fails the caller. What cannot
+   * be written stays in `unwritten`, with the time it happened.
+   */
   private write(line: OperationalNoticeLine | undefined): void {
-    if (!line) return;
+    if (line) this.unwritten.push(line);
     this.writing = this.writing.then(async () => {
       try {
-        const dir = join(this.root, OPERATIONAL_NOTICES_DIR);
-        await mkdir(dir, { recursive: true });
-        await this.ensureExcluded();
-        await appendFile(join(dir, `${line.at.slice(0, 10)}.jsonl`), `${JSON.stringify(line)}\n`, "utf8");
+        for (let next = this.unwritten[0]; next; next = this.unwritten[0]) {
+          const dir = join(this.root, OPERATIONAL_NOTICES_DIR);
+          await mkdir(dir, { recursive: true });
+          await this.ensureExcluded();
+          await appendFile(join(dir, `${next.at.slice(0, 10)}.jsonl`), `${JSON.stringify(next)}\n`, "utf8");
+          this.unwritten.shift();
+        }
       } catch {
         // Never fatal (see above).
+        this.retry ??= setTimeout(() => {
+          this.retry = undefined;
+          this.write(undefined);
+        }, OPERATIONAL_NOTICE_RETRY_MS);
+        this.retry.unref();
       }
     });
   }

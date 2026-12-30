@@ -4,7 +4,7 @@ title: "Confidentiality"
 description: "How taflux keeps closed knowledge away from models that must not see it, and where this protection ends."
 tags: [crosscutting, confidentiality, classification, security]
 status: draft
-generated: { by: "claude/opus-5.6", at: "2026-12-26T05:00:00Z" }
+generated: { by: "claude/opus-5.6", at: "2026-12-27T08:00:00Z" }
 x-doc-code:
   - packages/knowledge-store/src/trust-spaces.ts
   - packages/knowledge-store/src/transitions.ts
@@ -105,7 +105,8 @@ to run a model in-house or at a provider.
   [when setting up the app](../guides/connect-an-agent-app.md).
 - **An agent can pass on text.** If it reads something at `taflux-local` and also has access
   to the internet, it can send it there. An agent with access to closed knowledge should have no
-  way out.
+  way out. After an incident, an [encrypted log](../guides/record-what-agents-receive.md) can say what it had received, if
+  the company has switched it on.
 - **The files are not encrypted.** Whoever has access to the server can read them.
 - **People can classify wrongly.** taflux makes sure that a person decides, not that she
   decides correctly.

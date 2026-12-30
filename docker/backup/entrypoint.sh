@@ -71,6 +71,8 @@ put() { printf '%s=%q\n' "$1" "$2"; }
     put RESTIC_KEEP_WEEKLY "${RESTIC_KEEP_WEEKLY:-8}"
   fi
   put RESTIC_CACHE_DIR /backups/.restic-cache
+  # The same period as at taflux-local (delivery-log.sh).
+  put TAFLUX_DELIVERY_LOG_DAYS "${TAFLUX_DELIVERY_LOG_DAYS:-90}"
 } > "$ENVFILE"
 chown postgres:postgres "$ENVFILE"
 chmod 600 "$ENVFILE"

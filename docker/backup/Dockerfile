@@ -22,9 +22,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY postgres/write-pgbackrest-conf.sh /usr/local/bin/write-pgbackrest-conf.sh
 COPY backup/backup.sh /usr/local/bin/taflux-backup.sh
+COPY backup/delivery-log.sh /usr/local/bin/taflux-delivery-log-backup.sh
 COPY backup/entrypoint.sh /usr/local/bin/backup-entrypoint.sh
 RUN chmod +x /usr/local/bin/write-pgbackrest-conf.sh \
              /usr/local/bin/taflux-backup.sh \
+             /usr/local/bin/taflux-delivery-log-backup.sh \
              /usr/local/bin/backup-entrypoint.sh
 
 ENTRYPOINT ["/usr/local/bin/backup-entrypoint.sh"]

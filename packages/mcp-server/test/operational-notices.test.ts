@@ -2,11 +2,12 @@ import { execSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SystemGit } from "../src/git-adapter.js";
 import {
   markOperationalNoticeDone,
   OPERATIONAL_NOTICE_LINE_EVERY_MS,
+  OPERATIONAL_NOTICE_RETRY_MS,
   OPERATIONAL_NOTICES_DIR,
   type OperationalNoticeLine,
   OperationalNoticeRecorder,
@@ -67,6 +68,40 @@ describe("writing a notice", () => {
     // Nothing of it in `git status`, and no file of the working tree changed.
     expect(execSync("git status --porcelain", { cwd: root, encoding: "utf8" })).toBe("");
     expect(readFileSync(join(root, ".git", "info", "exclude"), "utf8")).toMatch(/^\.taflux\/$/m);
+  });
+
+  it("keeps a line that cannot be written, and writes it with the next one, at the time it happened", async () => {
+    let now = Date.parse("2026-11-30T08:00:00Z");
+    // A file where the folder should be: no write works, as on a full disk.
+    writeFileSync(join(root, ".taflux"), "");
+    const r = new OperationalNoticeRecorder(root, () => now);
+    r.note("ops_delivery_log_failed", { code: "ENOSPC" });
+    await r.flush();
+    expect(linesOf()).toEqual([]);
+    rmSync(join(root, ".taflux"));
+    now += 5 * 60_000;
+    r.note("ops_commit_gpgsign");
+    await r.flush();
+    expect(linesOf().map((l) => [l.reason, l.at])).toEqual([
+      ["ops_delivery_log_failed", "2026-11-30T08:00:00.000Z"],
+      ["ops_commit_gpgsign", "2026-11-30T08:05:00.000Z"],
+    ]);
+  });
+
+  it("tries again by itself after a minute", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      writeFileSync(join(root, ".taflux"), "");
+      const r = new OperationalNoticeRecorder(root, Date.now);
+      r.note("ops_delivery_log_failed", { code: "ENOSPC" });
+      await r.flush();
+      rmSync(join(root, ".taflux"));
+      expect(linesOf()).toEqual([]);
+      vi.advanceTimersByTime(OPERATIONAL_NOTICE_RETRY_MS);
+      await vi.waitFor(() => expect(linesOf()).toHaveLength(1));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("leaves .git/info/exclude alone where .gitignore names .taflux/ already", async () => {

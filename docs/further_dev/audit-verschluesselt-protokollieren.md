@@ -1,14 +1,13 @@
 # Nach einem Vorfall nachsehen, was ein Agent gelesen hat: verschlüsselt protokollieren
 
-Stand: **baldigst umzusetzen**, noch nicht gebaut. Im Konzept heisst es
+Stand: gebaut. Entschieden ist es in
+[ADR 0113](../adr/0113-encrypted-log-of-the-sections-an-agent-received.md),
+wie man es einschaltet und öffnet, steht in
+[`record-what-agents-receive.md`](../technical/guides/record-what-agents-receive.md).
+Im Konzept heisst es
 [Ladeprotokoll](../taflux-konzept_verbessert.md#das-ladeprotokoll-verschlüsselt-was-ein-agent-bekommen-hat).
-taflux zeichnet heute keine Suchen auf
-([ADR 0112](../adr/0112-the-audit-log-records-no-searches-and-nothing-git-already-holds.md)).
-
-| | |
-| --- | --- |
-| **Aufwand** | mittel: Verschlüsseln und Schreiben sind klein. Dazu kommen Schlüssel, Frist, eigene Sicherung, ein Werkzeug zum Öffnen, Tests und ein ADR. |
-| **Bester Zeitpunkt** | baldigst, auf jeden Fall vor dem ersten produktiven Betrieb: Was nicht aufgezeichnet wurde, fehlt nach einem Vorfall. |
+Diese Notiz hält den Plan fest, wie er vor dem Bau war. Die Fragen unter
+«Zu klären» beantwortet das ADR.
 
 ## Wozu
 

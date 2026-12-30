@@ -4,7 +4,7 @@ title: "Run the tests"
 description: "How to run the five checks, single tests and the measurements."
 tags: [guide, tests, development]
 status: draft
-generated: { by: "claude/opus-5.6", at: "2026-12-26T10:30:00Z" }
+generated: { by: "claude/opus-5.6", at: "2026-12-27T08:00:00Z" }
 x-doc-code:
   - scripts/pruefungen.sh
   - package.json
@@ -12,6 +12,7 @@ x-doc-code:
   - packages/mcp-server/package.json
   - packages/mcp-server/src/indexer/test-harness.ts
   - packages/mcp-server/test/load/write.load.ts
+  - packages/mcp-server/test/live/agent-reads.live.ts
 ---
 
 # Run the tests
@@ -90,6 +91,7 @@ built version.
 | `test:load` | after changes that could make reading or writing slower | some minutes |
 | `test:demo` | after changes to the texts or the generator of the demo | about 16 minutes |
 | `test:search-quality` | after changes to the search or the models; needs both real models | – |
+| `test:live` | after changes to the sign-in of agents or to the encrypted log; needs the running demo with Rauthy | a few seconds |
 
 ### Build the large demo
 
@@ -116,6 +118,11 @@ pnpm --filter @taflux/mcp-server test:search-quality
 
 The table is then also in `/tmp/suchqualitaet.md`. The database with the computed vectors stays for the
 next run. `TAFLUX_QUALITY_FRESH=1` creates it again.
+
+### Let an agent sign in at a running installation
+
+`test:live` signs in at Rauthy as a person of the demo, lets an agent read, and prints which sections it received. [Try out
+sign-in and the encrypted log](../quality/try-out-an-agent.md) says what it needs and what to compare.
 
 ### Measure the editor
 
@@ -179,5 +186,6 @@ unset TAFLUX_TEST_PG_URL
 - [Quality](../quality/quality.md)
 - [Set up taflux for development](development-setup.md)
 - [Measure with 1,000,000 notes](../quality/large-measurement.md)
+- [Try out sign-in and the encrypted log](../quality/try-out-an-agent.md)
 - [Change the code](change-the-code.md)
 - [Update the dependencies](update-the-dependencies.md)

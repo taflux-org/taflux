@@ -32,6 +32,7 @@ missing before real use, in [Risks and open points](docs/technical/quality/risks
 | Limit the growth of file headers | [ADR 0082](docs/adr/0082-confirmation-list-keeps-only-entries-a-fixed-rule-selects.md) | 6 |
 | Cloud endpoint on a host of its own: transfers over HTTPS | [ADR 0083](docs/adr/0083-cloud-endpoint-on-a-host-of-its-own-inside-fetches-over-https.md) | 3 |
 | Edge suggestions by a language model | [ADR 0085](docs/adr/0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md) | 7 |
+| Encrypted log of what an agent has received: off by default, only at the local endpoint, never the query, deleted after 90 days, with a backup of its own. [How to switch it on and open it](docs/technical/guides/record-what-agents-receive.md); [tried out](docs/technical/quality/try-out-an-agent.md) with Docker Compose, not with a backup on S3 | [ADR 0113](docs/adr/0113-encrypted-log-of-the-sections-an-agent-received.md) | 1 in this roadmap |
 
 ### Bugs fixed
 
@@ -73,9 +74,10 @@ One page is still missing, because taflux cannot do this yet: HTTPS (S4).
 
 ## Next steps
 
+Step 1, the encrypted log, is [built](#built). The other numbers stay as they are, because other places refer to them.
+
 | # | Step | Why at this position |
 | --- | --- | --- |
-| 1 | Encrypted log of what an agent has received | Without it, nobody can say after an incident what went out and when. As soon as possible, in any case before real use. |
 | 2 | Make the cloud endpoint ready: honest answers, HTTPS, hosts of its own | Before a cloud agent may search, its answers must say correctly what is missing. The transfers are built, but nobody has run them on two hosts yet. |
 | 3 | Protection zones: joint queries over separate knowledge bases | Decided in large part. It reuses the HTTPS transfers of ADR 0083. Medium. |
 | 4 | Only when needed | These gaps harm nobody today. Each one has an occasion that makes it due. |
@@ -83,22 +85,15 @@ One page is still missing, because taflux cannot do this yet: HTTPS (S4).
 The letters and numbers in brackets, for example (B3), refer to the tables in
 [Known bugs and gaps](#known-bugs-and-gaps).
 
-### 1. Encrypted log of what an agent has received
-
-taflux records no searches ([ADR 0112](docs/adr/0112-the-audit-log-records-no-searches-and-nothing-git-already-holds.md)).
-A new log records which sections an agent received, when and for whom, but not what was searched for. taflux can
-only write it; reading needs a private key that is kept outside taflux. Off by default. Medium. The plan and the
-open questions are in the [note](docs/further_dev/audit-verschluesselt-protokollieren.md) (in German).
-
-1. Settle the open questions, ADR.
-2. Build; a backup of its own with the same period.
-
 ### 2. Make the cloud endpoint ready
 
 1. **Honest answers**, before the cloud endpoint may search (`cloud_access: read_write`): name the right reason for
    a left-out section (B1), and say that a rule has a hidden exception (S1).
 2. **HTTPS** as a ready configuration (S4). If other computers get access earlier, this comes earlier too.
 3. **Hosts of its own**, see below. Try it out on two servers.
+
+When the endpoint may search, look again at whether it should record what agents receive
+([ADR 0113](docs/adr/0113-encrypted-log-of-the-sections-an-agent-received.md), point 1).
 
 The hosts are decided in [ADR 0084](docs/adr/0084-hosts-set-up-with-compose-cloud-init-and-scripts.md): one hardened Compose file
 per host, cloud-init files and scripts. These files are not in this repository, and the setup has not been tested.
@@ -180,7 +175,7 @@ What these gaps mean for someone who runs taflux today is in
 | HTTPS | [2](#2-make-the-cloud-endpoint-ready) |
 | Two servers | [2](#2-make-the-cloud-endpoint-ready) |
 | The models on Linux ([guide](docs/technical/guides/run-the-models-on-linux.md), `compose.linux.yaml`) | when taflux moves to the private cloud |
-| Restoring from S3; from a folder, it was practiced once | [4](#4-only-when-needed): before real use with a backup on S3 |
+| Restoring from S3, and the backup of the encrypted log there; from a folder, restoring was practiced once | [4](#4-only-when-needed): before real use with a backup on S3 |
 | Many people at the same time, many connections to PostgreSQL | [4](#4-only-when-needed): before a larger team |
 | A model at a provider, for all three kinds of models | [4](#4-only-when-needed): before using one |
 | The endpoint for a customer portal (`compose.portal.yaml`) | [4](#4-only-when-needed): before using it |

@@ -881,6 +881,8 @@
     "other": "La vérification tournante a trouvé dans « {bundle} » {count} notes qui diffèrent de git. Le répertoire a été relu ; l’index de recherche se répare avec « Relire » sous « Vérifier… » du bundle."
   },
   "ops.ops_full_pass_stopped": "Un passage complet du service d’index s’est arrêté, car le répertoire n’a pas pu être écrit. La recherche montre l’ancien état ; le prochain passage réessaie. Si ce message reste, la raison figure dans le journal du service d’index.",
+  "ops.ops_delivery_log_failed": "Le journal chiffré n’a pas pu être écrit ({code} ; ENOSPC signifie : disque plein). Les réponses ont quand même été envoyées aux agents. Il ne sera pas possible d’établir après coup quelles sections ils ont reçues pendant ce temps.",
+  "ops.ops_delivery_log_kept": "D’anciens fichiers du journal chiffré n’ont pas pu être supprimés ({code}). Ils restent au-delà de leur délai jusqu’à ce que cela réussisse ; taflux réessaie toutes les heures.",
   "ops.ops_commit_hook": "Les commits passent par l’index de git, car le hook de commit « {hook} » est installé. Un commit prend alors environ 188 au lieu de 90 ms pour 100 000 fichiers.",
   "ops.ops_commit_gpgsign": "Les commits passent par l’index de git, car commit.gpgSign est défini. Un commit prend alors environ 188 au lieu de 90 ms pour 100 000 fichiers.",
   "ops.ops_commit_cleanup": "Les commits passent par l’index de git, car commit.cleanup vaut « {value} ». Un commit prend alors environ 188 au lieu de 90 ms pour 100 000 fichiers.",

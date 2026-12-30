@@ -4,7 +4,7 @@ title: "Quality"
 description: "How the quality goals are checked, what has been measured, and what has not."
 tags: [quality, tests, performance]
 status: draft
-generated: { by: "claude/opus-5.6", at: "2026-12-26T06:30:00Z" }
+generated: { by: "claude/opus-5.6", at: "2026-12-27T08:00:00Z" }
 x-doc-code:
   - package.json
   - scripts/pruefungen.sh
@@ -94,6 +94,7 @@ build takes much longer, because every section needs a vector.
 
 - many people working at the same time, and many connections to PostgreSQL at once,
 - models at a provider,
+- a backup of the encrypted log on S3,
 - access through HTTPS,
 - the setup with two servers.
 
@@ -110,3 +111,4 @@ build takes much longer, because every section needs a vector.
 - [Risks and open points](risks.md)
 - [Run the tests](../guides/run-tests.md)
 - [Measure with 1,000,000 notes](large-measurement.md)
+- [Try out sign-in and the encrypted log](try-out-an-agent.md)

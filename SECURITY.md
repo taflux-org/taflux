@@ -44,8 +44,11 @@ documented on purpose, so nobody mistakes them for guarantees.
   taflux reports how many it found by a relevance check; there may be more.
   An export reports how many sections it left out and why
   (`x-taflux-state.omitted`), which tells its reader that something was left out.
-- **Searches are not recorded.** After an incident, taflux cannot say what an
-  agent searched for or read. An encrypted log of what it received is planned
+- **What agents received is recorded only if you switch it on.** By default,
+  taflux cannot say after an incident what an agent had read. An encrypted
+  log can record which sections it received; it is off by default, because it
+  is about people ([Record what agents receive](docs/technical/guides/record-what-agents-receive.md)).
+  What somebody searched for is never recorded
   ([ADR 0112](docs/adr/0112-the-audit-log-records-no-searches-and-nothing-git-already-holds.md)).
 - **Blind-written text in quarantine expires only when the expiry runs.**
   With Docker Compose the service `quarantine-expiry` runs it once a day

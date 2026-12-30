@@ -190,7 +190,8 @@ describe("compose files: the knowledge base folder is a setting", () => {
       "inbox-cloud:/inbox-cloud:ro",
       "inbox-copy:/inbox-copy",
     ]);
-    expect(serviceOf(base, "taflux-local").volumes).toEqual([mount]);
+    // The encrypted log lies outside the knowledge base on purpose (ADR 0113).
+    expect(serviceOf(base, "taflux-local").volumes).toEqual([mount, "delivery-log:/delivery-log"]);
     // The index service reads the cloud endpoint's count requests there.
     expect(serviceOf(base, "taflux-indexer").volumes).toEqual([mount, "cloud-state:/cloud-state:ro"]);
     // The backup service reads it only.
@@ -232,6 +233,42 @@ describe("compose.yaml: the backup profile", () => {
   it("compresses the WAL before it is archived", async () => {
     const c = await yaml("compose.yaml");
     expect(serviceOf(c, "postgres").command).toContain("wal_compression=zstd");
+  });
+});
+
+describe("compose.yaml: the encrypted log of what agents received (ADR 0113)", () => {
+  it("is off without a key, and only taflux-local writes it", async () => {
+    const c = await yamlMerged("compose.yaml");
+    expect(serviceOf(c, "taflux-local").environment.TAFLUX_DELIVERY_LOG_KEYS).toBe("${TAFLUX_DELIVERY_LOG_KEYS:-}");
+    for (const [name, svc] of Object.entries(c.services)) {
+      const mounts = (svc.volumes ?? []).filter((v) => String(v).startsWith("delivery-log:"));
+      const expected =
+        name === "taflux-local"
+          ? ["delivery-log:/delivery-log"]
+          : name === "backup"
+            ? ["delivery-log:/delivery-log:ro"]
+            : [];
+      expect(mounts, name).toEqual(expected);
+      if (name === "taflux-local") continue;
+      expect(Object.keys(svc.environment ?? {}), name).not.toContain("TAFLUX_DELIVERY_LOG_KEYS");
+    }
+  });
+
+  it("the server and the backup keep it for the same period", async () => {
+    const c = await yamlMerged("compose.yaml");
+    const days = "${TAFLUX_DELIVERY_LOG_DAYS:-90}";
+    expect(serviceOf(c, "taflux-local").environment.TAFLUX_DELIVERY_LOG_DAYS).toBe(days);
+    expect(serviceOf(c, "backup").environment.TAFLUX_DELIVERY_LOG_DAYS).toBe(days);
+    // The backup reads its settings from a file (cron starts without them).
+    const entrypoint = await readFile(root("docker/backup/entrypoint.sh"), "utf8");
+    expect(entrypoint).toContain("put TAFLUX_DELIVERY_LOG_DAYS");
+  });
+
+  it("the image gives the folder to the user taflux runs as", async () => {
+    // A named volume takes over the owner of the folder in the image. Without
+    // it the volume belongs to root, and taflux-local does not start.
+    const dockerfile = await readFile(root("Dockerfile"), "utf8");
+    expect(dockerfile).toMatch(/chown taflux:taflux [^\n]*\/delivery-log/);
   });
 });
 

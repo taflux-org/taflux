@@ -1,12 +1,13 @@
 ---
 type: Concept
 title: "Audit log"
-description: "What taflux records about changes, refusals and exports, what it does not record, and which personal data this contains."
+description: "What taflux records about changes, refusals, exports and answers to agents, what it does not record, and which personal data this contains."
 tags: [crosscutting, audit, privacy]
 status: draft
-generated: { by: "claude/opus-5.6", at: "2026-12-26T05:00:00Z" }
+generated: { by: "claude/opus-5.6", at: "2026-12-27T08:00:00Z" }
 x-doc-code:
   - packages/mcp-server/src/audit.ts
+  - packages/mcp-server/src/delivery-log.ts
   - packages/mcp-server/src/indexer/deferred-counts.ts
   - packages/mcp-server/src/attribution.ts
   - packages/mcp-server/src/auth/git-author.ts
@@ -15,13 +16,14 @@ x-doc-code:
 
 # Audit log
 
-Three places show what happened. Each one answers a different question:
+Four places show what happened. Each one answers a different question:
 
 | Place | Answers | Names people |
 | --- | --- | --- |
 | Git history | Which text was changed, and when? | depends on `git_author` |
 | audit log | What was refused, what was exported? | never |
 | person log | Who changed what, with which tool? | yes; switched off by default |
+| encrypted log | Which sections did an agent receive, and on whose behalf? | yes; switched off by default, and taflux cannot read it |
 
 ## Audit log
 
@@ -45,14 +47,26 @@ base.
 
 ## Searches are not recorded
 
-taflux records neither what someone searched for nor what the answer contained. A query can say something
-about people. **The price:** after an incident, taflux cannot say what an agent has read. A separate, encrypted
-log of the sections an agent received is [the next step of the roadmap](../../../roadmap-2026-12.md#1-encrypted-log-of-what-an-agent-has-received).
-It will not contain queries either.
+taflux never records what someone searched for: a query can say something about people. What people read in the editor
+is not recorded either.
 
 There is one short exception. To count the [left-out sections](../glossary/disclosure-level.md), the index
 service needs the query. `taflux-cloud` therefore writes it into the file `count-requests.jsonl`, waits at
 most 2 seconds for the number and then removes it.
+
+## Encrypted log: what agents received
+
+If the company switches it on, `taflux-local` records for every answer to an agent which sections it contained: when, to
+which program and on whose behalf, and whether the text or only the title went out. It answers one question after an
+incident: **what went out, and when?**
+
+- **taflux can write it, but not read it.** It only knows a public key. The private key is outside taflux; the
+  company decides who has it.
+- **It is about people**, although it is encrypted. The staff must know about it.
+- It is in a folder of its own and is deleted after 90 days, also in its own backup. `TAFLUX_DELIVERY_LOG_DAYS`
+  changes this period.
+
+[Record what agents receive](../guides/record-what-agents-receive.md) describes how to switch it on and open it.
 
 ## People in Git
 
@@ -96,13 +110,15 @@ exists twice. They are kept for 90 days. Administrators see them
 - **Protect them.** They contain no queries, but the names of tools, bundles and sections.
 - **The audit log is never deleted automatically.** It contains no people and grows slowly. Only the
   person log has a period.
-- **The log is no complete proof.** If writing fails, for example because the disk is full, the
+- **No log is a complete proof.** If writing fails, for example because the disk is full, the
   action still takes place.
-- Nobody sees the entries in the editor. They can only be read in the files.
+- Nobody sees the entries in the editor. They can only be read in the files, those of the encrypted log only with the
+  private key.
 
 ## Decisions
 
 - [ADR 0112](../../adr/0112-the-audit-log-records-no-searches-and-nothing-git-already-holds.md): no searches, and nothing that Git already holds
+- [ADR 0113](../../adr/0113-encrypted-log-of-the-sections-an-agent-received.md): the encrypted log of what an agent received
 - [ADR 0065](../../adr/0065-betriebsmeldungen-mit-bericht.md): notices for administrators
 - [ADR 0011](../../adr/0011-anmeldung-beim-idp-agent-im-auftrag.md): sign-in, and who is recorded
 - [ADR 0021](../../adr/0021-eine-entscheidungsstelle-authorize.md): every refusal is recorded
@@ -112,3 +128,4 @@ exists twice. They are kept for 90 days. Administrators see them
 - [Permissions](permissions.md)
 - [Settings in the knowledge base](../interfaces/settings-files.md)
 - [Backup and restore](../deployment/backup-and-restore.md): the audit log is part of the backup
+- [Record what agents receive](../guides/record-what-agents-receive.md)
