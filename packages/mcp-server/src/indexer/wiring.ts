@@ -123,7 +123,7 @@ function buildWiring(input: WiringInput): IndexWiring {
       `TAFLUX_INDEX=${leftover} is no longer supported: taflux keeps its ` +
         "index in PostgreSQL only (since 2026-11-20). Remove TAFLUX_INDEX " +
         "and set TAFLUX_PG_URL with TAFLUX_INDEXER_URL, or with " +
-        "TAFLUX_INDEXER=inprocess (INSTALL.md).",
+        "TAFLUX_INDEXER=inprocess (docs/technical/deployment/settings.md).",
     );
   }
   const url = env.TAFLUX_PG_URL?.trim();
@@ -188,7 +188,7 @@ function buildWiring(input: WiringInput): IndexWiring {
     throw new Error(
       "TAFLUX_PG_URL is not set: taflux keeps its index in PostgreSQL " +
         "(postgres://user:pw@host:5432/db). Without Compose, for the most " +
-        "closed trust space: also TAFLUX_INDEXER=inprocess (INSTALL.md).",
+        "closed trust space: also TAFLUX_INDEXER=inprocess (docs/technical/deployment/settings.md).",
     );
   }
   if (client) return { service: client, ownUrl: url };

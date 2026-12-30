@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
  * started here.
  */
 
-const ROOT = join(import.meta.dirname, "..", "..", "..");
+const ROOT = join(import.meta.dirname, "../../..");
 const read = (f: string) => readFileSync(join(ROOT, f), "utf8");
 
 describe("the Docker build", () => {
@@ -15,7 +15,7 @@ describe("the Docker build", () => {
     const lines = read(".dockerignore").split("\n");
     for (const entry of ["bundle", "backups", "daten", ".env", ".env.*", "docs/uebergabe", ".git"])
       expect(lines, entry).toContain(entry);
-    // The only one that is let in again holds no secret.
+    // The only one that is let in again holds no password, unlike the examples of the demos.
     expect(lines.filter((l) => l.startsWith("!"))).toEqual(["!.env.example"]);
   });
 

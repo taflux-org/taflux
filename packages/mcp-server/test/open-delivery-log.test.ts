@@ -15,7 +15,7 @@ import { type DeliveryEntry, FileDeliveryLog } from "../src/delivery-log.js";
  * computer without the program and is never skipped.
  */
 
-const SCRIPT = join(import.meta.dirname, "..", "..", "..", "scripts", "open-delivery-log.sh");
+const SCRIPT = join(import.meta.dirname, "../../../scripts/open-delivery-log.sh");
 let home: string;
 let logs: string;
 let keyFile: string;

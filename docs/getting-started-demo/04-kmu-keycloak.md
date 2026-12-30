@@ -279,14 +279,14 @@ rm -rf daten/kmu .env.kmu
 > **ACHTUNG: Ohne HTTPS nie im Netz freigeben.** Dieser Aufbau ist
 > unverschlüsselt. Greifen andere Rechner zu, ist HTTPS Pflicht, und dafür
 > ist verantwortlich, wer taflux betreibt. Was es braucht:
-> [HTTP, «Encryption»](../technical/interfaces/http.md#encryption).
+> [Set up HTTPS](../technical/guides/set-up-https.md) (Englisch).
 
 - **Der IdP der Firma statt des Demo-Keycloak.** Die IT legt zwei Clients
   an: einen vertraulichen für den Editor (Redirect URI
   `<Adresse des Editors>/auth/callback/idp`, Gruppen ins ID-Token,
   Refresh-Token) und einen für die Agenten-Apps, der die Adressen der
   Endpunkte als Empfänger (Audience) ins Token schreibt
-  (`INSTALL.md`, «Anmelden über einen Identity Provider»; ADR 0012). Dann
+  ([Connect an identity provider](../technical/guides/connect-an-identity-provider.md); ADR 0012). Dann
   entfällt `compose.keycloak.yaml`; in `.env` stehen Discovery-Adresse und
   Geheimnis der Firma.
 - **Kein Passwort-Grant.** `taflux-versuch` mit Passwort ist nur für die

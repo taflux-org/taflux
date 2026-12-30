@@ -13,7 +13,7 @@ import { readSignIn } from "../src/server.js";
  * give a service of the inside a way to the internet.
  */
 
-const ROOT = join(import.meta.dirname, "..", "..", "..");
+const ROOT = join(import.meta.dirname, "../../..");
 const read = (f: string) => readFileSync(join(ROOT, f), "utf8");
 
 interface Service {

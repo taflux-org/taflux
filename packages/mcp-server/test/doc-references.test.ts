@@ -68,7 +68,7 @@ const SKIP_PATHS = [
   "packages/mcp-server/test/fixtures/",
 ];
 const TEXT =
-  /\.(ts|tsx|mjs|cjs|js|json|ya?ml|md|sh|html|css|txt|toml)$|(^|\/)(Dockerfile|\.dockerignore|\.gitignore|\.env\.example)$/;
+  /\.(ts|tsx|mjs|cjs|js|json|ya?ml|md|sh|html|css|txt|toml)$|(^|\/)(Dockerfile|\.dockerignore|\.gitignore|\.env\.example(\.[\w-]+)?)$/;
 function walkAll(dir: string, out: string[] = []): string[] {
   for (const e of readdirSync(dir)) {
     if (SKIP_DIRS.has(e)) continue;

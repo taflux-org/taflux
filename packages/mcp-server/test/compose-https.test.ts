@@ -11,7 +11,7 @@ import { parse } from "yaml";
  * hand the private key to a service that does not need it.
  */
 
-const ROOT = join(import.meta.dirname, "..", "..", "..");
+const ROOT = join(import.meta.dirname, "../../..");
 const read = (f: string) => readFileSync(join(ROOT, f), "utf8");
 
 interface Bind {

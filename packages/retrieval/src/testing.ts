@@ -30,7 +30,7 @@ const HOW_TO_START = [
   "Start the test database once, then set the variable:",
   "  docker compose -f compose.dev.yaml up -d --wait",
   `  export ${TEST_PG_ENV}=postgres://postgres:test@127.0.0.1:55432/taflux_test`,
-  "(TEST.md, «Vollständiger Lauf mit PostgreSQL»)",
+  "(TEST.md, «The test database»)",
 ].join("\n");
 
 /**

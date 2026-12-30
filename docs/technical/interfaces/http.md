@@ -54,6 +54,11 @@ needs HTTPS too.
 A company that already has a reverse proxy with HTTPS can place it in front of the gateways.
 If it runs on another computer, the connection from there to the gateway needs HTTPS too.
 
+For the models, taflux checks less. A model declared as local must be in your own network, but taflux also
+accepts an `http://` address of another computer there, for example in `TAFLUX_EMBED_URL`. **The texts then
+cross the network without encryption, and nothing warns about it.** Nor does taflux insist on `https://` for a
+model at a provider.
+
 Between two servers, `taflux-editor` and the index service call the cloud endpoint only at
 `https://` addresses. With `http://` to another computer, they refuse to start
 ([the exception for service names](../deployment/one-or-several-servers.md#settings-for-two-servers)).

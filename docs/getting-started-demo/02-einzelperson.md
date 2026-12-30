@@ -39,6 +39,10 @@ Alle Passwörter erzeugt `openssl`, nur aus Buchstaben und Ziffern. Die
 Datei liegt im Projektordner und ist durch `.gitignore` geschützt
 (`.env.*`).
 
+**So sieht sie am Ende aus:** [`.env.example.einzelperson`](../../.env.example.einzelperson).
+Die Passwörter in diesem Beispiel sind zufällig, aber öffentlich. Für eine
+eigene Wissensbasis immer neue erzeugen, wie hier:
+
 ```bash
 cd /Volumes/priv/taflux
 mkdir -p daten/einzelperson/sicherung
@@ -398,7 +402,7 @@ in jedem neuen Terminal neu setzen, Abschnitt 3).
 > **ACHTUNG: Ohne HTTPS nie im Netz freigeben.** Dieser Aufbau ist
 > unverschlüsselt. Greifen andere Rechner zu, ist HTTPS Pflicht, und dafür
 > ist verantwortlich, wer taflux betreibt. Was es braucht:
-> [HTTP, «Encryption»](../technical/interfaces/http.md#encryption).
+> [Set up HTTPS](../technical/guides/set-up-https.md) (Englisch).
 
 - **Ein eigener Rechner oder ein kleiner Server**, der läuft, auch wenn
   der Laptop zu ist. Die Ports bleiben an `127.0.0.1`; von aussen nur über

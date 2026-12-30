@@ -1,28 +1,28 @@
-# Was NICHT in den Docker-Bau-Kontext gehört.
+# What does NOT belong in the context of the Docker build.
 #
-# Wichtigster Eintrag: node_modules. Stufe 2 des Dockerfile kopiert den
-# ganzen Ordner (`COPY . .`); ohne diese Datei überschreiben die nativen
-# Module des Hosts (macOS, arm64) die Linux-Installation aus Stufe 1 —
-# sichtbar als «invalid ELF header» bei better-sqlite3 (gefunden
-# 2026-11-15). dist/ wird in Stufe 2 ohnehin neu gebaut.
+# The most important entry: node_modules. Stage 2 of the Dockerfile copies the
+# whole folder (`COPY . .`). Without this file, the native modules of the
+# computer (macOS, arm64) would overwrite the Linux installation of stage 1,
+# visible as «invalid ELF header». Stage 2 builds dist/ anew anyway.
 node_modules
 **/node_modules
 **/dist
 
-# Wissen, Geheimnisse und Sicherungen gehören nie ins Abbild.
+# Knowledge, secrets and backups never belong in the image. Neither do the
+# example files of the demos: their passwords are public.
 bundle
 backups
 .env
 .env.*
 !.env.example
 
-# Rest: nur Ballast im Kontext.
-# daten/: die Wissensbasen und Sicherungen der Demos. Weder Bau noch Tests
-# brauchen sie; ohne diese Zeile kopiert Docker sie zweimal und baut nach
-# jeder Aenderung darin alles neu, samt Tests.
+# The rest is only ballast in the context.
+# daten/: the knowledge bases and backups of the demos. Neither the build nor
+# the tests need them. Without this line, Docker copies them twice, and after
+# every change in there it builds everything anew, including the tests.
 daten
-# Übergaben und Protokolle: stehen nicht in Git, und pruefungen.sh schreibt bei
-# jedem Lauf hinein. Ohne diese Zeilen liefen danach alle Tests im Bau neu.
+# Handovers and logs: not in Git, and pruefungen.sh writes into them at every
+# run. Without these lines, all tests in the build would then run anew.
 docs/uebergabe
 Claude outputs
 **/.vitest

@@ -86,8 +86,8 @@ TAFLUX_AUTH_SECRET=$(openssl rand -hex 32) \
 ```
 
 `TAFLUX_EMBEDDER=hashing` sucht nur nach Wörtern. Für Szenario 9 (Suche
-nach Bedeutung) stattdessen die Zeilen mit den Modellen aus `INSTALL.md`,
-Abschnitt «3. Starten».
+nach Bedeutung) stattdessen die Zeilen mit den Modellen aus
+[Use real models](../technical/guides/development-setup.md#use-real-models).
 
 **1.5 Editor starten**, Terminal 2. Der Editor muss auf Port **5173**
 laufen: Rauthy leitet nach der Anmeldung fest dorthin zurück

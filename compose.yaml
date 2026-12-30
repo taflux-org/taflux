@@ -515,7 +515,7 @@ services:
       # Only the closed database (step 13); taflux_cloud lives in
       # postgres-cloud. An existing installation may still have an old
       # taflux_cloud here: it is not written and can be deleted
-      # (docs/run-in-containers.md).
+      # (docs/run-in-containers.md, «Installations with an old database»).
       TAFLUX_PG_DATABASES: taflux_closed
       BACKUP_CIPHER_PASS: ${BACKUP_CIPHER_PASS:?set it in .env}
       # The same pgBackRest configuration as in the service backup

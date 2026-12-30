@@ -12,7 +12,7 @@ import { parse } from "yaml";
  * would notice why.
  */
 
-const ROOT = join(import.meta.dirname, "..", "..", "..");
+const ROOT = join(import.meta.dirname, "../../..");
 const read = (f: string) => readFileSync(join(ROOT, f), "utf8");
 const DOCKERFILES = ["Dockerfile", "docker/postgres/Dockerfile", "docker/backup/Dockerfile"];
 const COMPOSE = readdirSync(ROOT).filter((f) => /^compose.*\.yaml$/.test(f));

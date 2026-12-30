@@ -7,6 +7,8 @@ status: draft
 generated: { by: "claude/opus-5.6", at: "2026-12-27T08:00:00Z" }
 x-doc-code:
   - .env.example
+  - .env.example.einzelperson
+  - .env.example.prod-demo
   - compose.yaml
   - compose.idp.yaml
   - compose.https.yaml
@@ -56,8 +58,19 @@ Each demo setup has a file of its own, for example `.env.mini`. The guide create
 values in its first step. It then contains real passwords and, with a backup to S3, also the
 keys for the storage. Like `.env`, it does not belong in Git.
 
+Two examples are in Git, so that you can see a complete file:
+
+| File | For |
+| --- | --- |
+| [`.env.example.einzelperson`](../../../.env.example.einzelperson) | the demo for [one person alone](../../getting-started-demo/02-einzelperson.md) (in German) |
+| [`.env.example.prod-demo`](../../../.env.example.prod-demo) | the inside server of an [installation on three servers](../guides/install-for-production.md), with demo data |
+
+Their passwords are random. A value in `<…>` comes from somewhere else, for example from your own
+model servers, and says from where. Use a copy, for example
+`cp -n .env.example.prod-demo .env.prod-demo`, never the example itself.
+
 An early version of `.env.mini` with example values can still be found in the Git history.
-**These values are public. Never use them for real data.**
+**All these values are public. Never use them for real data.**
 
 ## Required values
 

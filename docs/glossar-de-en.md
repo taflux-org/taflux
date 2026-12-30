@@ -58,7 +58,7 @@ mit Stand je Eintrag).
 | empfohlen | | recommended | `recommended` | |
 | informativ | | informational | `informational` | |
 | Pflege | Pflege durch Maschinen | Maintenance | `curation`, `curation_cap` | Code `Curation`; `fd.cap`, `fd.capAt` (I-8) |
-| nur Mensch | `nur_mensch` | human only | `human_only` | Anzeigeform mit `_`, wird getippt (`docs/i18n.md` Fall C) |
+| nur Mensch | `nur_mensch` | human only | `human_only` | Anzeigeform mit `_`, wird getippt ([Add a value of taflux](technical/guides/translate-the-editor.md#add-a-value-of-taflux)) |
 | Mensch im Zweifel | `mensch_im_zweifel` | human on doubt | `human_on_doubt` | |
 | KI-gepflegt | `ki_gepflegt` | AI curated | `ai_curated` | |
 | Aufbewahrung | | Retention | `retention`, `Retention` | Werte `lesson`/`history`/`reference` vorerst ohne Anzeigeform in `VALUE_LABEL` (E-5); `srv.retention_while_current` |

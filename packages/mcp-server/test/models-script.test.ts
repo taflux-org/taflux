@@ -13,7 +13,7 @@ import { parse } from "yaml";
  * runs on, or meet the models that really run there.
  */
 
-const ROOT = join(import.meta.dirname, "..", "..", "..");
+const ROOT = join(import.meta.dirname, "../../..");
 const KEY = "a-key-that-must-not-be-in-an-entry";
 let home: string;
 

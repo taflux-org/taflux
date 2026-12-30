@@ -37,7 +37,7 @@ Provider (IdP) mit.
 
 ### Den Editor gegen Keycloak anmelden (Block 5, echt)
 
-Editor-Backend direkt auf dem Mac (wie in `INSTALL.md`), zusätzlich:
+Editor-Backend direkt auf dem Mac (wie in [Set up taflux for development](../../docs/technical/guides/development-setup.md)), zusätzlich:
 
     TAFLUX_AUTH=oidc \
     TAFLUX_OIDC_DISCOVERY_URL=http://localhost:8180/realms/taflux/.well-known/openid-configuration \
@@ -164,8 +164,7 @@ Die Demo der Keller Graf Ingenieure AG: zehn Personen, rund 180 Notizen in
 im Ordner taflux, nach `pnpm build`.
 
 **1. Datenbank vorbereiten.** Der Server braucht eine Datenbank für den
-Suchindex und eine für die Anmeldung (`INSTALL.md`,
-«Wo der Suchindex liegt»). Der Test-PostgreSQL aus `compose.dev.yaml`
+Suchindex und eine für die Anmeldung ([Einstellungen ohne Docker Compose](../../docs/technical/deployment/settings.md#values-without-docker-compose)). Der Test-PostgreSQL aus `compose.dev.yaml`
 genügt. Die Erweiterungen von Hand anlegen: In einer leeren Datenbank
 legt der Server sie heute nicht zuverlässig an. Nach jedem neuen Bau der Demo die Datenbank des
 Suchindexes neu anlegen (die ersten zwei Zeilen):
@@ -268,7 +267,7 @@ Kennungen. Anmelden zum Beispiel als
 
 **Suche nach Bedeutung:** `TAFLUX_EMBEDDER=hashing` startet ohne Modell,
 sucht aber nur nach Wörtern. Mit den Modellen auf dem Mac stattdessen die
-Zeilen aus `INSTALL.md`, «Starten» (`TAFLUX_EMBEDDER=llama` …).
+Zeilen aus [Use real models](../../docs/technical/guides/development-setup.md#use-real-models) (`TAFLUX_EMBEDDER=llama` …).
 
 **Was man zeigt, Schritt für Schritt:**
 [`docs/getting-started-demo/05-demo-szenarien.md`](../../docs/getting-started-demo/05-demo-szenarien.md):
@@ -324,7 +323,7 @@ Ergebnis mit Keycloak: [`entwurf/anmeldung.md`](../../docs/graveyard/entwurf/anm
 
 ### Einen Agenten-Endpunkt gegen Keycloak prüfen (Block 6, Weg A)
 
-Agenten-Endpunkt direkt auf dem Mac mit (siehe `INSTALL.md`):
+Agenten-Endpunkt direkt auf dem Mac mit (siehe [Set up taflux for development](../../docs/technical/guides/development-setup.md#5-start-the-servers)):
 
     TAFLUX_ACTOR=agent TAFLUX_AUTH=oidc \
     TAFLUX_OIDC_DISCOVERY_URL=http://localhost:8180/realms/taflux/.well-known/openid-configuration \

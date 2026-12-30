@@ -21,7 +21,7 @@ if command -v caffeinate >/dev/null 2>&1; then
 fi
 
 # Test database: the PostgreSQL from docker/postgres (compose.dev.yaml,
-# TEST.md §3.2). If it is already running, the command does nothing.
+# TEST.md). If it is already running, the command does nothing.
 echo "== Test-Datenbank (compose.dev.yaml) …"
 if ! docker compose -f compose.dev.yaml up -d --wait; then
   echo "Test-Datenbank startet nicht. Läuft Docker?"

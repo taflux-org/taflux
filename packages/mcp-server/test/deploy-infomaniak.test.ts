@@ -10,7 +10,7 @@ import { parse } from "yaml";
  * what OpenStack keeps, a change to the DNS record of another name.
  */
 
-const ROOT = join(import.meta.dirname, "..", "..", "..");
+const ROOT = join(import.meta.dirname, "../../..");
 const DEPLOY = join(ROOT, "deploy", "infomaniak");
 const read = (...f: string[]) => readFileSync(join(ROOT, ...f), "utf8");
 const server = read("deploy/infomaniak/app/server.sh");
