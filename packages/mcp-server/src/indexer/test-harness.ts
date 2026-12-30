@@ -225,7 +225,7 @@ class HarnessService implements IndexService {
     await this.settled().catch(() => undefined);
     this.answerer?.stop();
     await this.indexer?.close().catch(() => undefined);
-    for (const db of this.dbs) await db.drop().catch(() => undefined);
+    await Promise.all(this.dbs.map((db) => db.drop().catch(() => undefined)));
   }
 }
 
@@ -336,13 +336,19 @@ export function installTestIndexHarness(): TestIndexHarness {
 
   installed = {
     async closeAll() {
-      for (const e of entries.values()) {
-        // The servers' connections first: dropping a database with FORCE
-        // ends them, and each ended idle connection would print a
-        // «postgres connection lost» line.
-        for (const r of e.readers) await r.close().catch(() => undefined);
-        await e.service.close();
-      }
+      // All at once: PostgreSQL writes a checkpoint for every DROP DATABASE,
+      // for the whole server. Drops that wait together share one; one after
+      // the other they queue behind those of every other test file, and took
+      // longer than the hook may in the Docker build.
+      await Promise.all(
+        [...entries.values()].map(async (e) => {
+          // The servers' connections first: dropping a database with FORCE
+          // ends them, and each ended idle connection would print a
+          // «postgres connection lost» line.
+          for (const r of e.readers) await r.close().catch(() => undefined);
+          await e.service.close();
+        }),
+      );
       entries.clear();
     },
     serviceFor(root: string) {

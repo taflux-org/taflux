@@ -13,12 +13,19 @@ node_modules
 bundle
 backups
 .env
+.env.*
+!.env.example
 
 # Rest: nur Ballast im Kontext.
 # daten/: die Wissensbasen und Sicherungen der Demos. Weder Bau noch Tests
 # brauchen sie; ohne diese Zeile kopiert Docker sie zweimal und baut nach
 # jeder Aenderung darin alles neu, samt Tests.
 daten
+# Übergaben und Protokolle: stehen nicht in Git, und pruefungen.sh schreibt bei
+# jedem Lauf hinein. Ohne diese Zeilen liefen danach alle Tests im Bau neu.
+docs/uebergabe
+Claude outputs
+**/.vitest
 .git
 .idea
 .DS_Store
