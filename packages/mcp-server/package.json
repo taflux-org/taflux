@@ -20,7 +20,6 @@
     "test:live": "vitest run --config vitest.live.config.ts",
     "test:demo": "vitest run --config vitest.demo.config.ts",
     "test:search-quality": "vitest run --config vitest.quality.config.ts",
-    "okf-interop": "tsx scripts/okf-interop.ts ../../fixtures/okf-example",
     "export": "node dist/bin/export-okf.js"
   },
   "dependencies": {

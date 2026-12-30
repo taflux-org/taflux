@@ -53,13 +53,20 @@ for (const d of docs) {
 // documents) is not the repository, and git is not at hand in the Docker
 // build (.dockerignore). A new folder at the top that git holds must be
 // added to TOP_DIRS. Left out as well: the graveyard (kept as it was),
-// the handovers (not published), files that are not text, and the
+// the handovers (not published), files that are not text, the example
+// knowledge base of the tests (its links start at its own root), and the
 // articles of Wikipedia for the demo (docs/graveyard/entwurf/demo-ausbau.md#tfx-18da7e3):
 // they are foreign text, not documents of this project, and chemical
 // notation like «[Al(H2O)6]3+(aq)» reads as a Markdown link.
-const TOP_DIRS = [".github", "docker", "docs", "fixtures", "packages"];
+const TOP_DIRS = [".github", "docker", "docs", "packages"];
 const SKIP_DIRS = new Set(["node_modules", "dist", ".git", "test-results", "playwright-report"]);
-const SKIP_PATHS = ["docs/graveyard/", "docs/uebergabe/", "docs/example-repo/", "packages/mcp-server/demo/fachwissen/"];
+const SKIP_PATHS = [
+  "docs/graveyard/",
+  "docs/uebergabe/",
+  "docs/example-repo/",
+  "packages/mcp-server/demo/fachwissen/",
+  "packages/mcp-server/test/fixtures/",
+];
 const TEXT =
   /\.(ts|tsx|mjs|cjs|js|json|ya?ml|md|sh|html|css|txt|toml)$|(^|\/)(Dockerfile|\.dockerignore|\.gitignore|\.env\.example)$/;
 function walkAll(dir: string, out: string[] = []): string[] {
@@ -132,8 +139,7 @@ describe("references from the code into docs/", () => {
 
   it("every link in a Markdown file points at a file that exists, and at its anchor", () => {
     const bad: Finding[] = [];
-    // fixtures/ holds test data (a knowledge base), not documentation.
-    for (const f of code.filter((x) => x.endsWith(".md") && !relative(ROOT, x).startsWith("fixtures/"))) {
+    for (const f of code.filter((x) => x.endsWith(".md"))) {
       const rel = relative(ROOT, f);
       let fence = false;
       readFileSync(f, "utf8")

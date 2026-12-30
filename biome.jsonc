@@ -35,13 +35,10 @@
       "**/*.js",
       "**/*.mjs",
       "**/*.cjs",
-      "!fixtures",
       // Written by scripts/gen-i18n-types.mjs; its `--check` compares the
       // file byte for byte with its own output, so the formatter must not
       // touch it.
-      "!packages/editor/src/lib/i18n-keys.generated.ts",
-      // Not part of the product (parked/space-export/README.md).
-      "!parked"
+      "!packages/editor/src/lib/i18n-keys.generated.ts"
     ]
   },
 

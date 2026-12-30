@@ -14,7 +14,7 @@ x-doc-code:
   - packages/knowledge-store/src/names.ts
   - packages/knowledge-store/src/footnotes.ts
   - packages/knowledge-store/src/gate.ts
-  - fixtures/okf-example/knowledge/glossary.md
+  - packages/mcp-server/test/fixtures/okf-example/knowledge/glossary.md
 ---
 
 # Note format
