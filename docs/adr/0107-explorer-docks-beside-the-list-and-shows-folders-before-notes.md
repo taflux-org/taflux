@@ -9,6 +9,7 @@ where a note's favourite is set in point 1 of
 [ADR 0102](0102-explorer-with-favourites-and-a-list-view-bundles-and-roles-in-one-table.md),
 and what the path and × above the list do in
 [ADR 0103](0103-the-search-field-shows-the-place-as-a-symbol-and-the-list-names-it.md).
+Point 5 changed by [ADR 0119](0119-the-explorer-docks-beside-the-list-in-l-too.md).
 
 ## Context
 

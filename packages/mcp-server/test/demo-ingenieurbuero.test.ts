@@ -8,8 +8,8 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loadPeople } from "../src/auth/dev-login.js";
-import { GROSS_PEOPLE } from "../src/demo/fixture-gross.js";
 import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
+import { LARGE_PEOPLE } from "../src/demo/fixture-large.js";
 import { buildServer } from "../src/server.js";
 import { copyKgiRepo } from "./helpers.js";
 
@@ -96,10 +96,10 @@ describe("the demo «Ingenieurbüro»", () => {
       Object.entries(KGI_PEOPLE!).map(([id, p]) => [
         id,
         p.name,
-        [...p.groups, ...GROSS_PEOPLE[id]!.groups.filter((g) => !p.groups.includes(g))],
+        [...p.groups, ...LARGE_PEOPLE[id]!.groups.filter((g) => !p.groups.includes(g))],
       ]),
     );
-    expect(Object.keys(GROSS_PEOPLE)).toEqual(Object.keys(KGI_PEOPLE!));
+    expect(Object.keys(LARGE_PEOPLE)).toEqual(Object.keys(KGI_PEOPLE!));
   });
 
   it("1 – Reto Brunner finds «Entrauchung Tiefgarage» in Brandschutz and C, D, E, never in A or B", async () => {

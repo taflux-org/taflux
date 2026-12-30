@@ -1,6 +1,22 @@
 # Change log
 
+## 2026-12-29
+* **Update**: The taflux image builds on Debian trixie. The guide about the dependencies and the list of decisions say so.
+* **Update**: The guide about the production installation describes the inside server at Infomaniak: creating, starting and stopping it, only for a private demo.
+* **Update**: The guide about the dependencies describes how the PostgreSQL image for a server with another processor is kept, and how a new version is noticed.
+* **Update**: The guide about the production installation describes how to set up the identity provider at Infomaniak. The guide about signing in with two servers describes port 443.
+* **Update**: The embedding model and the reranker can run at a provider. The page about the models says how to set it up, and which consent it needs.
+
+## 2026-12-28
+* **Update**: A new guide describes how to [sign in with two servers](guides/sign-in-with-two-servers.md), with the identity provider on a third one.
+* **Update**: The pages about services and networks, the settings and the dependencies now also describe the setup with two servers.
+* **Update**: A new guide describes how to [run the cloud endpoint on its own server](guides/run-the-cloud-endpoint-on-its-own-server.md), only for writing or also for reading.
+* **Update**: Corrected: a cloud endpoint on its own server now follows the disclosure level of its trust space. Before, it always used `L2`.
+
 ## 2026-12-27
+* **Update**: A new guide describes how to [set up HTTPS](guides/set-up-https.md). The guide about the identity provider now says what to adapt if it runs outside Docker.
+* **Update**: The agent at the cloud endpoint learns that a rule has an exception or a contradiction this endpoint does not have.
+* **Update**: The answer to an agent now says whether a left-out section is too confidential or only not confirmed yet.
 * **Update**: The number of left-out sections no longer includes bundles the person may not read.
 * **Update**: taflux can record encrypted which sections an agent received. A new guide describes how to [switch it on and open it](guides/record-what-agents-receive.md), and a new page how to [try it out](quality/try-out-an-agent.md) with an agent that signs in.
 

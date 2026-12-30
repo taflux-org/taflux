@@ -1,6 +1,7 @@
 import { type JSX, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { type Adapter, errorReason } from "../lib/adapter.js";
 import { useAreaDisplay } from "../lib/area-display.js";
+import { type Rights, useBundleRights } from "../lib/bundle-rights.js";
 import { buildTree, type FolderRow, ownerOf, visibleRows } from "../lib/folder-tree.js";
 import { useI18n } from "../lib/i18n.js";
 import { Icon } from "../lib/icons.js";
@@ -8,6 +9,7 @@ import { newFolderNameProblem } from "../lib/names.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
 import { FolderPicker } from "../lib/ui/FolderPicker.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
+import { CloudHint } from "./CloudNotice.js";
 
 /**
  * Moves a note that is already filed.
@@ -90,6 +92,7 @@ interface Destination {
 
 export function MoveNote(props: MoveNoteProps): JSX.Element {
   const { adapter, onToast } = props;
+  const rights = useBundleRights(adapter, props.file);
   const { t, serverMessage, valueLabel } = useI18n();
   const show = useAreaDisplay(props.adapter);
   const [open, setOpen] = useState(false);
@@ -436,6 +439,7 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
                   sections={props.sections ?? []}
                   busy={busy}
                   valueLabel={valueLabel}
+                  rights={rights}
                   onSupersede={(confirm) => void supersede(confirm)}
                 />
               )}
@@ -457,6 +461,7 @@ function SupersedeOffer(props: {
   sections: MoveSection[];
   busy: boolean;
   valueLabel: (key: string, value: string | undefined) => string;
+  rights: Rights;
   onSupersede: (confirm: boolean) => void;
 }): JSX.Element {
   const { t } = useI18n();
@@ -512,6 +517,7 @@ function SupersedeOffer(props: {
         >
           {t("mv.sup.doConfirm")}
         </button>
+        <CloudHint levels={props.sections.map((s) => s.classification)} rights={props.rights} />
       </div>
     </div>
   );

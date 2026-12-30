@@ -9,10 +9,15 @@ import type { ModelDisclosure, WithheldCount } from "@taflux/knowledge-store";
 
 /** What the server counted for one search; never sent out in full. */
 export interface DeliveryRecord {
-  /** Confidentiality omissions, governed by the disclosure level. */
+  /**
+   * What the space does not admit: too confidential, or only not confirmed
+   * by a person yet (`unconfirmed`). Both governed by the disclosure level:
+   * the second number, too, is about sections this endpoint does not hold.
+   */
   count: WithheldCount;
   /**
-   * Trust omissions: sections `mode: "strict"` dropped for lacking a human
+   * Trust omissions, in the endpoint's own index: sections
+   * `mode: "strict"` dropped for lacking a human
    * confirmation. Always disclosed in full and never summed with `count`, as
    * the sum would reveal the confidentiality count. Absent in permissive mode.
    */
@@ -39,6 +44,26 @@ const CONSTANT_NOTE = "Searched in what this endpoint may read.";
 const VAGUENESS =
   "These figures are estimates from a relevance check, not a full count — " +
   "there may be further omissions it did not detect.";
+
+/**
+ * What was left out and why (L2), one sentence per reason. The reason tells
+ * the person what to do: ask under the local profile, or have the section
+ * confirmed.
+ */
+function reasonLines(confidential: number, unconfirmed: number): string {
+  const lines: string[] = [];
+  if (confidential > 0)
+    lines.push(`${confidential} potential omission${confidential === 1 ? "" : "s"} (confidentiality).`);
+  if (unconfirmed > 0) {
+    const one = unconfirmed === 1;
+    lines.push(
+      `${unconfirmed} potential omission${one ? "" : "s"} (not confirmed): ` +
+        `${one ? "this section is" : "these sections are"} not too confidential for this endpoint, but no ` +
+        `person has confirmed ${one ? "it" : "them"} yet. Someone who may confirm there can do so in the editor.`,
+    );
+  }
+  return lines.join(" ");
+}
 
 /** The trust omission sentence, kept apart from the confidentiality one. */
 function trustLine(count: WithheldCount | undefined): string {
@@ -104,8 +129,6 @@ export function modelFinding(record: DeliveryRecord, disclosure: ModelDisclosure
     };
   }
 
-  const plural = record.count.withheld === 1 ? "" : "s";
-
   if (disclosure === "L1") {
     return {
       text:
@@ -121,17 +144,19 @@ export function modelFinding(record: DeliveryRecord, disclosure: ModelDisclosure
     };
   }
 
+  const unconfirmed = record.count.unconfirmed ?? 0;
+  const confidential = record.count.withheld - unconfirmed;
   return {
     text:
-      `${CONSTANT_NOTE} ${record.count.withheld} potential omission${plural} ` +
-      `(confidentiality). This answer may be incomplete — please check, and ` +
+      `${CONSTANT_NOTE} ${reasonLines(confidential, unconfirmed)} ` +
+      `This answer may be incomplete — please check, and ` +
       `consider asking again under the local profile for the full picture.` +
       `${tLine} ${VAGUENESS}`,
     structured: {
       omissions_checked: true,
       possible_omissions: true,
-      potential_omissions: record.count.withheld,
-      omission_reason: "confidentiality",
+      ...(confidential > 0 ? { potential_omissions: confidential, omission_reason: "confidentiality" } : {}),
+      ...(unconfirmed > 0 ? { unconfirmed_omissions: unconfirmed } : {}),
       ...tFields,
     },
   };

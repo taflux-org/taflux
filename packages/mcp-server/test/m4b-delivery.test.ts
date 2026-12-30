@@ -3,7 +3,13 @@ import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { Person, TrustSpace } from "@taflux/knowledge-store";
-import { modelDisclosureFor, parseDisclosure, parseTrustSpaces, resolveTrustSpace } from "@taflux/knowledge-store";
+import {
+  levelFitsSpace,
+  modelDisclosureFor,
+  parseDisclosure,
+  parseTrustSpaces,
+  resolveTrustSpace,
+} from "@taflux/knowledge-store";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type DeliveryRecord, modelFinding } from "../src/delivery.js";
 import { buildServer } from "../src/server.js";
@@ -230,8 +236,15 @@ describe("the count is real, not decoration", () => {
     await seed("L2");
     const c = await connect({ trustSpace: "cloud" });
     try {
-      const { structured } = await search(c, "auth service client timeout");
-      expect(structured.potential_omissions).toBe(1);
+      const { text, structured } = await search(c, "auth service client timeout");
+      // Not called confidential: it is `internal`, and somebody only has to
+      // confirm it.
+      expect(structured.unconfirmed_omissions).toBe(1);
+      expect(structured.possible_omissions).toBe(true);
+      expect(structured.potential_omissions).toBeUndefined();
+      expect(structured.omission_reason).toBeUndefined();
+      expect(text).toMatch(/1 potential omission \(not confirmed\)/);
+      expect(text).not.toMatch(/\(confidentiality\)/);
       expect(JSON.stringify(structured.hits)).not.toContain("sec-b1e8d4");
       // Not a trust omission: strict/permissive cannot lift it.
       expect(structured.trust_omissions).toBeUndefined();
@@ -428,6 +441,47 @@ describe("a search is recorded nowhere (ADR 0112)", () => {
   });
 });
 
+describe("the reason for a left-out section", () => {
+  const record = (withheld: number, unconfirmed?: number): DeliveryRecord => ({
+    count: { withheld, ...(unconfirmed === undefined ? {} : { unconfirmed }), checked: true },
+  });
+
+  it("two numbers at L2, each with its reason", () => {
+    const f = modelFinding(record(3, 2), "L2");
+    expect(f.structured).toMatchObject({
+      possible_omissions: true,
+      potential_omissions: 1,
+      omission_reason: "confidentiality",
+      unconfirmed_omissions: 2,
+    });
+    expect(f.text).toMatch(/1 potential omission \(confidentiality\)/);
+    expect(f.text).toMatch(/2 potential omissions \(not confirmed\)/);
+  });
+
+  it("not told apart: the stricter reason, confidentiality", () => {
+    const f = modelFinding(record(2), "L2");
+    expect(f.structured.potential_omissions).toBe(2);
+    expect(f.structured.unconfirmed_omissions).toBeUndefined();
+  });
+
+  it("a level above the ceiling, unknown or missing is never «only not confirmed»", () => {
+    const cloud: TrustSpace = { name: "cloud", max_classification: "internal" };
+    expect(levelFitsSpace(cloud, { classification: "public" })).toBe(true);
+    expect(levelFitsSpace(cloud, { classification: "internal" })).toBe(true);
+    for (const classification of ["confidential", "secret", "intrenal", undefined]) {
+      expect(levelFitsSpace(cloud, { classification }), String(classification)).toBe(false);
+    }
+    expect(levelFitsSpace({ ...cloud, max_classification: "oops" as never }, { classification: "public" })).toBe(false);
+  });
+
+  it("L1 and L0 do not say which reason it was", () => {
+    // The number of unconfirmed sections is about sections this endpoint
+    // does not hold: at L0 it would tell that there is something.
+    expect(modelFinding(record(1, 1), "L1")).toEqual(modelFinding(record(1, 0), "L1"));
+    expect(modelFinding(record(1, 1), "L0")).toEqual(modelFinding(record(0, 0), "L0"));
+  });
+});
+
 describe("trust omissions are reported separately, and never summed", () => {
   /**
    * The fixture's `sec-b1e8d4` is unconfirmed: strict mode drops it,
@@ -617,8 +671,12 @@ describe("the counts say nothing about bundles the person may not read", () => {
     expect(laura.possible_omissions).toBeUndefined();
     expect(laura.potential_omissions).toBeUndefined();
     expect(laura.text).not.toMatch(/omission|incomplete/);
-    // The other half: who may read the bundle still learns that both are missing.
-    expect((await ask(BOSS, "cloud", "permissive")).potential_omissions).toBe(2);
+    expect(laura.unconfirmed_omissions).toBeUndefined();
+    // The other half: who may read the bundle still learns that both are
+    // missing, each with its own reason.
+    const boss = await ask(BOSS, "cloud", "permissive");
+    expect(boss.potential_omissions).toBe(1);
+    expect(boss.unconfirmed_omissions).toBe(1);
   });
 
   it("left out for lack of a confirmation (strict), at the local endpoint", async () => {

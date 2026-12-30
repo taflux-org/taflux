@@ -99,6 +99,8 @@ describe("reading role: parent tables only (PostgreSQL)", () => {
       await c.query("CREATE TABLE meta_files (path text)");
       await c.query("CREATE TABLE delivery_omissions (delivery_id text)");
       await c.query("CREATE TABLE term_usage (kind text)");
+      // At which rules something is missing: numbers only (ADR 0114).
+      await c.query("CREATE TABLE precedence_not_here (file text)");
       // The stages a search goes through (ADR 0071).
       await c.query("CREATE TABLE bundle_reader_groups (bundle_id text, readers_key text)");
       // Where the far ends of edges lie (ADR 0074).
@@ -130,6 +132,7 @@ describe("reading role: parent tables only (PostgreSQL)", () => {
     // The counts the index service writes for it (Entscheid 24).
     expect(await canRead(READER, "delivery_omissions")).toBe(true);
     expect(await canRead(READER, "term_usage")).toBe(true);
+    expect(await canRead(READER, "precedence_not_here")).toBe(true);
     // A search asks it which partitions to read (ADR 0071).
     expect(await canRead(READER, "bundle_reader_groups")).toBe(true);
     // The bundle of a file, for the far ends of edges (ADR 0074).

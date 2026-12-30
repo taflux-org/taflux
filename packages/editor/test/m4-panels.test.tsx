@@ -225,6 +225,10 @@ describe("the bundles in the settings, one row each (ADR 0102)", () => {
     fireEvent.change(screen.getByLabelText("maintainers – may change"), {
       target: { value: "legal" },
     });
+    // The name of each field stays readable once something is typed in it.
+    for (const label of ["Folder name", "Reader groups", "maintainers – may change"]) {
+      expect(screen.getByText(label, { selector: "label *" })).toBeTruthy();
+    }
     fireEvent.click(screen.getByText("Create"));
 
     await waitFor(() => expect(calls.some((c) => c.name === "create_bundle")).toBe(true));

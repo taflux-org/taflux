@@ -39,6 +39,7 @@ import type { EdgeSuggestionItem, EdgeSuggestions } from "../lib/use-edge-sugges
 import type { Successor } from "../lib/use-open-note.js";
 import { AccessButton } from "./AccessButton.js";
 import { AxesPanel } from "./AxesPanel.js";
+import { CloudHint } from "./CloudNotice.js";
 import { useConfirmSection, useSectionRelations } from "./ConfirmSection.js";
 import { CreateSection, type SectionAnchor } from "./CreateSection.js";
 import { ResolveContradiction } from "./EdgeForms.js";
@@ -724,6 +725,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
                     ...(s.seen_hash ? { seen_hash: s.seen_hash } : {}),
                     quarantined_by: s.state.quarantine.by,
                     quarantined_at: s.state.quarantine.at,
+                    ...(s.state.classification ? { classification: s.state.classification } : {}),
                   }}
                   onToast={props.onToast}
                   onDone={() => props.onMutated()}
@@ -1677,6 +1679,9 @@ function RestingSection(props: {
               {t("rb.edit")}
             </button>
           )}
+          {!props.contradicted && confirmer.allowed && !props.blockedHidden && (
+            <CloudHint levels={[section.state.classification]} rights={props.rights} />
+          )}
         </div>
       )}
       {resolving && (
@@ -2350,6 +2355,9 @@ function SectionWork(props: {
           >
             {props.onFinished ? t("sec.cancelClose") : t("md.discard")}
           </button>
+          {!confirmed && !rights.fourEyes && !rights.ownArea && !blockedHidden && (
+            <CloudHint levels={[section.state.classification]} rights={rights} />
+          )}
         </>
       );
     }
@@ -2383,6 +2391,7 @@ function SectionWork(props: {
           {props.reviewing ? t("sec.confirmNext") : t("sec.confirm")}
         </button>
         {close}
+        {confirmer.allowed && !blockedHidden && <CloudHint levels={[section.state.classification]} rights={rights} />}
       </>
     );
   };

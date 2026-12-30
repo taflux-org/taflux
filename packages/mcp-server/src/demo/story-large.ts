@@ -10,7 +10,7 @@
  */
 import type { DatedStep } from "./content.js";
 
-export const GROSS_STORY: DatedStep[] = [
+export const LARGE_STORY: DatedStep[] = [
   // --- brandschutz: how its rules hang together ---------------------------
   {
     at: "2024-04-15",
@@ -163,7 +163,7 @@ export const GROSS_STORY: DatedStep[] = [
   },
   // Scenario 12: two projects, two plan standards. Set as a contradiction
   // in March 2025, while every bundle still held across bundles; the
-  // projects became local on 2025-06-02 (fixture-gross.ts, `localFrom`),
+  // projects became local on 2025-06-02 (fixture-large.ts, `localFrom`),
   // and the old contradiction was resolved as «both hold».
   {
     at: "2025-03-17",

@@ -21,7 +21,7 @@ import {
   fachwissenContentDir,
   readFachwissen,
 } from "../src/demo/fachwissen.js";
-import { FACHWISSEN_EDITOR, GROSS_BUNDLES, GROSS_PEOPLE, GROSS_SCAFFOLD } from "../src/demo/fixture-gross.js";
+import { FACHWISSEN_EDITOR, LARGE_BUNDLES, LARGE_PEOPLE, LARGE_SCAFFOLD } from "../src/demo/fixture-large.js";
 import { generateDemo } from "../src/demo/generate.js";
 import type { Scenario } from "../src/demo/scenario.js";
 import { BundleFileSystem } from "../src/fs-adapter.js";
@@ -103,14 +103,14 @@ function scenarioWith(by: string, articles: readonly FachwissenArticle[]): Scena
   // demo).
   return {
     name: "fachwissen-probe",
-    bundles: GROSS_BUNDLES,
-    scaffold: GROSS_SCAFFOLD,
+    bundles: LARGE_BUNDLES,
+    scaffold: LARGE_SCAFFOLD,
     steps: [
       { kind: "clock", at: "2026-10-01T08:00:00.000Z" },
       {
         kind: "articles",
         by,
-        bundle: GROSS_BUNDLES.fachwissen.path,
+        bundle: LARGE_BUNDLES.fachwissen.path,
         articles,
         textLinks: 1,
         edgeArticles: 1,
@@ -120,7 +120,7 @@ function scenarioWith(by: string, articles: readonly FachwissenArticle[]): Scena
     seed: "taflux-demo-fachwissen-probe/1",
     start: "2026-10-01T08:00:00Z",
     blindClient: "demo-blindwriter",
-    people: GROSS_PEOPLE,
+    people: LARGE_PEOPLE,
   };
 }
 
@@ -239,7 +239,7 @@ describe("bundle fachwissen of the large demo", () => {
     expect(noteStateOf(melder).sections[0]!.edges).toEqual([
       {
         type: FACHWISSEN_EDGE_TYPE,
-        to: `taflux://${GROSS_BUNDLES.fachwissen.id}/${firstId(abschnitt)}`,
+        to: `taflux://${LARGE_BUNDLES.fachwissen.id}/${firstId(abschnitt)}`,
         state: "confirmed",
         note: FACHWISSEN_EDGE_NOTE,
       },
@@ -262,7 +262,7 @@ describe("bundle fachwissen of the large demo", () => {
     expect(await readdir(join(root, "fachwissen"))).toEqual([".taflux.yaml"]);
     // The other side, in the same test: Max Mustermann holds both roles.
     const map = await loadBundleMap(new BundleFileSystem(root));
-    const max = { id: FACHWISSEN_EDITOR, ...GROSS_PEOPLE[FACHWISSEN_EDITOR]! };
+    const max = { id: FACHWISSEN_EDITOR, ...LARGE_PEOPLE[FACHWISSEN_EDITOR]! };
     expect(map.personHasRole("fachwissen", "maintainer", max)).toBe(true);
     expect(map.personHasRole("fachwissen", "confirmer", max)).toBe(true);
   });

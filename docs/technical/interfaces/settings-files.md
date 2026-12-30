@@ -75,9 +75,10 @@ trust_spaces:
 | `disclosure` | what an agent learns about left-out sections ([disclosure level](../glossary/disclosure-level.md)): `L0` nothing, `L1` that there are some, `L2` also how many and why | `L2` |
 | `reranker` | `external`: a reranker at a provider may read the texts | `local` |
 | `llm` | `external`: a model at a provider may suggest edges; only in a trust space that admits `secret` | `local` |
+| `embedder` | `external`: the embedding model may be at a provider, and reads every section and every query; only in a trust space that admits `secret` | `local` |
 
 Without this file, there is one trust space that admits everything. If a value of
-`disclosure`, `cloud_access`, `reranker` or `llm` cannot be read, the strictest one applies.
+`disclosure`, `cloud_access`, `reranker`, `llm` or `embedder` cannot be read, the strictest one applies.
 
 ## Vocabulary: `schema/vocabulary.md`
 

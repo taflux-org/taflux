@@ -1,6 +1,6 @@
 /**
  * Reads the text of the large demo (docs/graveyard/entwurf/demo-ausbau.md#tfx-b9aaa0d,
- * point 1): one Markdown file per note under `packages/mcp-server/demo/gross/`,
+ * point 1): one Markdown file per note under `packages/mcp-server/demo/large/`,
  * at the path the note gets in the demo.
  *
  *     ---
@@ -273,20 +273,20 @@ export function readDemoContent(dir: string): ContentNote[] {
 }
 
 /**
- * Where the text lies: `demo/gross` in the package `@taflux/mcp-server`,
+ * Where the text lies: `demo/large` in the package `@taflux/mcp-server`,
  * found upwards from this module. The module runs from `src/demo/` (tests)
  * and from the bundle in `dist/bin/` (the command), so a fixed relative path
  * would hold for one of them only by chance.
  */
-export function grossContentDir(): string {
+export function largeContentDir(): string {
   let d = dirname(fileURLToPath(import.meta.url));
   for (;;) {
-    const candidate = join(d, "demo", "gross");
+    const candidate = join(d, "demo", "large");
     if (existsSync(join(d, "package.json")) && existsSync(candidate)) {
       return candidate;
     }
     const up = dirname(d);
-    if (up === d) throw new Error("demo text (demo/gross) not found");
+    if (up === d) throw new Error("demo text (demo/large) not found");
     d = up;
   }
 }

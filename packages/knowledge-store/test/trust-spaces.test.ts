@@ -15,6 +15,7 @@ import {
   resolveTrustSpace,
   serializeTrustSpaces,
   spaceAdmits,
+  spaceAllowsExternalEmbedder,
   spaceAllowsExternalLlm,
   spaceAllowsExternalReranker,
   spaceForClassification,
@@ -341,6 +342,32 @@ describe("consent for the language model of the edge suggestions (ADR 0111)", ()
     expect(spaceAllowsExternalLlm({ name: "partner", max_classification: "confidential", llm: "external" })).toBe(
       false,
     );
+  });
+});
+
+describe("consent for the embedding model: external only at the space that admits secret (ADR 0120)", () => {
+  const withEmbedder = (value: string) =>
+    parseTrustSpaces(
+      POLICY_DOC.replace("max_classification: secret", `max_classification: secret\n    embedder: ${value}`),
+    );
+
+  it("is local by default; `embedder: external` opens the closed space, and survives a round trip", () => {
+    for (const policy of [parseTrustSpaces(POLICY_DOC), parseTrustSpaces(null)]) {
+      expect(spaceAllowsExternalEmbedder(mostClosedSpace(policy))).toBe(false);
+    }
+    expect(spaceAllowsExternalEmbedder(undefined)).toBe(false);
+    const policy = withEmbedder("external");
+    expect(spaceAllowsExternalEmbedder(mostClosedSpace(policy))).toBe(true);
+    expect(spaceAllowsExternalEmbedder(mostClosedSpace(parseTrustSpaces(serializeTrustSpaces(policy))))).toBe(true);
+  });
+
+  it("an unreadable value is local, no other consent counts, and a filtering space opens nothing", () => {
+    for (const typo of ["extern", "yes", "true", "External"]) {
+      expect(mostClosedSpace(withEmbedder(typo)).embedder).toBe("local");
+      expect(spaceAllowsExternalEmbedder(mostClosedSpace(withEmbedder(typo)))).toBe(false);
+    }
+    expect(spaceAllowsExternalEmbedder({ ...LOCAL, reranker: "external", llm: "external" })).toBe(false);
+    expect(spaceAllowsExternalEmbedder({ ...CLOUD, embedder: "external" })).toBe(false);
   });
 });
 

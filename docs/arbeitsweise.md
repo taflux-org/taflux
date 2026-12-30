@@ -33,7 +33,7 @@ Verbindliche Arbeitsanweisung für Mensch und KI bei der Softwareentwicklung von
 - Grund: `node_modules` enthält macOS-Programme (z. B. `darwin-arm64`). Linux-Builds oder Installationen können die lokale Mac-Umgebung beschädigen.
 - Die Arbeitskopie enthält den Projektordner ohne:
   - `node_modules/`, `dist/`
-  - `demo/`, `demo-gross/`, `demo-ingenieurbuero/`
+  - `demo/`, `demo-large/`, `demo-ingenieurbuero/`
   - `backups/`, `docs/example-repo/`
 - In der Arbeitskopie im Container darf die KI `pnpm install` (für Linux), Builds, gezielte Tests und Throwaway Tests ausführen, um Fehler vor dem Zurückschreiben zu finden. **Keine ganze Test-Suite**: Die führt der Nutzer auf seinem Mac aus, dort ist sie viel schneller. Die Arbeitskopie ist vom Nutzerordner getrennt; ihr `node_modules/` wird nie zurückgeschrieben.
 - Nie Tests, Builds oder Installationen im Nutzerordner oder in der Linux-Shell auf dem Mac des Nutzers (`mnt/`) ausführen.
@@ -48,7 +48,7 @@ Verbindliche Arbeitsanweisung für Mensch und KI bei der Softwareentwicklung von
 - Git nur in der Arbeitskopie verwenden (`git diff`, `git add -A` zur Änderungsübersicht). Im Nutzerprojekt keine Git-Befehle; Branch und Commit erstellt der Nutzer.
 - Im Nutzerordner niemals schreiben in:
   - `node_modules/`, `dist/`
-  - `demo/`, `demo-gross/`, `demo-ingenieurbuero/`
+  - `demo/`, `demo-large/`, `demo-ingenieurbuero/`
   - `backups/`, `.env*`
 - `compose*.yaml` und `docker/` nur ändern, wenn der Auftrag es ausdrücklich verlangt. Sie steuern Datenbank, Rauthy und Demo auf dem Mac.
 - Zurückschreiben: nur geänderte oder neu angelegte Dateien an ihren ursprünglichen Ort kopieren.

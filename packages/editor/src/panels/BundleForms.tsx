@@ -322,28 +322,30 @@ export function NewBundleDialog(props: {
       <div className="dialog-title" id={titleId}>
         {props.parent ? t("bt.newBundleIn", { parent: props.parent }) : t("bt.newBundle")}
       </div>
-      <input
-        className="search-box"
-        placeholder={t("bt.folderNamePh")}
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        aria-label={t("bt.folderNameLabel")}
-      />
-      <input
-        className="search-box"
-        placeholder={t("bt.readersPh")}
-        value={readers}
-        onChange={(e) => setReaders(e.target.value)}
-        aria-label={t("bt.readersLabel")}
-      />
+      {/* The names stay above the fields: a placeholder alone vanishes with the first letter. */}
+      <label className="roles-field">
+        <span className="eyebrow">{t("bt.folderNameLabel")}</span>
+        <input className="search-box" value={name} onChange={(e) => setName(e.target.value)} />
+      </label>
+      <label className="roles-field">
+        <span className="eyebrow">{t("bt.readersLabel")}</span>
+        <input
+          className="search-box"
+          placeholder={t("bt.readersPh")}
+          value={readers}
+          onChange={(e) => setReaders(e.target.value)}
+        />
+      </label>
       <div className="meta">{t("bt.narrowsOnly")}</div>
-      <input
-        className="search-box"
-        placeholder={t("bt.maintainersPh")}
-        value={maintainers}
-        onChange={(e) => setMaintainers(e.target.value)}
-        aria-label={t("roles.th.maintainers")}
-      />
+      <label className="roles-field">
+        <span className="eyebrow">{t("roles.th.maintainers")}</span>
+        <input
+          className="search-box"
+          placeholder={t("bt.maintainersPh")}
+          value={maintainers}
+          onChange={(e) => setMaintainers(e.target.value)}
+        />
+      </label>
       {withPolicy && (
         <label className="policy-check">
           <input type="checkbox" checked={suggest} onChange={(e) => setSuggest(e.target.checked)} />

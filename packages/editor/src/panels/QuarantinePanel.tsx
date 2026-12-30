@@ -3,6 +3,7 @@ import { type Adapter, errorReason, errorText, type QuarantineItem } from "../li
 import { useBundleRights } from "../lib/bundle-rights.js";
 import { useI18n } from "../lib/i18n.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
+import { CloudNotice } from "./CloudNotice.js";
 import { MoreMenu } from "./MoreMenu.js";
 
 /**
@@ -14,11 +15,15 @@ import { MoreMenu } from "./MoreMenu.js";
  * - **Three exits, three tools** («Befreien ≠ Bestätigen»; in the
  *   interface «Freigeben» / «Release»): `free_section` moves it into the
  *   normal review cycle, unconfirmed; `confirm_section`
- *   confirms it; `delete_section` discards it (git history keeps it), after a
- *   second click.
+ *   confirms the text and the level shown above the buttons;
+ *   `delete_section` discards it (git history keeps it), after a second click.
  * - **Releasing is the primary action (E-UX3)**, not releasing and confirming:
  *   the text comes from an untrusted client, and the highlighted button is the
  *   one pressed without thinking.
+ * - **The level is shown before confirming**, with a warning where the text can
+ *   then reach agents with a cloud model (CloudNotice.tsx). Without the level
+ *   the server would leave it unconfirmed, and the section would be back in the
+ *   review list at once.
  * - **The body is plain text, never rendered** (editor-ux-konzept-18 §3.5),
  *   so the writer cannot plant a clickable link. A test enforces this.
  */
@@ -65,7 +70,12 @@ export function QuarantineDetail(props: QuarantineDetailProps): JSX.Element {
           : {
               file: item.file,
               section_id: item.section_id,
-              ...(tool === "confirm_section" ? { seen_hash: item.seen_hash } : {}),
+              ...(tool === "confirm_section"
+                ? {
+                    seen_hash: item.seen_hash,
+                    ...(item.classification ? { seen_classification: item.classification } : {}),
+                  }
+                : {}),
             },
       );
       if (res.isError) {
@@ -146,6 +156,8 @@ export function QuarantineDetail(props: QuarantineDetailProps): JSX.Element {
             Not for a proposal: it is taken over or discarded, never freed
             or filed. */}
         {!isProposal && <p className="hint">{t("quar.stays", { folder: folder || "/" })}</p>}
+
+        {!isProposal && item.classification && <CloudNotice level={item.classification} rights={rights} />}
 
         {/* Freeing and discarding change the note: role maintainer (ADR
             0014). Without it nothing is offered, and the hint says who

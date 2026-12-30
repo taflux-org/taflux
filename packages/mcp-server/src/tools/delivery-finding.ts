@@ -5,6 +5,7 @@ import {
   type ReadableBundles,
 } from "@taflux/knowledge-store";
 import { type DeliveryRecord, type ModelFinding, modelFinding } from "../delivery.js";
+import { loadTrustSpaces } from "../operations/search-index.js";
 import type { ToolContext } from "./context.js";
 
 /**
@@ -31,15 +32,26 @@ export async function deliveryFinding(
 
 /**
  * The model-visible disclosure level, taken from the space's policy
- * (concept, «Die Offenlegungsmatrix»). Falls back to L0 without a resolved
- * space.
+ * (concept, «Die Offenlegungsmatrix»). Read anew for every answer, so that a
+ * level just lowered also holds in a running session, and from `ctx.fs`: the
+ * endpoint without the folder of the knowledge base knows its trust space at
+ * the start by name only (`inboxEndpointSpace`), and its level is in
+ * `meta_files` of its database.
+ *
+ * Fail-closed: without a resolved space, without a policy that names it, and
+ * when the policy cannot be read, the level is L0.
  */
-async function resolveDisclosure(ctx: ToolContext): Promise<ModelDisclosure> {
-  const space = ctx.trustSpace;
-  if (!space) return "L0";
+export async function resolveDisclosure(ctx: ToolContext): Promise<ModelDisclosure> {
+  const endpoint = ctx.trustSpace;
   // An unfiltered space never runs the checker. `modelDisclosureFor` would
   // answer L1 here, which combined with the unchecked count would report
   // "could not be determined" on every local delivery.
-  if (!isFilteringSpace(space)) return "L0";
-  return modelDisclosureFor(space);
+  if (!endpoint || !isFilteringSpace(endpoint)) return "L0";
+  try {
+    const policy = await loadTrustSpaces(ctx.fs);
+    const space = policy.spaces.find((s) => s.name === endpoint.name);
+    return space && isFilteringSpace(space) ? modelDisclosureFor(space) : "L0";
+  } catch {
+    return "L0";
+  }
 }

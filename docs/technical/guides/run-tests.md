@@ -42,6 +42,9 @@ same folder lists the time of every file and every test.
 The leak tests are part of `pnpm test`. The script does not run them a second time: it reads from the report how they
 ended, and shows them as a check of their own. A leak test that did not run counts as failed.
 
+A run that is aborted leaves its test databases behind. If there are more than five, the script says so at the start and
+names the command that removes them. The demos have databases of their own and are not affected.
+
 On a Mac, put `caffeinate -i` in front, so that it does not go to sleep.
 
 **Passed means exit code 0.** A run that reports passed tests but ends with exit code 1 has failed.

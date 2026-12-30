@@ -22,8 +22,15 @@ export class PersonIdsError extends Error {}
 /**
  * All persons or none: a file that names only some would build a demo in
  * which some persons match the sign-in and others silently do not.
+ *
+ * `known`: persons of other sizes of the demo. The file may name them too,
+ * because the identity provider may be filled for all sizes.
  */
-export function readPersonIds(text: string, people: Scenario["people"]): Record<string, string> {
+export function readPersonIds(
+  text: string,
+  people: Scenario["people"],
+  known: Scenario["people"] = people,
+): Record<string, string> {
   const raw = (parseYaml(text) ?? {}) as Record<string, unknown>;
   if (typeof raw !== "object" || Array.isArray(raw)) {
     throw new PersonIdsError("the file is a list of «person: identifier» lines");
@@ -31,7 +38,7 @@ export function readPersonIds(text: string, people: Scenario["people"]): Record<
   const out: Record<string, string> = {};
   const seen = new Map<string, string>();
   for (const [person, value] of Object.entries(raw)) {
-    if (!people[person]) {
+    if (!people[person] && !known[person]) {
       throw new PersonIdsError(`"${person}" is no person of the demo`);
     }
     const id = typeof value === "string" ? value.trim() : "";
@@ -45,7 +52,7 @@ export function readPersonIds(text: string, people: Scenario["people"]): Record<
       throw new PersonIdsError(`"${person}" and "${other}" have the same identifier`);
     }
     seen.set(id, person);
-    out[person] = id;
+    if (people[person]) out[person] = id;
   }
   const missing = Object.keys(people).filter((p) => !(p in out));
   if (missing.length) {

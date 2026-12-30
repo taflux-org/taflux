@@ -59,7 +59,8 @@ x-search-env: &search-env
   TAFLUX_EMBED_API_KEY: ${TAFLUX_MODEL_API_KEY:?set it in .env}
   # Local: the texts do not leave the computer. `external` (Cohere etc.)
   # requires `reranker: external` on the space in schema/trust-spaces.md and
-  # a way out of its own; neither exists here yet.
+  # a way out of its own: compose.models-external.yaml, also for the embedding
+  # model.
   # Can be switched off entirely in .env with TAFLUX_RERANKER=none (ADR 0045).
   TAFLUX_RERANKER: ${TAFLUX_RERANKER:-local}
   TAFLUX_RERANK_URL: http://models:8080/v1/rerank

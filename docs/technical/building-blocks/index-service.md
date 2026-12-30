@@ -54,6 +54,9 @@ Before a row goes into `taflux_cloud`, a second check, written separately,
 applies the same rule again. An error in one of the two checks is then not enough
 to let a confidential section through.
 
+After that, it works out for `taflux_cloud` at which rules an exception or a contradiction is missing, and writes only the
+number there. It does so anew for the whole knowledge base after every commit.
+
 ## Other tasks
 
 | Task | When |

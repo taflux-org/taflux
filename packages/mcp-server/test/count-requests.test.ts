@@ -75,28 +75,39 @@ describe("the index service's side", () => {
     const asked: string[] = [];
     const within: (readonly string[])[] = [];
     const written: string[] = [];
+    const numbers: (number | undefined)[][] = [];
     const indexer = {
       withheld: async (_space: string, query: string, _limit: number | undefined, bundles: readonly string[]) => {
         asked.push(query);
         within.push(bundles);
-        return { withheld: 1, checked: true };
+        return { withheld: 2, unconfirmed: 1, checked: true };
       },
     } as unknown as Indexer;
     const index = {
-      omissionCount: async (id: string) => (answeredBefore.includes(id) ? { withheld: 0, checked: true } : undefined),
-      writeOmissionCount: async (row: { delivery_id: string }) => {
+      omissionCount: async (id: string) =>
+        answeredBefore.includes(id) ? { withheld: 0, unconfirmed: 0, checked: true } : undefined,
+      writeOmissionCount: async (row: { delivery_id: string; withheld: number; unconfirmed?: number }) => {
         written.push(row.delivery_id);
+        numbers.push([row.withheld, row.unconfirmed]);
       },
     };
-    return { a: new CountAnswerer(indexer, [{ space: "cloud", requestFile: file, index }]), asked, within, written };
+    return {
+      a: new CountAnswerer(indexer, [{ space: "cloud", requestFile: file, index }]),
+      asked,
+      within,
+      written,
+      numbers,
+    };
   }
 
   it("answers a request once, however often it reads the file", async () => {
-    const { a, written } = answerer();
+    const { a, written, numbers } = answerer();
     await writeFile(file, line("d-1"));
     expect(await a.once()).toBe(1);
     expect(await a.once()).toBe(0);
     expect(written).toEqual(["d-1"]);
+    // Both numbers reach the endpoint's database.
+    expect(numbers).toEqual([[2, 1]]);
   });
 
   it("finds the next request in a file of the same length", async () => {

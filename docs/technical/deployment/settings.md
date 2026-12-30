@@ -9,7 +9,9 @@ x-doc-code:
   - .env.example
   - compose.yaml
   - compose.idp.yaml
+  - compose.https.yaml
   - compose.llm-external.yaml
+  - compose.models-external.yaml
   - packages/mcp-server/src/server.ts
   - packages/mcp-server/src/delivery-log.ts
   - packages/mcp-server/src/auth/protected-resource.ts
@@ -84,6 +86,9 @@ identity provider.
 | [Cloud endpoint](../ux/usage-contexts/one-person-several-models.md) | `TAFLUX_CLOUD_PROFILE`, `TAFLUX_CLOUD_PG_URL` | writes only, does not search |
 | [Backup](backup-and-restore.md) | `BACKUP_TARGET`, `BACKUP_PROFILE`, `RESTIC_REPOSITORY`, `AWS_*` | to a folder |
 | [Review cycle](../runtime/review-cycle.md) | `TAFLUX_REVIEW_CYCLE*` | daily at 03:00 |
+| [HTTPS](../guides/set-up-https.md) | `TAFLUX_HTTPS_*` | off; only with `compose.https.yaml` |
+| [Cloud endpoint on its own server](../guides/run-the-cloud-endpoint-on-its-own-server.md) | `TAFLUX_CLOUD_HOST`, `TAFLUX_CLOUD_ADDRESS`, `TAFLUX_CLOUD_CA_DIR` | off; only with `compose.inside-host.yaml` |
+| [Identity provider on its own server](../guides/sign-in-with-two-servers.md) | `TAFLUX_IDP_*` | off; only with `compose.inside-host-sign-in.yaml` |
 | Language of the word search | `TAFLUX_FTS_*` | German |
 | Agents with a person of their own | `TAFLUX_AGENT_PERSON_*` | the agents act for the single person; only without an identity provider |
 | [Git tidies up at night](../runtime/write-path.md#git-settings-in-the-knowledge-base) | `TAFLUX_GIT_MAINTENANCE_AT` | after commits |
@@ -93,6 +98,7 @@ identity provider.
 | [Encrypted log of what agents received](../guides/record-what-agents-receive.md) | `TAFLUX_DELIVERY_LOG_KEYS`, `TAFLUX_DELIVERY_LOG_DAYS` | off; 90 days |
 | Duration of each step of a tool call in the log | `TAFLUX_TIMING` | off |
 | Memory of the databases | `TAFLUX_PG_SHARED_BUFFERS`, `TAFLUX_PG_CLOUD_SHARED_BUFFERS` | 1 GB and 256 MB |
+| [Embedding model and reranker at a provider](../crosscutting/models.md#set-up-a-provider) | `TAFLUX_MODELS_EXTERNAL_*`, `TAFLUX_EMBED_EXTERNAL_*`, `TAFLUX_RERANK_EXTERNAL_*` | off; only with `compose.models-external.yaml` |
 | [Suggester](../building-blocks/suggester.md) with a model at a provider | `TAFLUX_LLM_EGRESS_TOML`, `TAFLUX_LLM_EXTERNAL_MODEL`, `TAFLUX_LLM_EXTERNAL_API_KEY` | not used |
 
 For knowledge in another language, set `TAFLUX_FTS_*` before the first start. A later change
@@ -117,7 +123,7 @@ complete, but slower.
 Higher values for the memory of the databases can make the search faster. Docker must give the container
 more memory than this value. The defaults have not been measured.
 
-The three values for a model at a provider only work together with `compose.llm-external.yaml`
+The three values for the suggester with a model at a provider only work together with `compose.llm-external.yaml`
 and a [setting of the trust space](../interfaces/settings-files.md). Texts of every
 classification then go to the provider, also `secret`.
 
@@ -203,5 +209,6 @@ Compose starts the affected services again. Some values need more:
 - [Models](../crosscutting/models.md)
 - [Connect an identity provider](../guides/connect-an-identity-provider.md)
 - [Run taflux with Docker Compose](../guides/run-with-docker-compose.md)
+- [Set up HTTPS](../guides/set-up-https.md)
 - [Set up taflux for development](../guides/development-setup.md)
 - [Change the code](../guides/change-the-code.md)

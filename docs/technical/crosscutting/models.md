@@ -15,6 +15,8 @@ x-doc-code:
   - docker/rpxy/llm-external.example.toml
   - compose.yaml
   - compose.llm-external.yaml
+  - compose.models-external.yaml
+  - packages/mcp-server/src/operations/model-access.ts
 ---
 
 # Models
@@ -53,21 +55,38 @@ consent in the knowledge base, where Git shows who decided it and when:
 
 | Model | Setting of the service | Consent in `schema/trust-spaces.md` | Ready for Docker Compose |
 | --- | --- | --- | --- |
-| Embedding | `TAFLUX_EMBED_URL` | **none needed** | no |
-| Reranker | `TAFLUX_RERANKER=external` | `reranker: external` | no |
+| Embedding | `TAFLUX_EMBED_LOCATION=external` | `embedder: external`, only in the trust space that admits `secret` | yes, `compose.models-external.yaml` |
+| Reranker | `TAFLUX_RERANKER=external` | `reranker: external` | yes, `compose.models-external.yaml` |
 | Language model | `TAFLUX_LLM=external` | `llm: external`, only in the trust space that admits `secret` | yes, `compose.llm-external.yaml` |
 
-If the consent is missing, the endpoint or the suggester refuses to start or to search.
+If the consent is missing, the services refuse to start or to search. For the embedding model, taflux asks
+again before every request: taking the consent back stops it without a restart. The cloud endpoint has no
+knowledge base. It reads the consent from its database, and until it is there, a search fails with a message.
 
-The embedding model is the exception: whoever sets the address decides for the whole knowledge
-base, and taflux does not ask. This is a gap, because this model reads the most.
+### Set up a provider
 
-None of the three has been tested with a real provider yet.
+1. In `schema/trust-spaces.md`, add `embedder: external` and `reranker: external` to the trust space that admits
+   `secret`, and commit it.
+2. In `.env`, enter the values that are listed at the top of `compose.models-external.yaml`, there with the
+   ones for Infomaniak.
+3. Add the file directly after `compose.yaml`:
+
+   ```bash
+   docker compose -f compose.yaml -f compose.models-external.yaml up -d
+   ```
+
+Without this file, there is no way to a provider. A reranker at the cloud endpoint is not possible.
+
+On 29 December 2026, this was tried with Qwen3-Embedding-8B and Qwen3-Reranker-0.6B at Infomaniak and the medium demo:
+471 sections were read in within half a minute, and five questions were answered. taflux ran without Docker there, only
+the way to the provider was a container. If the provider limits the number of requests, taflux does not wait yet: reading
+in continues with the next pass, a search fails. The language model has not been tested with a provider.
 
 ### What taflux cannot check
 
-An address does not tell whether a model really runs in-house. `local` is a statement by the
-person who runs taflux. In Docker Compose, the network ensures it: the services have no way
+`local` is a statement by the person who runs taflux. taflux refuses it for an address on the internet: local are
+only this computer, names without a dot, names ending in `.localhost`, `.local` or `.internal`, and private IP
+addresses. But it does not look up where such a name leads. In Docker Compose, the network ensures it: the services have no way
 to the internet and reach the models only through a proxy that passes on two paths.
 
 ## If a model does not answer
@@ -91,6 +110,7 @@ to the internet and reach the models only through a proxy that passes on two pat
 - [ADR 0005](../../adr/0005-vektoren-qwen3-mrl-halfvec-reranker.md): the models and shortened vectors
 - [ADR 0045](../../adr/0045-reranker-4b-nur-fuer-agenten.md): the reranker only for agents by default
 - [ADR 0111](../../adr/0111-edge-suggestions-by-a-model-at-a-provider-only-for-the-whole-closed-trust-space.md): a language model at a provider
+- [ADR 0120](../../adr/0120-embedding-model-at-a-provider-needs-a-consent-and-local-refuses-the-internet.md): an embedding model at a provider
 
 ## See also
 

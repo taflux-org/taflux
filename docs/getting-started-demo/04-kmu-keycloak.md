@@ -75,7 +75,7 @@ kommt es von der IT der Firma.
 
 ```bash
 cd /Volumes/priv/taflux
-node packages/mcp-server/dist/bin/taflux.js demo init daten/kmu/bundle --force --size klein
+node packages/mcp-server/dist/bin/taflux.js demo init daten/kmu/bundle --force --size small
 ```
 
 Erwartet: «Built the demo «ingenieurbuero» in daten/kmu/bundle: 41
@@ -291,8 +291,11 @@ rm -rf daten/kmu .env.kmu
   Geheimnis der Firma.
 - **Kein Passwort-Grant.** `taflux-versuch` mit Passwort ist nur für die
   Vorführung. Agenten-Apps melden sich über die Anmeldeseite an.
-- **https vor allen Ports**, auch für das Kundenportal. Kommt später; bis
-  dahin nur `127.0.0.1`.
+- **HTTPS vor allen Ports.** Für den Editor und die Agenten:
+  [Set up HTTPS](../technical/guides/set-up-https.md) (Englisch); auch der
+  IdP der Firma braucht eine `https://`-Adresse. **Für das Kundenportal gibt
+  es noch keine Datei mit HTTPS:** Seinen Port 8851 nur an `127.0.0.1`
+  lassen.
 - **Das Kundenportal meldet sich an.** In der Vorführung nimmt 8851 jede
   Anfrage vom Rechner selbst an. Im Betrieb braucht auch dieser Endpunkt
   eine Anmeldung (ein Token für das Programm `kundenportal`) und eine

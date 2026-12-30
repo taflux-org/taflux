@@ -20,11 +20,11 @@ to be done first.
 
 | Risk | Consequence | What helps |
 | --- | --- | --- |
-| No HTTPS configuration is included | With access from other computers, texts and tokens can be read on the way. As delivered, other computers have no access: all ports are bound to `127.0.0.1`. | [Set up HTTPS](../interfaces/http.md#encryption) before opening a port |
+| HTTPS has to be switched on, and it has not been tried from another computer yet | With access from other computers and without HTTPS, texts and tokens can be read on the way. As delivered, other computers have no access: all ports are bound to `127.0.0.1`. | [Set up HTTPS](../guides/set-up-https.md) before opening a port |
 | A restore was practiced only once, not from S3. The backup of the encrypted log has not been tried on S3 either | In an emergency, it takes longer or fails. | [Practice it](../deployment/backup-and-restore.md) with your own setup |
 | Running the models on Linux has not been tested | Unknown errors when setting it up | [Follow the guide](../guides/run-the-models-on-linux.md) and check every step |
 | Many people at the same time have not been tested, only up to 32 calls at once in a load test | Writes run one after the other and may have to wait. Tests check that none gets lost. | Start with a small team and measure |
-| The setup with two servers has not been tested on two servers, only the transfers between them, on one computer | Unknown errors when setting it up. A forgotten `https://` is not one of them: taflux then [does not start](../deployment/one-or-several-servers.md#settings-for-two-servers). | Plan time for it |
+| The setup with two servers [has been tested](../guides/run-the-cloud-endpoint-on-its-own-server.md#what-has-been-tested) with virtual machines on one computer, not at a provider | Unknown errors when setting it up. A forgotten `https://` is not one of them: taflux then [does not start](../deployment/one-or-several-servers.md#settings-for-two-servers). | Plan time for it |
 
 ## Confidentiality and privacy
 
@@ -32,7 +32,7 @@ to be done first.
 | --- | --- | --- |
 | Someone connects a cloud model to `taflux-local` | Closed knowledge reaches the provider. taflux does not notice. | [Set up the agent apps](../guides/connect-an-agent-app.md) so that nobody can do this |
 | An agent with closed knowledge has access to the internet | It can pass on what it reads. | [No way out](../crosscutting/confidentiality.md) for such agents |
-| The embedding model can be at a provider without consent | All knowledge reaches a provider without a decision in Git. With Docker Compose, a changed address is not enough: the services have no way to the internet. | Without Docker Compose, check `TAFLUX_EMBED_URL` |
+| taflux judges an address only by how it is written | If a name of the own network leads to a provider, a model declared as local receives texts there, without a consent. With Docker Compose, this is not enough: the services have no way to the internet. | Without Docker Compose, check where the names of the model servers lead |
 | taflux does not report an agent that probes for closed knowledge | The attempt stays unnoticed. The agent gets no text, but learns from the numbers that something exists. | `L0` as the [disclosure level](../glossary/disclosure-level.md) |
 | The encrypted log of what agents received is switched off by default. | Without it, a leak through an agent cannot be reconstructed. | [Switch it on](../guides/record-what-agents-receive.md) before real use, after informing the staff. What somebody searched for is [never recorded](../../adr/0112-the-audit-log-records-no-searches-and-nothing-git-already-holds.md). |
 | Deleted text stays in the Git history | Personal data cannot be removed completely. | Do not store personal data in taflux |

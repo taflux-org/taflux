@@ -1,0 +1,12 @@
+# taflux: keeps the accounts of Rauthy on the volume of the server
+# (deploy/infomaniak/idp/setup.sh), so that they outlive the server itself.
+# Added to compose.idp-host.yaml. If the volume is missing, Rauthy does not
+# start: with an empty folder it would begin again with new accounts.
+
+services:
+  rauthy:
+    volumes:
+      - type: bind
+        source: ${TAFLUX_IDP_DATA_DIR:?set it in .env (the folder for the accounts)}
+        target: /app/data
+        bind: { create_host_path: false }

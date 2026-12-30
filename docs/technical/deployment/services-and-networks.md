@@ -8,6 +8,14 @@ generated: { by: "claude/opus-5.6", at: "2026-12-25T23:00:00Z" }
 x-doc-code:
   - compose.yaml
   - compose.llm-external.yaml
+  - compose.models-external.yaml
+  - compose.https.yaml
+  - compose.cloud-host.yaml
+  - compose.cloud-host-search.yaml
+  - compose.inside-host.yaml
+  - compose.idp-host.yaml
+  - compose.cloud-host-sign-in.yaml
+  - compose.inside-host-sign-in.yaml
   - Dockerfile
   - docker/check-separation.sh
   - docker/rpxy/editor.toml
@@ -44,7 +52,7 @@ Three services are in both internal networks:
 
 | Service | Task | Network |
 | --- | --- | --- |
-| `gateway-editor`, `gateway-local`, `gateway-cloud` | the only ones with a port, and only on `127.0.0.1` | `edge` and the network of their endpoint |
+| `gateway-editor`, `gateway-local`, `gateway-cloud` | the only ones with a port, on `127.0.0.1` unless [you open them](../guides/set-up-https.md#open-a-gateway-for-other-computers) | `edge` and the network of their endpoint |
 | `editor-ui` | delivers the files of the editor; does not know the knowledge base | `taflux` |
 | `taflux-editor`, `taflux-local` | endpoints with access to the knowledge base | `taflux` |
 | `taflux-cloud` | endpoint for cloud models, without the folder of the knowledge base | `dmz` |
@@ -57,6 +65,38 @@ Three services are in both internal networks:
 | `quarantine-expiry` | deletes expired texts from quarantine | none |
 
 With `compose.llm-external.yaml`, there is also `llm-egress`. It passes on one path to one provider.
+With `compose.models-external.yaml`, `models-egress` takes the place of `models`. It passes on two paths to one
+provider, for the embedding model and the reranker. Its networks are `taflux`, `dmz` and one of its own, which leads out.
+
+## With the cloud endpoint on its own server
+
+[The Compose files for two servers](../guides/run-the-cloud-endpoint-on-its-own-server.md) take `taflux-cloud`,
+`gateway-cloud` and `postgres-cloud` away from the inside server.
+
+**On the inside**, one service is added. The index service is then only in `taflux`.
+
+| Service | Task | Network |
+| --- | --- | --- |
+| `cloud-link` | the only way to the other server: passes encrypted bytes on to one fixed address | `taflux`, `cloud-egress` |
+
+**On the other server**, there are two networks of its own: `dmz` without a way to the internet, and `edge` for the
+entrances. The last three services are only there if the endpoint also reads.
+
+| Service | Task | Network |
+| --- | --- | --- |
+| `taflux-cloud` | endpoint for cloud models | `dmz` |
+| `gateway-agents` | entrance for the agents | `dmz`, `edge` |
+| `gateway-inside` | entrance for the inside server only | `dmz`, `edge` |
+| `postgres-cloud` | database `taflux_cloud` | `dmz` |
+| `gateway-database` | entrance to the database, for the index service of the inside | `dmz`, `edge` |
+| `embedding` | embedding model, on the processor | `dmz` |
+
+**[With sign-in](../guides/sign-in-with-two-servers.md)**, one more service is added on both servers. The identity
+provider has a third server.
+
+| Service | Task | Network |
+| --- | --- | --- |
+| `idp-link` | the only way to the identity provider: passes encrypted bytes on to one fixed address | `idp-egress`, and `taflux` or `dmz` |
 
 ## Why it is built this way
 
@@ -89,10 +129,16 @@ separation.
 - [ADR 0002](../../adr/0002-eingang-rpxy.md): rpxy as the gateway
 - [ADR 0031](../../adr/0031-cloud-endpunkt-ohne-geschlossenen-bestand.md): the cloud endpoint has no access to the closed knowledge base
 - [ADR 0085](../../adr/0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md): a proxy of its own for the language model
+- [ADR 0116](../../adr/0116-compose-files-for-the-cloud-endpoint-on-a-server-of-its-own.md): the Compose files for two servers
+- [ADR 0117](../../adr/0117-identity-provider-on-a-server-of-its-own-reached-through-a-forwarder.md): the identity provider on a server of its own
 
 ## See also
 
 - [One server or several](one-or-several-servers.md)
+- [Run the cloud endpoint on its own server](../guides/run-the-cloud-endpoint-on-its-own-server.md)
 - [Run taflux with Docker Compose](../guides/run-with-docker-compose.md)
+- [Sign in with two servers](../guides/sign-in-with-two-servers.md)
+- [Set up HTTPS](../guides/set-up-https.md)
+- [Connect an identity provider](../guides/connect-an-identity-provider.md)
 - [Confidentiality](../crosscutting/confidentiality.md)
 - [HTTP](../interfaces/http.md): addresses and encryption

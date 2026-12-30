@@ -49,10 +49,15 @@ import { composeExtraNote, loadVocabulary, regenerateDerivedFiles } from "./writ
  * groups. Every other new note must name its target.
  */
 
+/** The path of the bundle named `inbox`, or undefined where there is none. */
+function generalInbox(bundles?: BundleMap): string | undefined {
+  return bundles?.all().find((b) => b.path === INBOX_BUNDLE || b.path.endsWith(`/${INBOX_BUNDLE}`))?.path;
+}
+
 /** The general inbox: the bundle named `inbox`, or its fallback folder. */
 export function inboxRoot(bundles?: BundleMap): string {
-  const named = bundles?.all().find((b) => b.path === INBOX_BUNDLE || b.path.endsWith(`/${INBOX_BUNDLE}`));
-  if (named) return named.path;
+  const named = generalInbox(bundles);
+  if (named !== undefined) return named;
   // No inbox bundle: a plain folder in the first bundle, sharing that
   // bundle's readers (the old fallback, unchanged).
   const only = bundles?.all()[0];
@@ -77,6 +82,43 @@ export function isInboxFile(file: string, bundles: BundleMap): boolean {
   if (!holder) return false;
   const rel = holder.path === "" ? file : file.slice(holder.path.length + 1);
   return rel.startsWith(`${INBOX_BUNDLE}/`);
+}
+
+/** The bundle that holds `target` (a bundle or a folder in one) and its inbox. */
+function inboxOfTarget(target: string, bundles: BundleMap) {
+  const holder = bundles.byPath(target) ?? bundles.bundleOf(`${target}/_`);
+  if (!holder) return undefined;
+  const folder = holder.path === "" ? INBOX_BUNDLE : `${holder.path}/${INBOX_BUNDLE}`;
+  // A bundle nested at <bundle>/inbox would take the note into other
+  // reader groups (at the root: the general inbox itself).
+  return { holder, folder, own: bundles.bundleOf(`${folder}/_`)?.bundle_id === holder.bundle_id };
+}
+
+/**
+ * Where a note from the inbox repository of a cloud endpoint waits in the
+ * main repository (ADR 0118); undefined: nowhere, it is refused.
+ *
+ * WHY here and not at the endpoint: the endpoint sees no bundles in its inbox
+ * repository, so it stores every new note as `inbox/<name>` and only notes
+ * its target. Here the bundles are known, and the rule of ADR 0013 holds: the
+ * inbox of the target's bundle, without a usable target the general inbox.
+ *
+ * Without a bundle named `inbox` such a note is refused, not put into the
+ * first bundle as `inboxRoot` would: nobody chose the readers of that bundle.
+ */
+export function takeoverPath(path: string, proposed: string | undefined, bundles: BundleMap): string | undefined {
+  if (bundles.size === 0 || !path.startsWith(`${INBOX_BUNDLE}/`)) {
+    return isInboxFile(path, bundles) ? path : undefined;
+  }
+  const base = path.replace(/^.*\//, "");
+  const general = generalInbox(bundles);
+  const target = normalizeBundlePath(proposed ?? "");
+  const inGeneral = general !== undefined && `${target}/`.startsWith(`${general}/`);
+  if (target !== "" && !inGeneral) {
+    const inbox = inboxOfTarget(target, bundles);
+    if (inbox?.own) return `${inbox.folder}/${base}`;
+  }
+  return general === undefined ? undefined : `${general}/${base}`;
 }
 
 /**
@@ -161,25 +203,23 @@ export async function resolvePlacement(
 
   // The target may be a bundle or a folder inside one; the inbox is the one
   // of the bundle that holds it.
-  const holder = bundles.byPath(target) ?? bundles.bundleOf(`${target}/_`);
-  if (!holder) {
+  const inbox = inboxOfTarget(target, bundles);
+  if (!inbox) {
     throw new WriteRuleError(
       `"${target}" is not a bundle and lies in none. list_bundles shows the ` +
         `bundles; choose one with readable: true.`,
       { reason: "target_unknown", params: { target: String(target) } },
     );
   }
+  const { holder, folder } = inbox;
   const base = requestedFile.replace(/^.*\//, "");
   if (opts.person && holder.readers.length === 1 && holder.readers[0] === personEntry(opts.person)) {
     // Still `routed`: a name already taken there is refused with a free one,
     // never written into the note that has it.
     return { file: `${target}/${base}`, routed: true, in_place: true };
   }
-  const folder = holder.path === "" ? INBOX_BUNDLE : `${holder.path}/${INBOX_BUNDLE}`;
   const file = `${folder}/${base}`;
-  // A bundle nested at <bundle>/inbox would take the note into other
-  // reader groups (at the root: the general inbox itself).
-  if (bundles.bundleOf(file)?.bundle_id !== holder.bundle_id) {
+  if (!inbox.own) {
     throw new WriteRuleError(
       `"${folder}" belongs to another bundle, so "${target}" has no inbox ` +
         `of its own. Choose a bundle below it, or rename that bundle.`,

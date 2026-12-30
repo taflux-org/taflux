@@ -86,6 +86,7 @@ is a commit in the knowledge base.
 
 ## See also
 
+- [Sign in with two servers](../guides/sign-in-with-two-servers.md)
 - [HTTP](../interfaces/http.md): addresses and encryption
 - [mcp-server](../building-blocks/mcp-server.md): the checks after the sign-in
 - [Settings of the services (.env)](../deployment/settings.md)

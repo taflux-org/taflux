@@ -7,6 +7,8 @@ status: draft
 generated: { by: "claude/opus-5.6", at: "2026-12-26T14:30:00Z" }
 x-doc-code:
   - scripts/images.sh
+  - deploy/infomaniak/build-images.sh
+  - deploy/infomaniak/app/postgres-ready.Dockerfile
   - Dockerfile
   - docker/postgres/Dockerfile
   - docker/backup/Dockerfile
@@ -28,7 +30,7 @@ arrive by themselves.** Look for them once a month, and before a release.
 
 | What | Where the version is | How to notice a newer one |
 | --- | --- | --- |
-| Images of other projects: Node.js, PostgreSQL, rpxy, static-web-server, Rauthy, Keycloak | `Dockerfile`, `docker/*/Dockerfile`, `compose*.yaml`, each with a checksum | `bash scripts/images.sh` |
+| Images of other projects: Node.js, PostgreSQL, rpxy, HAProxy, llama.cpp, static-web-server, Rauthy, Keycloak | `Dockerfile`, `docker/*/Dockerfile`, `compose*.yaml`, each with a checksum | `bash scripts/images.sh` |
 | npm packages | `package.json` of each package; exactly in `pnpm-lock.yaml` | `pnpm outdated -r` and `pnpm audit` |
 | pnpm | `packageManager` in `package.json` | releases of pnpm |
 | Extensions of PostgreSQL: `pgvector`, `pg_search` | `PGVECTOR_VERSION`, `PG_SEARCH_VERSION` and `PGRX_VERSION` in `docker/postgres/Dockerfile` | releases of the two projects |
@@ -52,7 +54,7 @@ The [model servers](run-the-models-on-a-mac.md) run outside Docker and have a ve
 | Answer | Meaning |
 | --- | --- |
 | `ok` | nothing newer |
-| `newer` with a new line | A later version, or the same one built again with updates. For Node.js and PostgreSQL, it stays within the major version. Read the release notes, then put this line in the place of the old one. |
+| `newer` with a new line | A later version, or the same one built again with updates. For Node.js and PostgreSQL, it stays within the major version, for HAProxy within 3.4. Read the release notes, then put this line in the place of the old one. |
 | `?` | The registry or GitHub did not answer. Try again later. |
 
 The checksum of another version you have chosen:
@@ -76,10 +78,12 @@ Some images need more:
 
 | Image | What to consider |
 | --- | --- |
-| PostgreSQL, within version 18 | `pg_search` is compiled again, which takes 10 to 30 minutes. |
+| PostgreSQL, within version 18 | `pg_search` is compiled again, which takes 10 to 30 minutes. For a server with another processor, see [below](#the-kept-postgresql-image). |
 | PostgreSQL, a new major version | It cannot open the old data folder, and `pg_search` must support it. The search index is built again. This is a decision of its own. |
 | Node.js, a new major version | Also change `engines` in `package.json`, `.nvmrc` and `ci.yml`. |
 | Rauthy | Some versions change the format of the database, and there is no way back without a backup. From 0.37 to 0.38 this is the case. |
+| HAProxy, a new line | 3.4 gets updates for years. A newer line is a decision of its own; then also change the line in `scripts/images.sh`. |
+| llama.cpp | It appears several times a day, but not every version has an image. An update is only needed for a security problem or a new model. This image runs only on the [server of the cloud endpoint](run-the-cloud-endpoint-on-its-own-server.md); the [other model servers](#model-servers) are updated separately. |
 | Keycloak | The file with the realm is only read at the first start. Test it with an empty volume. |
 
 ### Save the accounts in Rauthy
@@ -90,7 +94,7 @@ shows it):
 ```bash
 docker stop $(docker ps -q --filter label=com.docker.compose.project=taflux-mini \
   --filter label=com.docker.compose.service=rauthy)
-docker run --rm -v taflux-mini_rauthy-data:/data:ro -v "$HOME:/backup" node:26-bookworm-slim \
+docker run --rm -v taflux-mini_rauthy-data:/data:ro -v "$HOME:/backup" node:26-trixie-slim \
   tar -czf /backup/rauthy-data.tgz -C /data .
 ```
 
@@ -123,6 +127,32 @@ Then run the [five checks](run-tests.md). After a new version of Playwright, the
 - `pg_search` is under the AGPL: the image contains its source code. If you pass the image on, your own mirror needs the
   new version too.
 
+### The kept PostgreSQL image
+
+`deploy/infomaniak/build-images.sh` builds the images for a server with an Intel or AMD processor. On a Mac with an Apple
+processor, compiling `pg_search` for it takes long. So the script keeps the finished PostgreSQL image as a file in
+`../taflux-docker`, next to the project folder, and takes both extensions out of it at the next build.
+
+The file name contains the three versions, for example `taflux-pg-amd64-18.7-0.8.7-0.26.6.tar.gz`: PostgreSQL,
+`pgvector`, `pg_search`. At every start, the script reads the versions wanted from `docker/postgres/Dockerfile`:
+
+| Version | Line in `docker/postgres/Dockerfile` |
+| --- | --- |
+| PostgreSQL | `ARG PG_IMAGE=postgres:18.7-trixie@sha256:…` |
+| `pgvector` | `ARG PGVECTOR_VERSION=v0.8.7` |
+| `pg_search` | `ARG PG_SEARCH_VERSION=0.26.6` |
+
+- **A file with these versions exists:** the script uses it, after checking the versions inside the image too.
+- **No file fits,** for example after an update: it builds the extensions once and keeps a new file. It creates the folder
+  if it is missing. You need to do nothing.
+- **It cannot write into the folder:** it stops before the long build and says so. `TAFLUX_IMAGE_STORE` names another
+  folder.
+
+The script never changes or deletes an existing file. Delete those of old versions yourself.
+
+A change of anything else, such as the packages of Debian or `PGRX_VERSION`, does not change the name. To build the
+extensions again, move the file away.
+
 ## Model servers
 
 ```bash
@@ -137,6 +167,7 @@ A new version of the program needs no other change. A new **embedding model** do
 ## See also
 
 - [Run taflux with Docker Compose](run-with-docker-compose.md)
+- [Run the cloud endpoint on its own server](run-the-cloud-endpoint-on-its-own-server.md)
 - [Run the tests](run-tests.md)
 - [Change the code](change-the-code.md)
 - [Risks and open points](../quality/risks.md)

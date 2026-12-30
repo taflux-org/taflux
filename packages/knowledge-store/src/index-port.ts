@@ -277,6 +277,15 @@ export interface IndexPort {
   classify?(input: ClassifyInput): Promise<ClassifyMatch>;
 
   /**
+   * Of these sections, those with an exception or contradiction this index
+   * does not hold (ADR 0114), by `file#section_id`. Written by the index
+   * service; empty in the most closed space.
+   */
+  precedenceNotHere?(
+    sections: readonly { file: string; section_id: string }[],
+  ): Promise<Map<string, PrecedenceNotHere>>;
+
+  /**
    * The omission checker (M4b point 4): how many sections the request touches
    * that `admits` refuses. Runs against the most closed index, like
    * `classify`, and returns only a count: no ids, titles, ranks or scores.
@@ -285,12 +294,26 @@ export interface IndexPort {
    * Only sections of `readable` are counted. A number that included other
    * bundles would tell a person, question by question, which topics exist
    * in bundles she may not read (ADR 0009, point 8).
+   *
+   * `onlyUnconfirmed`: asked for each refused section, whether it only
+   * lacks a confirmation; the answer then has `unconfirmed`.
    */
   countWithheld?(
     input: ClassifyInput,
     admits: (section: OmissionSubject) => boolean,
     readable: ReadableBundles,
+    onlyUnconfirmed?: (section: OmissionSubject) => boolean,
   ): Promise<WithheldCount>;
+}
+
+/**
+ * What an endpoint of a filtering space says at a rule whose exception or
+ * contradiction it does not hold (ADR 0114). Without numbers (disclosure
+ * level L1): that there may be something.
+ */
+export interface PrecedenceNotHere {
+  has_exception?: number;
+  contradicts?: number;
 }
 
 /**
@@ -315,6 +338,12 @@ export interface OmissionSubject {
 export interface WithheldCount {
   /** Touched sections the space refuses; meaningless unless `checked`. */
   withheld: number;
+  /**
+   * How many of `withheld` only lack a confirmation by a person; the others
+   * are too confidential. Absent: not told apart, and then all of them
+   * count as confidential.
+   */
+  unconfirmed?: number;
   checked: boolean;
 }
 

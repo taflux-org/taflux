@@ -108,7 +108,11 @@ export class IndexerClient implements IndexService {
       if (typeof r.withheld !== "number" || typeof r.checked !== "boolean") {
         return { withheld: 0, checked: false };
       }
-      return { withheld: r.withheld, checked: r.checked };
+      return {
+        withheld: r.withheld,
+        ...(typeof r.unconfirmed === "number" ? { unconfirmed: r.unconfirmed } : {}),
+        checked: r.checked,
+      };
     } catch {
       return { withheld: 0, checked: false };
     }

@@ -1,6 +1,8 @@
 # Zustimmung für ein Embedding-Modell bei einem Anbieter
 
-Stand: nicht gebaut, nicht entschieden. Aufgefallen beim Schreiben von
+Stand: **gebaut** (29.12.2026), entschieden in
+[ADR 0120](../adr/0120-embedding-model-at-a-provider-needs-a-consent-and-local-refuses-the-internet.md).
+Was unten steht, beschreibt den Stand davor. Aufgefallen beim Schreiben von
 [Models](../technical/crosscutting/models.md).
 
 | | |

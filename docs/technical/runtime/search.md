@@ -50,7 +50,7 @@ the notes nor the search index.
 | Title and summary | The agent can decide whether it needs the full text. |
 | Full text | Only for the three best hits. |
 | State | Classification, validity, bindingness, and whether a person confirmed the current text |
-| Precedence | Named if the section is an exception, contradicts another section, or refines it |
+| Precedence | Named if the section is an exception, contradicts another section, or refines it. At `taflux-cloud` also how many exceptions and contradictions are missing there, as far as the [disclosure level](../glossary/disclosure-level.md) allows |
 
 For every file with a hit, the answer also contains the table of contents. At
 `taflux-local`, the agent can then read the whole note with `read_note`. This tool

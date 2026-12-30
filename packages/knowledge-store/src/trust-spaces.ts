@@ -60,6 +60,11 @@ export interface TrustSpace {
    */
   llm?: LlmConsent;
   /**
+   * Where the embedding model may stand. Absent means `local`. Counts only in
+   * a space that does not filter; see `spaceAllowsExternalEmbedder`.
+   */
+  embedder?: EmbedderConsent;
+  /**
    * What the endpoint of a filtering space may do (Entscheid 13, Schritt 11):
    * `write_only` (absent or unreadable) — it only writes into
    * its inbox repository and has no database; `read_write` — it also reads
@@ -121,6 +126,25 @@ export function parseLlmConsent(value: unknown): LlmConsent | undefined {
  */
 export function spaceAllowsExternalLlm(space: TrustSpace | undefined): boolean {
   return space !== undefined && space.llm === "external" && !isFilteringSpace(space);
+}
+
+/** Whether the knowledge base lets the embedding model stand at a provider (ADR 0120). */
+export type EmbedderConsent = "local" | "external";
+
+/** As `parseRerankerConsent`: the caller maps an unreadable value to `local`. */
+export function parseEmbedderConsent(value: unknown): EmbedderConsent | undefined {
+  if (value === "local" || value === "external") return value;
+  return undefined;
+}
+
+/**
+ * Whether the embedding model may be one outside the own network (ADR 0120).
+ * Only on an explicit `embedder: external`, and only in a space that does not
+ * filter: the model reads every section of every level, and every search
+ * text. In a filtering space the word would promise a limit nobody enforces.
+ */
+export function spaceAllowsExternalEmbedder(space: TrustSpace | undefined): boolean {
+  return space !== undefined && space.embedder === "external" && !isFilteringSpace(space);
 }
 
 export interface TrustSpacePolicy {
@@ -197,6 +221,19 @@ export function spaceAdmits(space: TrustSpace, section: AdmissionInput): boolean
   if (level === undefined) return false;
   if (level > ceiling) return false;
   return section.classification_confirmed === true;
+}
+
+/**
+ * Whether the section's level alone would let it into `space`. For the
+ * reason of a left-out section, never for admission (`spaceAdmits`): a
+ * section left out although its level fits only lacks a confirmation. An
+ * unknown level or a broken ceiling does not fit, so the reason given is
+ * then confidentiality.
+ */
+export function levelFitsSpace(space: TrustSpace, section: Pick<AdmissionInput, "classification">): boolean {
+  const ceiling = classificationRank(space.max_classification);
+  const level = classificationRank(section.classification);
+  return ceiling !== undefined && level !== undefined && level <= ceiling;
 }
 
 /**
@@ -331,6 +368,7 @@ export const TRUST_SPACES_PATH = "schema/trust-spaces.md";
  *       max_classification: secret
  *       description: In-house model. Holds everything.
  *       llm: external        # optional; edge suggestions, ADR 0111
+ *       embedder: external   # optional; embedding model, ADR 0120
  *     - name: cloud
  *       max_classification: internal
  *       disclosure: L1
@@ -392,6 +430,13 @@ export function parseTrustSpaces(markdown: string | null | undefined): TrustSpac
     } else if (row.llm !== undefined) {
       space.llm = "local";
     }
+    // And for the embedding model.
+    const embedder = parseEmbedderConsent(row.embedder);
+    if (embedder) {
+      space.embedder = embedder;
+    } else if (row.embedder !== undefined) {
+      space.embedder = "local";
+    }
     // Same direction: unreadable means write_only.
     if (row.cloud_access === "read_write") {
       space.cloud_access = "read_write";
@@ -422,6 +467,7 @@ export function serializeTrustSpaces(policy: TrustSpacePolicy): string {
       if (s.disclosure) lines.push(`      disclosure: ${s.disclosure}`);
       if (s.reranker) lines.push(`      reranker: ${s.reranker}`);
       if (s.llm) lines.push(`      llm: ${s.llm}`);
+      if (s.embedder) lines.push(`      embedder: ${s.embedder}`);
       return lines.join("\n");
     })
     .join("\n");

@@ -298,7 +298,7 @@ test("a folder of the line above the list is shown in the explorer, with rows be
   await expect.poll(seen).toBe(true);
 });
 
-test("docked beside the list in S and M where the window is wide; the page stands next to it (ADR 0107)", async ({
+test("docked beside the list in S, M and L where the window is wide; the page stands next to it (ADR 0107, 0119)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1600, height: 900 });
@@ -335,12 +335,18 @@ test("docked beside the list in S and M where the window is wide; the page stand
   await drawer(page).getByRole("button", { name: "Search in: nordwind" }).click();
   await expect(page.locator(".rplace")).toContainText("nordwind");
   await expect(drawer(page)).toBeVisible();
-  // Not in L, not on a note, not in a smaller window; back where there is room.
+  // In L the list keeps its full width beside it, and no row runs out of the page.
   const step = (name: RegExp) => page.locator(".detailswitch-i").filter({ hasText: name });
   await step(/Detailed/).click();
-  await expect(drawer(page)).toHaveCount(0);
+  await expect(page.locator(".rrow .s").first()).toBeVisible();
+  await expect(drawer(page)).toBeVisible();
+  const row = (await page.locator(".rrow").first().boundingBox())!;
+  expect(row.x).toBeGreaterThan(edge.x + edge.width);
+  expect(row.width).toBeGreaterThan(800);
+  expect(row.x + row.width).toBeLessThanOrEqual(1600);
   await step(/Focused/).click();
   await expect(drawer(page)).toBeVisible();
+  // Not on a note, not in a smaller window; back where there is room.
   await page.setViewportSize({ width: 1500, height: 900 });
   await expect(drawer(page)).toHaveCount(0);
   await page.setViewportSize({ width: 1600, height: 900 });

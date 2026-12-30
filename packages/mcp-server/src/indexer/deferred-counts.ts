@@ -223,11 +223,11 @@ export class DeferredCountService implements IndexService {
   private async answered(req: CountRequest): Promise<WithheldCount | undefined> {
     try {
       const res = await this.db().query(
-        "SELECT withheld, checked FROM delivery_omissions WHERE delivery_id = $1 AND kind = $2",
+        "SELECT withheld, unconfirmed, checked FROM delivery_omissions WHERE delivery_id = $1 AND kind = $2",
         [req.delivery_id, req.kind],
       );
-      const row = res.rows[0] as { withheld: number; checked: boolean } | undefined;
-      return row ? { withheld: row.withheld, checked: row.checked } : undefined;
+      const row = res.rows[0] as Required<WithheldCount> | undefined;
+      return row ? { withheld: row.withheld, unconfirmed: row.unconfirmed, checked: row.checked } : undefined;
     } catch {
       return undefined;
     }
@@ -324,6 +324,7 @@ export class CountAnswerer {
             delivery_id: req.delivery_id,
             kind: req.kind,
             withheld: count.withheld,
+            unconfirmed: count.unconfirmed ?? 0,
             checked: count.checked,
           });
           this.done.get(src.requestFile)?.add(req.delivery_id);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GROSS_PEOPLE } from "../src/demo/fixture-gross.js";
+import { LARGE_PEOPLE } from "../src/demo/fixture-large.js";
 import { PersonIdsError, readPersonIds } from "../src/demo/person-ids.js";
 
 /**
@@ -9,15 +9,15 @@ import { PersonIdsError, readPersonIds } from "../src/demo/person-ids.js";
  * is refused as a whole: some persons would match the sign-in and others
  * would not, and nobody would see which.
  */
-const all = Object.keys(GROSS_PEOPLE)
+const all = Object.keys(LARGE_PEOPLE)
   .map((p, i) => `${p}: id${i}`)
   .join("\n");
 
 describe("the identifiers of the demo's persons", () => {
   it("one per person", () => {
-    const ids = readPersonIds(all, GROSS_PEOPLE);
-    expect(ids["thomas.wyss"]).toBe(`id${Object.keys(GROSS_PEOPLE).indexOf("thomas.wyss")}`);
-    expect(Object.keys(ids).sort()).toEqual(Object.keys(GROSS_PEOPLE).sort());
+    const ids = readPersonIds(all, LARGE_PEOPLE);
+    expect(ids["thomas.wyss"]).toBe(`id${Object.keys(LARGE_PEOPLE).indexOf("thomas.wyss")}`);
+    expect(Object.keys(ids).sort()).toEqual(Object.keys(LARGE_PEOPLE).sort());
   });
 
   it.each([
@@ -27,7 +27,7 @@ describe("the identifiers of the demo's persons", () => {
     ["an identifier with a colon", all.replace("id0", '"a:b"'), /is no identifier/],
     ["an empty identifier", all.replace("id0", '""'), /is no identifier/],
   ])("refused: %s", (_n, text, msg) => {
-    expect(() => readPersonIds(text, GROSS_PEOPLE)).toThrow(PersonIdsError);
-    expect(() => readPersonIds(text, GROSS_PEOPLE)).toThrow(msg);
+    expect(() => readPersonIds(text, LARGE_PEOPLE)).toThrow(PersonIdsError);
+    expect(() => readPersonIds(text, LARGE_PEOPLE)).toThrow(msg);
   });
 });

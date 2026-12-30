@@ -12,7 +12,7 @@ x-doc-code:
   - packages/mcp-server/src/tool-registry.ts
   - packages/knowledge-store/src/trust-spaces.ts
   - packages/knowledge-store/src/readable-bundles.ts
-  - packages/mcp-server/src/demo/fixture-gross.ts
+  - packages/mcp-server/src/demo/fixture-large.ts
 ---
 
 # A team, several models

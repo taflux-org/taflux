@@ -1,5 +1,7 @@
 import {
+  type IndexPort,
   isPersonEntry,
+  type PrecedenceNotHere,
   parseRepoConfig,
   REPO_CONFIG_PATH,
   readableBundlesFor,
@@ -24,7 +26,7 @@ import {
 } from "../operations.js";
 import { notReadableError, readerView } from "../reader-groups.js";
 import { askerOf, type ToolContext } from "./context.js";
-import { deliveryFinding } from "./delivery-finding.js";
+import { deliveryFinding, resolveDisclosure } from "./delivery-finding.js";
 import {
   fail,
   footnotesLine,
@@ -413,6 +415,10 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
         "is meant to, read together with the general one. " +
         "`precedence_hidden` counts such edges whose other side lies in a " +
         "bundle you may not read: say that there is more, not what it is. " +
+        "`precedence_not_here` says that this endpoint does not have an " +
+        "exception to the hit or a section that contradicts it (without a " +
+        "number: that there may be one): say so, the hit alone may not be " +
+        "the whole rule. " +
         "`folders` narrows the search to up to five folders (a bundle or a " +
         "folder inside one, path from the repository root as list_bundles " +
         "and list_notes give it); use it when the person names where to " +
@@ -489,6 +495,7 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
           hiddenEdges,
           contradictionKindReader(bundleMap),
         );
+        const notHere = await notHereAt(ctx, index, found.hits);
         const result = {
           ...found,
           hits: found.hits.map((h) => {
@@ -499,6 +506,7 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
               ...h,
               ...(p ? { precedence: p } : {}),
               ...(hidden ? { precedence_hidden: hidden } : {}),
+              ...(notHere.has(key) ? { precedence_not_here: notHere.get(key) as PrecedenceNotHere } : {}),
             };
           }),
         };
@@ -519,6 +527,24 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
   );
 
   registerSimilarSections(reg, ctx);
+}
+
+/**
+ * At which hits this endpoint lacks an exception or a contradiction (ADR
+ * 0114). The index service has written no more than the disclosure level
+ * allows; the level is applied here again, so that a level just lowered
+ * holds before the index service has read the commit. A list that cannot
+ * be read (an index service of an older version) gives no hint, as before.
+ */
+async function notHereAt(
+  ctx: ToolContext,
+  index: IndexPort,
+  hits: readonly { file: string; section_id: string }[],
+): Promise<Map<string, PrecedenceNotHere>> {
+  const level = await resolveDisclosure(ctx);
+  if (level === "L0" || !index.precedenceNotHere) return new Map();
+  const found = await index.precedenceNotHere(hits).catch(() => new Map<string, PrecedenceNotHere>());
+  return level === "L1" ? new Map([...found.keys()].map((key) => [key, {}])) : found;
 }
 
 /**

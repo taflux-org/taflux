@@ -1,18 +1,18 @@
-# taflux — Endpunkt fuer ein Programm, das nur abliefert (Quarantaene)
+# taflux — endpoint for a program that only delivers notes (quarantine)
 #
-# Ergaenzt compose.yaml (und compose.idp.yaml, wenn mit Anmeldung):
+# Extends compose.yaml (and compose.idp.yaml, if people sign in):
 #
 #   docker compose -f compose.yaml -f compose.idp.yaml -f compose.keycloak.yaml \
 #     -f compose.portal.yaml up -d
 #
-# Ein Kundenportal (hier erfunden: `kundenportal`) legt Notizen ab, ohne
-# etwas lesen zu koennen. Jede Notiz landet in Quarantaene im allgemeinen
-# Eingang: blind geschrieben, in keinem Index, fuer kein Modell sichtbar,
-# bis ein Mensch sie im Editor freigibt oder verwirft
-# (docs/glossary.md, «Quarantaene»; ADR 0013).
-# Anleitung: docs/getting-started-demo/04-kmu-keycloak.md.
+# A customer portal (invented here: `kundenportal`) delivers notes and
+# cannot read anything. Every note goes into quarantine in the general
+# inbox: a blind write, in no index, visible to no model, until a person
+# releases or discards it in the editor
+# (docs/technical/glossary/quarantine.md; ADR 0013).
+# Guide (German): docs/getting-started-demo/04-kmu-keycloak.md.
 #
-# STAND: geschrieben, noch nie gestartet.
+# STATUS: written, never started.
 
 services:
   taflux-portal:
@@ -20,32 +20,32 @@ services:
       context: .
       dockerfile: Dockerfile
       target: runtime
-      # Die Pruefstufe des Dockerfiles laeuft auf dem PostgreSQL-Abbild:
-      # Compose baut es zuerst.
+      # The test stage of the Dockerfile runs on the PostgreSQL image:
+      # Compose builds that one first.
       additional_contexts: { pg: "service:postgres" }
     environment:
       TAFLUX_ACTOR: agent
-      # write-only: nur create_section, jede Notiz in Quarantaene. Ohne
-      # Client-Kennung startet taflux unter diesem Profil nicht (server.ts):
-      # Sie steht in jeder Quarantaene und zaehlt fuer die Obergrenze je
-      # Programm (quarantine_quota_per_client in schema/repo.md).
+      # write-only: only create_section, every note in quarantine. With this
+      # profile, taflux does not start without a client ID (server.ts): it
+      # stands in every quarantine entry and counts towards the limit per
+      # program (quarantine_quota_per_client in schema/repo.md).
       TAFLUX_PROFILE: write-only
       TAFLUX_CLIENT_ID: ${TAFLUX_PORTAL_CLIENT_ID:-kundenportal}
-      # Fuer den Link zur Notiz, den der Endpunkt nach dem Ablegen nennt.
+      # For the link to the note that the endpoint returns after the delivery.
       TAFLUX_EDITOR_BASE_URL: ${TAFLUX_EDITOR_PUBLIC_URL:-http://localhost:8848}
       TAFLUX_GIT_AUTHOR_NAME: ${TAFLUX_PORTAL_AUTHOR_NAME:-taflux-kundenportal}
       TAFLUX_GIT_AUTHOR_EMAIL: ${TAFLUX_PORTAL_AUTHOR_EMAIL:-kundenportal@taflux.invalid}
       TAFLUX_TRANSPORT: http
       TAFLUX_HTTP_PORT: "8848"
-      # Den Index braucht er nicht zum Lesen; er meldet seine Commits dem
-      # Indexdienst wie jeder Endpunkt. Darum kein TAFLUX_PG_URL: Ein
-      # Endpunkt, der nur schreibt, bekommt keine Zugangsdaten einer
-      # Suchdatenbank (indexer/wiring.ts).
+      # It does not need the index for reading; it reports its commits to the
+      # indexer like every endpoint. Therefore no TAFLUX_PG_URL: an endpoint
+      # that only writes gets no credentials of a search database
+      # (indexer/wiring.ts).
       TAFLUX_EMBEDDER: hashing
       TAFLUX_INDEXER_URL: http://taflux-indexer:8850
-      TAFLUX_INDEXER_TOKEN: ${TAFLUX_INDEXER_TOKEN:?in .env setzen}
-      # Wie bei taflux-editor (compose.yaml): Auch dieser Dienst schreibt in
-      # die Wissensbasis.
+      TAFLUX_INDEXER_TOKEN: ${TAFLUX_INDEXER_TOKEN:?set it in .env}
+      # As for taflux-editor (compose.yaml): this service writes into the
+      # knowledge base too.
       TAFLUX_GIT_MAINTENANCE_AT: ${TAFLUX_GIT_MAINTENANCE_AT:-}
     volumes: ["${TAFLUX_BUNDLE_DIR:-./bundle}:/bundle"]
     networks: [taflux]

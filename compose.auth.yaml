@@ -1,34 +1,34 @@
-# taflux — Identity Provider (IdP) zum Ausprobieren: Keycloak und Rauthy
+# taflux — Identity Providers (IdP) for trying out: Keycloak and Rauthy
 #
-# NUR FUER ENTWICKLUNG UND VERSUCHE. Im Betrieb bringt der Kunde seinen
-# eigenen IdP mit; diese Datei gehoert nicht dazu (eigene Datei, damit
-# compose.yaml frei davon bleibt).
+# ONLY FOR DEVELOPMENT AND TRIALS. In real use, a company brings its own
+# IdP, and this file is not part of it (a file of its own, so that
+# compose.yaml stays free of it).
 #
-# Einzeln starten (ohne die uebrigen taflux-Dienste):
+# Start one of them, without the other services of taflux:
 #
 #   docker compose -f compose.auth.yaml --profile keycloak up
 #   docker compose -f compose.auth.yaml --profile rauthy up
 #
-# Anleitung, Personen, Passwort und der Versuch zu Block 4:
+# Guide, persons, password and the trial with an agent (German):
 # docker/auth/README.md.
 #
-# Beide sind nur von diesem Rechner aus erreichbar (127.0.0.1). Die
-# Adressen sind feste localhost-Adressen, damit Browser, Skript und ein
-# taflux, das direkt auf dem Mac laeuft, denselben Aussteller (issuer) sehen.
-# Fuer taflux in Containern kommt das mit Block 7.
+# Both can only be reached from this computer (127.0.0.1). The addresses
+# are fixed localhost addresses, so that the browser, the script and a
+# taflux that runs directly on the Mac see the same issuer. For taflux in
+# containers, use compose.idp.yaml.
 
 services:
   keycloak:
     profiles: [keycloak]
     image: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
-    # start-dev: ohne TLS, Daten im Container (H2). Beim ersten Start wird
-    # der Realm «taflux» mit zehn Personen und acht Gruppen eingelesen
-    # (aus docker/dev/personen.yaml abgeleitet).
+    # start-dev: without TLS, data in the container (H2). At the first start,
+    # the realm «taflux» with ten persons and eight groups is read in (derived
+    # from docker/dev/personen.yaml).
     command: ["start-dev", "--import-realm"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
-      # Der Aussteller in jedem Token: http://localhost:8180/realms/taflux
+      # The issuer in every token: http://localhost:8180/realms/taflux
       KC_HOSTNAME: http://localhost:8180
       KC_HEALTH_ENABLED: "true"
     volumes:
@@ -38,26 +38,27 @@ services:
   rauthy:
     profiles: [rauthy]
     image: ghcr.io/sebadob/rauthy:0.38.5@sha256:21d2ecaa95c5dc47f40182d427ae3c3fb8645e0241cbf9833f904e5cd529f423
-    # LOCAL_TEST: die mitgelieferte, unsichere Demo-Einstellung von Rauthy,
-    # nur fuer localhost. HTTPS mit selbst signiertem Zertifikat.
+    # LOCAL_TEST: the insecure demo setting that comes with Rauthy, only for
+    # localhost. HTTPS with a self-signed certificate.
     #
-    # NUR FUER DEMO UND ENTWICKLUNG, nie im Betrieb: Die BOOTSTRAP_-Werte
-    # wirken nur beim allerersten Start (leere Datenbank, nach `down -v`).
-    #  - Admin admin@localhost mit festem Passwort (Rauthy: "for testing only").
-    #  - API-Schluessel `taflux_demo` fuer docker/auth/rauthy/fill-demo.mjs,
-    #    Rechte read/create/update/delete auf Clients, Groups, Users,
-    #    Secrets, Scopes; laeuft 2100 ab. Der Wert ist Base64 von:
+    # ONLY FOR THE DEMO AND DEVELOPMENT, never in real use: the BOOTSTRAP_
+    # values only have an effect at the very first start (empty database, after
+    # `down -v`).
+    #  - Admin admin@localhost with a fixed password (Rauthy: "for testing only").
+    #  - API key `taflux_demo` for docker/auth/rauthy/fill-demo.mjs, with the
+    #    rights read/create/update/delete on Clients, Groups, Users, Secrets,
+    #    Scopes; expires in 2100. The value is Base64 of:
     #    {"name":"taflux_demo","exp":4102444800,"access":[{"group":"Clients",
     #    "access_rights":["read","create","update","delete"]}, … Groups,
     #    Users, Secrets, Scopes …]}
-    #  - Geheimnis dazu: mindestens 64 Zeichen, nur Buchstaben und Ziffern.
+    #  - Its secret: at least 64 characters, only letters and digits.
     environment:
       LOCAL_TEST: "true"
-      # Selbstregistrierung von Clients (DCR): Rauthy laesst je IP-Adresse
-      # nur eine Registrierung pro Stunde zu (Vorgabe '1h', sonst HTTP 429).
-      # Fuer Versuche auf 10 Sekunden gesenkt. Wirkt bei jedem Start, nicht
-      # nur beim ersten. Im Betrieb Vorgabe lassen oder DYN_CLIENT_REG_TOKEN
-      # setzen.
+      # Clients that register themselves (dynamic client registration, DCR):
+      # Rauthy allows only one registration per hour and IP address (default
+      # '1h', otherwise HTTP 429). Lowered to 10 seconds for trials. It has an
+      # effect at every start, not only at the first one. In real use, keep the
+      # default or set DYN_CLIENT_REG_TOKEN.
       DYN_CLIENT_RATE_LIMIT_REG: "10s"
       BOOTSTRAP_ADMIN_PASSWORD_PLAIN: "Test-1234!!!!!"
       BOOTSTRAP_API_KEY: "eyJuYW1lIjoidGFmbHV4X2RlbW8iLCJleHAiOjQxMDI0NDQ4MDAsImFjY2VzcyI6W3siZ3JvdXAiOiJDbGllbnRzIiwiYWNjZXNzX3JpZ2h0cyI6WyJyZWFkIiwiY3JlYXRlIiwidXBkYXRlIiwiZGVsZXRlIl19LHsiZ3JvdXAiOiJHcm91cHMiLCJhY2Nlc3NfcmlnaHRzIjpbInJlYWQiLCJjcmVhdGUiLCJ1cGRhdGUiLCJkZWxldGUiXX0seyJncm91cCI6IlVzZXJzIiwiYWNjZXNzX3JpZ2h0cyI6WyJyZWFkIiwiY3JlYXRlIiwidXBkYXRlIiwiZGVsZXRlIl19LHsiZ3JvdXAiOiJTZWNyZXRzIiwiYWNjZXNzX3JpZ2h0cyI6WyJyZWFkIiwiY3JlYXRlIiwidXBkYXRlIiwiZGVsZXRlIl19LHsiZ3JvdXAiOiJTY29wZXMiLCJhY2Nlc3NfcmlnaHRzIjpbInJlYWQiLCJjcmVhdGUiLCJ1cGRhdGUiLCJkZWxldGUiXX1dfQ=="

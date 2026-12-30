@@ -32,13 +32,19 @@ the inbox repository. `taflux-editor` fetches new notes from there:
 1. Every 10 seconds, `taflux-editor` asks for new commits.
 2. It copies them into its own copy and reads the files only there. Settings or scripts in
    the foreign repository are never run.
-3. It writes each note **anew** into an inbox of the main repository, in quarantine, and makes
-   a commit.
+3. It writes each note **anew** into the main repository, in quarantine, and makes a commit. The
+   note waits in the inbox of the bundle that the agent named as its target. Without a target, it
+   waits in the general inbox, the bundle `inbox`.
 4. The index service reads this commit and asks `taflux-cloud` to remove the note from the
    inbox repository.
 
 If something fails, nothing is lost: the note stays in the inbox repository until it has been
 taken over. A note that has already been taken over is recognised by a line in the commit.
+
+> [!IMPORTANT]
+> If the knowledge base has no bundle `inbox`, a note without a target is not taken over. The agent
+> does not learn this. Only the log of `taflux-editor` says so: `not taken over (refused: …)`. As
+> soon as the bundle exists, the note arrives.
 
 ## What taflux does not believe
 
@@ -72,6 +78,7 @@ A service deletes expired sections once a day. Git still contains the deleted te
 - [ADR 0013](../../adr/0013-eingang-je-bundle.md): one inbox per bundle
 - [ADR 0031](../../adr/0031-cloud-endpunkt-ohne-geschlossenen-bestand.md): the cloud endpoint has no access to the closed knowledge base
 - [ADR 0083](../../adr/0083-cloud-endpoint-on-a-host-of-its-own-inside-fetches-over-https.md): fetching from another server
+- [ADR 0118](../../adr/0118-a-note-from-a-cloud-endpoint-waits-in-the-inbox-of-its-target-bundle.md): in which inbox a note from the cloud endpoint waits
 
 ## See also
 

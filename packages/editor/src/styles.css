@@ -1946,6 +1946,42 @@ body:has(.sbox.focus) .workbody.results {
   vertical-align: -2px;
   color: var(--warn);
 }
+/* Before a text can reach the cloud (CloudNotice.tsx): loud in quarantine,
+   one line beside the other buttons that confirm. */
+.cloud-notice {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 18px 0 0;
+  padding: 12px 14px;
+  border: 2px solid var(--warn);
+  border-radius: 9px;
+  background: var(--raised);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.cloud-notice svg {
+  flex: none;
+  color: var(--warn);
+}
+.cloud-notice strong {
+  color: var(--warn);
+  font-weight: 700;
+}
+.cloud-notice p {
+  margin: 4px 0 0;
+}
+.cloud-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--warn);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.cloud-hint svg {
+  flex: none;
+}
 .dev .contra {
   margin-right: 4px;
 }

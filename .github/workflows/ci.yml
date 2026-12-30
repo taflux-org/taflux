@@ -1,14 +1,12 @@
-# taflux — Punkt 10: der Auslöser.
+# taflux — continuous integration
 #
-# Die Leckversuchs-Reihe existierte seit Meilenstein 4b, ohne dass irgendetwas
-# sie regelmässig gestartet hätte. Ein Wirkungstest, den niemand auslöst, ist
-# eine Absichtserklärung — deshalb hat er hier einen EIGENEN Job und läuft nicht
-# als Nebenprodukt von `pnpm test` mit.
+# The leak attempts have a job of their OWN and do not run as a by-product of
+# `pnpm test`: an effectiveness test that nobody starts regularly is only a
+# declaration of intent.
 #
-# Der Zuschnitt ist Absicht: `leak` läuft auch dann noch, wenn `verify`
-# fehlschlägt (`if: always()` gibt es hier nicht, weil die Jobs unabhängig
-# sind — beide hängen nur an `build`). Ein kaputter Lint-Lauf darf nicht dazu
-# führen, dass die Vertraulichkeitsprüfung stillschweigend ausfällt.
+# The division is deliberate: `leak` still runs when `verify` fails. The jobs
+# do not depend on each other, only on `build`. A broken lint run must not
+# have the effect that the check of confidentiality is silently left out.
 
 name: CI
 
@@ -16,35 +14,34 @@ on:
   push:
     branches: ["**"]
   pull_request:
-  # Nächtlich. Der Grund ist nicht Paranoia: Die Zusicherungen hängen an
-  # Abhängigkeiten (pg_search, pgvector) und an Zahlenkonstanten, deren
-  # Bedeutung sich durch eine Aktualisierung verschieben kann, ohne dass ein
-  # Commit danach aussieht. 03:17 UTC statt 03:00, damit der Lauf nicht mit dem
-  # weltweiten Stundenschlag um Runner konkurriert.
+  # Every night. What the tests assure depends on dependencies (pg_search,
+  # pgvector) and on constants whose meaning can shift with an update, without
+  # a commit that looks like it. 03:17 UTC instead of 03:00, so that the run
+  # does not compete for runners with everybody who starts on the hour.
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
 
 env:
-  # Tests laufen offline: der deterministische Hash-Embedder, nie Ollama.
+  # The tests run offline: the deterministic hash embedder, never Ollama.
   TAFLUX_EMBEDDER: hashing
-  # Entscheid 17: Ohne PostgreSQL scheitern die Tests.
-  # Jeder Job mit Tests startet darum das Abbild aus docker/postgres.
+  # Decision 17: without PostgreSQL, the tests fail. Every job with tests
+  # therefore starts the image from docker/postgres.
   TAFLUX_TEST_PG_URL: postgres://postgres:test@127.0.0.1:55432/taflux_test
 
 permissions:
   contents: read
-  # Das Abbild der Test-Datenbank liegt in der GitHub Container Registry.
+  # The image of the test database is in the GitHub Container Registry.
   packages: write
 
 jobs:
-  # Das Abbild der Test-Datenbank (Entscheid 18). pg_search wird
-  # in Rust übersetzt und braucht 10 bis 30 Minuten. Darum baut dieser Job
-  # nur, wenn es für den Inhalt von docker/postgres noch kein Abbild in der
-  # GitHub Container Registry (GHCR) gibt; der Name des Abbilds trägt die
-  # Prüfsumme dieses Ordners. Sonst dauert er Sekunden.
+  # The image of the test database (decision 18). pg_search is compiled in
+  # Rust, which takes 10 to 30 minutes. This job therefore only builds if the
+  # GitHub Container Registry (GHCR) has no image yet for the content of
+  # docker/postgres; the name of the image contains the checksum of this
+  # folder. Otherwise it takes seconds.
   pg-image:
-    name: Abbild der Test-Datenbank
+    name: Image of the test database
     runs-on: ubuntu-latest
     outputs:
       image: ${{ steps.name.outputs.image }}
@@ -59,7 +56,7 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Schon vorhanden?
+      - name: Does it exist already?
         id: have
         run: |
           if docker manifest inspect "${{ steps.name.outputs.image }}" >/dev/null 2>&1; then
@@ -67,30 +64,29 @@ jobs:
           else
             echo "found=false" >> "$GITHUB_OUTPUT"
           fi
-      - name: Bauen und ablegen
+      - name: Build and push
         if: steps.have.outputs.found != 'true'
         run: |
           docker build -t "${{ steps.name.outputs.image }}" docker/postgres
           docker push "${{ steps.name.outputs.image }}"
 
   build:
-    name: Bauen
+    name: Build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      # Die Fassung kommt aus `packageManager` in package.json.
+      # The version comes from `packageManager` in package.json.
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # NÖTIG vor allem Weiteren: mcp-server und retrieval lösen
-      # @taflux/knowledge-store über dist/ auf. Ohne diesen Schritt testen die
-      # Pakete gegen einen alten Stand und werden fälschlich grün — genau die
-      # Falle, die beim Bau von Punkt 6 eine Mutation durchgelassen hat.
+      # NEEDED before everything else: mcp-server and retrieval resolve
+      # @taflux/knowledge-store through dist/. Without this step, the packages
+      # test against an old state and turn green although they should not.
       - run: pnpm build
-      - name: dist/ weiterreichen
+      - name: Pass on dist/
         uses: actions/upload-artifact@v7
         with:
           name: dist
@@ -98,12 +94,12 @@ jobs:
           retention-days: 1
 
   verify:
-    name: Typen, Lint, Tests
+    name: Types, lint, tests
     needs: [build, pg-image]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      # Die Fassung kommt aus `packageManager` in package.json.
+      # The version comes from `packageManager` in package.json.
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -114,11 +110,10 @@ jobs:
         with:
           name: dist
           path: packages
-      - name: Test-Datenbank starten
-        # Nicht als `services:`: Dort lässt sich der Startbefehl nicht
-        # setzen, und pg_search muss beim Start geladen werden
-        # (shared_preload_libraries). Dieselben Angaben wie in
-        # compose.dev.yaml.
+      - name: Start the test database
+        # Not as `services:`: there, the start command cannot be set, and
+        # pg_search must be loaded at the start (shared_preload_libraries).
+        # The same values as in compose.dev.yaml.
         run: |
           echo '${{ secrets.GITHUB_TOKEN }}' | docker login ghcr.io -u '${{ github.actor }}' --password-stdin
           docker run -d --name taflux-pg-test -p 127.0.0.1:55432:5432 \
@@ -139,16 +134,16 @@ jobs:
       - run: pnpm test
 
   leak:
-    # Der Wirkungstest, als eigener Job und mit eigenem Namen, damit ein
-    # Fehlschlag im Verlauf einer Zeile ansieht, WAS gebrochen ist. Er läuft
-    # unabhängig von `verify`: eine kaputte Formatierung darf die
-    # Vertraulichkeitsprüfung nicht mit sich reissen.
-    name: Wirkungstest (Leckversuche)
+    # The effectiveness test, as a job of its own and with a name of its own,
+    # so that one line in the history shows WHAT broke. It does not depend on
+    # `verify`: broken formatting must not take the check of confidentiality
+    # down with it.
+    name: Effectiveness test (leak attempts)
     needs: [build, pg-image]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      # Die Fassung kommt aus `packageManager` in package.json.
+      # The version comes from `packageManager` in package.json.
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -159,11 +154,10 @@ jobs:
         with:
           name: dist
           path: packages
-      - name: Test-Datenbank starten
-        # Nicht als `services:`: Dort lässt sich der Startbefehl nicht
-        # setzen, und pg_search muss beim Start geladen werden
-        # (shared_preload_libraries). Dieselben Angaben wie in
-        # compose.dev.yaml.
+      - name: Start the test database
+        # Not as `services:`: there, the start command cannot be set, and
+        # pg_search must be loaded at the start (shared_preload_libraries).
+        # The same values as in compose.dev.yaml.
         run: |
           echo '${{ secrets.GITHUB_TOKEN }}' | docker login ghcr.io -u '${{ github.actor }}' --password-stdin
           docker run -d --name taflux-pg-test -p 127.0.0.1:55432:5432 \

@@ -307,7 +307,6 @@ export type Key =
   | "bt.fileInto"
   | "bt.filedInto"
   | "bt.fileFailed"
-  | "bt.folderNamePh"
   | "bt.folderNameLabel"
   | "bt.readersPh"
   | "bt.readersLabel"
@@ -735,6 +734,11 @@ export type Key =
   | "quar.releaseTitle"
   | "quar.releaseConfirm"
   | "quar.releaseConfirmTitle"
+  | "quar.level"
+  | "quar.cloudHead"
+  | "quar.cloudWarning"
+  | "quar.staysInside"
+  | "cloud.hint"
   | "quar.discard"
   | "quar.discardAsk"
   | "quar.discardYes"
@@ -1817,6 +1821,10 @@ export interface ParamMap {
   "quar.proposalTitle": { target: string | number };
   "quar.proposalFor": { target: string | number };
   "quar.proposalReason": { reason: string | number };
+  "quar.level": { classification: string | number };
+  "quar.cloudHead": { classification: string | number };
+  "quar.staysInside": { classification: string | number };
+  "cloud.hint": { classification: string | number };
   "ops.ops_check_differs": { count: number; bundle: string | number };
   "ops.ops_delivery_log_failed": { code: string | number };
   "ops.ops_delivery_log_kept": { code: string | number };

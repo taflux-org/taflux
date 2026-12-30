@@ -560,7 +560,7 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
       // with an id the tree does not know, nothing is.
       expect(viaService.withheld).toBeGreaterThan(0);
       for (const ids of [[], ["bnd_ffffff"]]) {
-        expect(await indexer.withheld("cloud", query, 20, ids)).toEqual({ withheld: 0, checked: true });
+        expect(await indexer.withheld("cloud", query, 20, ids)).toEqual({ withheld: 0, unconfirmed: 0, checked: true });
       }
       const endpoint = makeSpaceIndexes(new BundleFileSystem(root), new HashingEmbedder(256), "cloud", {
         service: new InProcessIndexService(indexer),
@@ -601,7 +601,7 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
         }),
       });
       const body = (await yes.json()) as Record<string, unknown>;
-      expect(Object.keys(body).sort()).toEqual(["checked", "withheld"]);
+      expect(Object.keys(body).sort()).toEqual(["checked", "unconfirmed", "withheld"]);
       expect(body.checked).toBe(true);
       // Nobody said what the person may read: nothing is counted.
       const unsaid = await fetch(`${base}/withheld`, {

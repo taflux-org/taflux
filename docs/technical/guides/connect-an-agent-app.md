@@ -94,14 +94,19 @@ returns these fields in `structuredContent`:
 | Field | Meaning |
 | --- | --- |
 | `omissions_checked` | whether taflux could count at all; `false` does **not** mean that nothing is missing |
-| `possible_omissions` | something confidential may be missing |
+| `possible_omissions` | something may be missing that this agent does not get |
 | `potential_omissions` | how many confidential sections, as an estimate |
+| `unconfirmed_omissions` | how many sections that are not too confidential, but that no person has confirmed yet, as an estimate |
 | `trust_omissions` | how many unconfirmed sections were left out with `mode: strict` |
 
-Which of the fields for confidential sections appear depends on the
+Each hit can also have `precedence_not_here`: the rule has an exception (`has_exception`) or an open contradiction
+(`contradicts`) that this endpoint does not have, with the number of each. If the field is empty, there may be one. Show it
+next to the rule: **without it, a rule looks complete that is not.**
+
+Which of the first four fields and whether `precedence_not_here` appear depends on the
 [disclosure level](../glossary/disclosure-level.md).
 
-**Never add the last two numbers.** Someone could repeat the search without `strict` and work out the
+**Never add `trust_omissions` to the other numbers.** Someone could repeat the search without `strict` and work out the
 confidential number from the difference.
 
 ## Check

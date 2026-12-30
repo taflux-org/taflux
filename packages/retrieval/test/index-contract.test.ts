@@ -1,5 +1,6 @@
 import type { IndexEntry, IndexPort } from "@taflux/knowledge-store";
 import { BundleMap, RoleRegistry, readableBundlesFor } from "@taflux/knowledge-store";
+import pg from "pg";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { HashingEmbedder, PostgresVecIndex } from "../src/index.js";
 import { testPgUrl } from "../src/testing.js";
@@ -194,6 +195,8 @@ function contract(name: string, make: () => IndexPort | Promise<IndexPort>) {
         await index.rebuild(BUNDLED);
         const count = (who: "agent" | "human", limit: number) =>
           index.countWithheld!({ text: "zebra crossing rules", limit }, () => false, readableBundlesFor(map, who));
+        // Room for all nine: only the three open ones count.
+        expect(await count("agent", 20)).toEqual({ withheld: 3, checked: true });
         expect(await count("agent", 3)).toEqual({ withheld: 3, checked: true });
         expect(await count("human", 20)).toEqual({ withheld: 9, checked: true });
       });
@@ -339,6 +342,44 @@ describe("postgres (TAFLUX_TEST_PG_URL)", () => {
         url: PG_URL!,
       }),
   );
+
+  it("both numbers of a count come back; a database from before gets the second one", async () => {
+    const open = () => new PostgresVecIndex({ embedder: new HashingEmbedder(64), url: PG_URL! });
+    const before = open();
+    await before.rebuild([]);
+    await before.close();
+    const c = new pg.Client({ connectionString: PG_URL! });
+    await c.connect();
+    await c.query("ALTER TABLE delivery_omissions DROP COLUMN unconfirmed");
+    // The database stays between runs; `writeOmissionCount` writes once.
+    await c.query("DELETE FROM delivery_omissions WHERE delivery_id IN ('old', 'new')");
+    await c.query(
+      "INSERT INTO delivery_omissions (delivery_id, kind, withheld, checked) VALUES ('old', 'confidentiality', 2, true) ON CONFLICT DO NOTHING",
+    );
+    await c.end();
+    const index = open();
+    try {
+      expect(await index.omissionCount("old", "confidentiality")).toEqual({
+        withheld: 2,
+        unconfirmed: 0,
+        checked: true,
+      });
+      await index.writeOmissionCount({
+        delivery_id: "new",
+        kind: "confidentiality",
+        withheld: 3,
+        unconfirmed: 1,
+        checked: true,
+      });
+      expect(await index.omissionCount("new", "confidentiality")).toEqual({
+        withheld: 3,
+        unconfirmed: 1,
+        checked: true,
+      });
+    } finally {
+      await index.close();
+    }
+  });
 
   it("a changed vector layout drops and rebuilds the tables", async () => {
     const first = new PostgresVecIndex({

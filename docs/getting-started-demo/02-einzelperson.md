@@ -23,10 +23,9 @@ Was die Vorführung zeigt:
 Beispiel-Person: **Reto Brunner**, Kennung `reto`, Gruppe `inhaber`,
 Firma «Beratung Brunner» (erfunden).
 
-> **Noch nie gelaufen**: der ganze Ablauf mit Docker.
-> Der Ablauf ohne Docker (gleiche Wissensbasis, gleiche Werkzeuge, Server
-> von Hand) ist durchgelaufen. Wo es hakt: bitte die
-> Meldung notieren, dann wird die Anleitung berichtigt.
+> **Stand:** Der Aufbau läuft mit Docker auf einem Mac. Noch nicht
+> ausprobiert ist das Backup nach S3. Wo es hakt: bitte die Meldung
+> notieren, dann wird die Anleitung berichtigt.
 
 ## Schritt 0
 
@@ -104,7 +103,8 @@ Erwartet: «Angelegt: daten/einzelperson/bundle» und ein Commit
 «taflux: leere Wissensbasis (inhaber)». Das Skript legt die vier
 Schema-Dateien an: `admins: [inhaber]`, die Gruppe `inhaber`, die zwei
 Vertrauensräume `local` und `cloud`, drei Typen (`policy`, `guideline`,
-`concept`). Mehr nicht: keine Notiz, kein Bundle.
+`concept`). Dazu den allgemeinen Eingang, das Bundle `inbox`: Dort warten
+Notizen ohne Ziel. Mehr nicht: keine Notiz, kein weiteres Bundle.
 
 ## 2b. Oder: mit Demo-Material starten
 
@@ -176,7 +176,6 @@ inhaber» und den Hinweis «Einzelperson … ohne Abmelden».
 Bundle anlegen».
 
 - «Ordnername»: `wissen`
-- «Ändert sich hier der Leserkreis?»: «Ja — eine andere Gruppe liest …»
 - «Lesergruppen»: **leer lassen** (heisst `everyone`)
 - Gruppen, die ändern dürfen: `inhaber`
 - «Anlegen»
@@ -325,7 +324,7 @@ Erwartet: Schnappschüsse mit den Pfaden `/bundle` und `/backups/pgbackrest`.
 
 ## 7. Die Vorführ-Daten löschen: zurück zum sauberen Anfang
 
-Ziel: dieselbe Lage wie nach Schritt 2. Keine Notiz, kein Bundle, keine
+Ziel: dieselbe Lage wie nach Schritt 2. Keine Notiz, nur das Bundle `inbox`, keine
 Geschichte, ein leerer Suchindex. Die Umgebungsdatei bleibt.
 
 Warum `.git` mit muss: In der Geschichte des Repositorys stehen die
@@ -361,8 +360,8 @@ tc exec postgres psql -U postgres -d taflux_cloud -tAc "SELECT count(*) FROM doc
 node docs/getting-started-demo/mcp-aufruf.mjs http://127.0.0.1:8849/mcp list_bundles
 ```
 
-Erwartet: zweimal `0`, und keine Bundles. Im Editor (Seite neu laden):
-«Das erste Bundle anlegen».
+Erwartet: zweimal `0`, und nur das Bundle `inbox`. Im Editor (Seite neu
+laden) steht unter «Einstellungen» → «Bundles» ebenso nur `inbox`.
 
 **Die Sicherungen behalten die Vorführ-Daten.** Sie sollen ja jeden Stand
 zurückholen können. Wer sie auch loswerden will, bevor es in Betrieb
@@ -403,8 +402,11 @@ in jedem neuen Terminal neu setzen, Abschnitt 3).
 
 - **Ein eigener Rechner oder ein kleiner Server**, der läuft, auch wenn
   der Laptop zu ist. Die Ports bleiben an `127.0.0.1`; von aussen nur über
-  einen sicheren Tunnel (zum Beispiel Tailscale) oder mit https davor.
-  https ist noch nicht eingebaut.
+  einen sicheren Tunnel (zum Beispiel Tailscale) oder mit HTTPS:
+  [Set up HTTPS](../technical/guides/set-up-https.md) (Englisch).
+  **Achtung:** HTTPS verschlüsselt nur, es fragt nicht, wer jemand ist. In
+  diesem Aufbau ohne Anmeldung handelt jeder, der den Editor erreicht, als
+  Reto.
 - **Die Wissensbasis nicht im Projektordner**, sondern zum Beispiel unter
   `/Users/reto/taflux/wissen` (`TAFLUX_BUNDLE_DIR`). Der Projektordner ist
   Code; er wird aktualisiert und manchmal neu geholt.

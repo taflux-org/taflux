@@ -1,0 +1,66 @@
+# taflux: the server of the identity provider, here Rauthy (ADR 0117). It runs
+# alone, without compose.yaml, on a server of its own:
+#
+#   docker compose -f compose.idp-host.yaml up -d
+#
+# Who asks it: people in the browser, the agent apps, and the servers of
+# taflux with compose.cloud-host-sign-in.yaml and compose.inside-host-sign-in.yaml.
+# It asks nobody. A company that has an identity provider needs no server like this.
+# Guide: docs/technical/guides/sign-in-with-two-servers.md.
+#
+# In .env on this server:
+#   TAFLUX_HTTPS_HOST        the name in the certificate; it stands in every token
+#   TAFLUX_HTTPS_DIR         the folder with the certificate: server/cert.pem
+#                            and server/key.pem, readable for the user 10001
+#   TAFLUX_HTTPS_BIND_IDP    who reaches it; default 127.0.0.1
+#   TAFLUX_HTTPS_PORT_IDP    default 8443
+#   TAFLUX_HTTPS_PUBLIC_IDP  only for port 443: the name alone. Browsers leave
+#                            this port out of an address, so the tokens must too
+#   RAUTHY_*                 as in .env.example, without RAUTHY_API_KEY_SECRET
+#   RAUTHY_ADMIN_FORCE_MFA   default true: the administration needs a passkey
+
+name: taflux-idp-host
+
+services:
+  rauthy:
+    image: ghcr.io/sebadob/rauthy:0.38.5@sha256:21d2ecaa95c5dc47f40182d427ae3c3fb8645e0241cbf9833f904e5cd529f423
+    environment:
+      # Rauthy encrypts itself. Browsers, agent apps and servers must use the
+      # same address, because it stands in every token.
+      LISTEN_SCHEME: https
+      LISTEN_PORT_HTTPS: "8443"
+      PUB_URL: ${TAFLUX_HTTPS_PUBLIC_IDP:-${TAFLUX_HTTPS_HOST:?set it in .env (the name in the certificate)}:${TAFLUX_HTTPS_PORT_IDP:-8443}}
+      RP_ID: ${TAFLUX_HTTPS_HOST}
+      # For passkeys. Rauthy wants the port here in any case, also 443.
+      RP_ORIGIN: https://${TAFLUX_HTTPS_HOST}:${TAFLUX_HTTPS_PORT_IDP:-8443}
+      TLS_CERT: /certificate/cert.pem
+      TLS_KEY: /certificate/key.pem
+      # One instance, with its built-in database.
+      HQL_NODE_ID: "1"
+      HQL_SECRET_RAFT: ${RAUTHY_SECRET_RAFT:?set it in .env (16 or more characters)}
+      HQL_SECRET_API: ${RAUTHY_SECRET_API:?set it in .env (16 or more characters, another one than RAUTHY_SECRET_RAFT)}
+      ENC_KEYS: ${RAUTHY_ENC_KEY:?set it in .env}
+      ENC_KEY_ACTIVE: ${RAUTHY_ENC_KEY_ID:?set it in .env (the part before the /)}
+      ADMIN_FORCE_MFA: ${RAUTHY_ADMIN_FORCE_MFA:-true}
+      # Only for the very first start with an empty volume. There is no API key
+      # as in compose.rauthy.yaml: it could change every account.
+      BOOTSTRAP_ADMIN_EMAIL: ${RAUTHY_ADMIN_EMAIL:-admin@localhost}
+      BOOTSTRAP_ADMIN_PASSWORD_PLAIN: ${RAUTHY_ADMIN_PASSWORD:?set it in .env}
+    ports:
+      - "${TAFLUX_HTTPS_BIND_IDP:-127.0.0.1}:${TAFLUX_HTTPS_PORT_IDP:-8443}:8443/tcp"
+    volumes:
+      # All accounts, groups and clients.
+      - rauthy-data:/app/data
+      - type: bind
+        source: ${TAFLUX_HTTPS_DIR:?set it in .env (folder with the certificate)}/server
+        target: /certificate
+        read_only: true
+        bind: { create_host_path: false }
+    # The image runs as the user 10001. No `read_only`: the documentation of
+    # Rauthy does not say that it works without writing outside /app/data.
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+volumes:
+  rauthy-data:

@@ -3,15 +3,15 @@ import { describe, expect, it } from "vitest";
 import {
   contentSteps,
   DemoContentError,
-  grossContentDir,
+  largeContentDir,
   moment,
   parseDemoNote,
   readDemoContent,
 } from "../src/demo/content.js";
-import { GROSS_BUNDLES, GROSS_PEOPLE, GROSS_SCAFFOLD, grossScenario } from "../src/demo/fixture-gross.js";
 import { KGI_SCAFFOLD } from "../src/demo/fixture-ingenieurbuero.js";
+import { LARGE_BUNDLES, LARGE_PEOPLE, LARGE_SCAFFOLD, largeScenario } from "../src/demo/fixture-large.js";
 import type { Step } from "../src/demo/scenario.js";
-import { GROSS_STORY } from "../src/demo/story-gross.js";
+import { LARGE_STORY } from "../src/demo/story-large.js";
 
 /**
  * The text of the large demo, checked without building it
@@ -71,7 +71,7 @@ describe("a note file of the large demo", () => {
   });
 
   it("a ### goes under its ##, the next ## after the ## before it", () => {
-    const steps = contentSteps([parseDemoNote(NOTE, "brandschutz/x.md")], GROSS_PEOPLE)
+    const steps = contentSteps([parseDemoNote(NOTE, "brandschutz/x.md")], LARGE_PEOPLE)
       .map((s) => s.step)
       .filter((s): s is Extract<Step, { kind: "section" }> => s.kind === "section");
     expect(steps.map((s) => [s.key, s.after, s.placement])).toEqual([
@@ -136,28 +136,28 @@ describe("a note file of the large demo", () => {
 
   it("an unknown person and a key used twice are refused", () => {
     const n = parseDemoNote(NOTE.replace("by: thomas.wyss", "by: niemand"), "a/x.md");
-    expect(() => contentSteps([n], GROSS_PEOPLE)).toThrow(/unknown person "niemand"/);
+    expect(() => contentSteps([n], LARGE_PEOPLE)).toThrow(/unknown person "niemand"/);
     const twice = parseDemoNote(NOTE.replace("bs.x-unter", "bs.x"), "a/x.md");
-    expect(() => contentSteps([twice], GROSS_PEOPLE)).toThrow(/key "bs.x" twice/);
+    expect(() => contentSteps([twice], LARGE_PEOPLE)).toThrow(/key "bs.x" twice/);
   });
 });
 
 describe("the text of the large demo", () => {
-  const notes = readDemoContent(grossContentDir());
+  const notes = readDemoContent(largeContentDir());
   const sections = notes.flatMap((n) => n.sections.map((s) => ({ note: n, s })));
   const keys = new Set(sections.map(({ s }) => s.key));
-  const bundleOf = (file: string) => Object.values(GROSS_BUNDLES).find((b) => file.startsWith(`${b.path}/`));
+  const bundleOf = (file: string) => Object.values(LARGE_BUNDLES).find((b) => file.startsWith(`${b.path}/`));
 
   it("builds a scenario: every file in a bundle, every person known", () => {
     expect(notes.length).toBeGreaterThan(0);
-    expect(() => grossScenario()).not.toThrow();
+    expect(() => largeScenario()).not.toThrow();
   });
 
   // And only once they exist: a step before the section is written fails
   // the build minutes in, with a message that names no date.
   it("every story step names sections the text has, written before the step", () => {
     const writtenAt = new Map(sections.map(({ s }) => [s.key, moment(s.created, "write")]));
-    for (const { at, step } of GROSS_STORY) {
+    for (const { at, step } of LARGE_STORY) {
       const when = moment(at, "story");
       const named = [
         "key" in step ? step.key : undefined,
@@ -205,14 +205,14 @@ describe("the text of the large demo", () => {
     for (const { note, s } of sections) {
       if (s.as === "blind") continue; // no person: the portal (ADR 0013)
       const b = bundleOf(note.file)!;
-      const groups = GROSS_PEOPLE[s.by]!.groups;
+      const groups = LARGE_PEOPLE[s.by]!.groups;
       expect(
         b.maintainers.some((g) => groups.includes(g)),
         `${note.file} «${s.title}»: ${s.by} does not maintain ${b.path}`,
       ).toBe(true);
       const confirmers = "confirmers" in b ? b.confirmers : b.maintainers;
       for (const c of s.confirmed) {
-        const cg = GROSS_PEOPLE[c.by]!.groups;
+        const cg = LARGE_PEOPLE[c.by]!.groups;
         expect(
           confirmers.some((g) => cg.includes(g)),
           `${note.file} «${s.title}»: ${c.by} does not confirm in ${b.path}`,
@@ -228,7 +228,7 @@ describe("the text of the large demo", () => {
 describe("the bundles of the two sizes", () => {
   // docs/graveyard/entwurf/demo-ausbau.md#tfx-eb3c562: shared for the rules of all, local for the rest.
   it("the large size: shared and local as designed, four eyes only in brandschutz", () => {
-    const shared = Object.values(GROSS_BUNDLES)
+    const shared = Object.values(LARGE_BUNDLES)
       .filter((b) => b.scope === "shared")
       .map((b) => b.path)
       .sort();
@@ -244,15 +244,15 @@ describe("the bundles of the two sizes", () => {
       "projekte/holzbau-brandschutz",
       "vorlagen",
     ]);
-    const fourEyes = Object.entries(GROSS_SCAFFOLD)
+    const fourEyes = Object.entries(LARGE_SCAFFOLD)
       .filter(([, text]) => text.includes("four_eyes: true"))
       .map(([path]) => path);
     expect(fourEyes).toEqual(["brandschutz/.taflux.yaml"]);
     // The projects become local on 2025-06-02 (scenario 12); the scaffold's
     // manifests name no scope.
-    expect(GROSS_SCAFFOLD["projekte/rietli/.taflux.yaml"]).not.toContain("scope:");
-    expect(GROSS_BUNDLES.rietli.localFrom).toBe("2025-06-02");
-    expect(GROSS_SCAFFOLD["personal/.taflux.yaml"]).toContain("scope: local");
+    expect(LARGE_SCAFFOLD["projekte/rietli/.taflux.yaml"]).not.toContain("scope:");
+    expect(LARGE_BUNDLES.rietli.localFrom).toBe("2025-06-02");
+    expect(LARGE_SCAFFOLD["personal/.taflux.yaml"]).toContain("scope: local");
   });
 
   // The other half: the small size stays as it was, its tests rely on it

@@ -1,0 +1,91 @@
+# taflux: the inside server at Infomaniak (ADR 0122). The last of six files;
+# /usr/local/sbin/taflux-app on the server names them in the right order:
+#
+#   compose.yaml, compose.models-external.yaml, compose.idp.yaml,
+#   compose.https.yaml, compose.inside-host-sign-in.yaml, this one
+#
+# What it changes:
+# - The images come ready from another computer; nothing is built here.
+# - There is no cloud endpoint yet, so nothing of it runs. With one on a server
+#   of its own, compose.inside-host.yaml is added (ADR 0116).
+# - No language model, so no suggestions of edges.
+# - Knowledge base, database and backups are on the volume of the server.
+
+x-taflux: &taflux
+  image: taflux/server:${TAFLUX_TAG:?the commit of the images}
+  build: !reset null
+  # Never look for it in the internet: somebody else could own the name there.
+  pull_policy: never
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-gateway: &gateway
+  # The rights its start script needs, as for llm-bridge in compose.yaml.
+  cap_drop: [ALL]
+  cap_add: [CHOWN, SETUID, SETGID]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  taflux-cloud: !reset null
+  gateway-cloud: !reset null
+  postgres-cloud: !reset null
+  taflux-suggester: !reset null
+  llm-bridge: !reset null
+
+  taflux-editor:
+    <<: *taflux
+    environment: { TAFLUX_INBOX_SOURCES: "" }
+    volumes: !override
+      - "${TAFLUX_BUNDLE_DIR}:/bundle"
+      - inbox-copy:/inbox-copy
+      - type: bind
+        source: ${TAFLUX_CLOUD_CA_DIR}
+        target: /https-ca
+        read_only: true
+        bind: { create_host_path: false }
+
+  taflux-local: *taflux
+
+  taflux-indexer:
+    <<: *taflux
+    environment:
+      TAFLUX_INDEXER_SPACES: local
+      TAFLUX_PG_URL_CLOUD: ""
+      TAFLUX_COUNT_REQUESTS_CLOUD: ""
+      TAFLUX_INBOX_REMOVE_CLOUD: ""
+    volumes: !override ["${TAFLUX_BUNDLE_DIR}:/bundle"]
+    networks: !override
+      taflux:
+        ipv4_address: ${TAFLUX_INDEXER_INSIDE_IP:-172.30.10.10}
+    depends_on: !override
+      postgres: { condition: service_healthy }
+
+  quarantine-expiry: *taflux
+
+  editor-ui:
+    <<: *taflux
+    image: taflux/editor-ui:${TAFLUX_TAG}
+    cap_add: [NET_BIND_SERVICE] # port 80 inside its container
+
+  postgres:
+    image: taflux/postgres:${TAFLUX_TAG}
+    build: !reset null
+    pull_policy: never
+
+  backup:
+    image: taflux/backup:${TAFLUX_TAG}
+    build: !reset null
+    pull_policy: never
+
+  gateway-editor: *gateway
+  gateway-local: *gateway
+
+volumes:
+  # A folder that is missing stops the start: without the volume of the
+  # server, PostgreSQL would begin with an empty database.
+  pgdata:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${TAFLUX_APP_DATA:?the folder of the volume}/pgdata

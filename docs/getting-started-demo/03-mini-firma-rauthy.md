@@ -17,11 +17,9 @@ die acht Demo-Gruppen und legt die zwei Gruppen der Mini-Firma an. Genau
 so sieht es aus, wenn eine Firma ihre Personen und Gruppen selbst
 pflegt.
 
-> **Noch nie gelaufen**: Rauthy im Compose
-> (`compose.rauthy.yaml`), die Anmeldung des Editors daran, die Namen der
-> Knöpfe in der Verwaltung von Rauthy. Besonders unsicher: ob der
-> Editor-Container Rauthy unter `rauthy.localhost` erreicht. Wo es hakt:
-> die Meldung notieren (`tc logs taflux-editor`, `tc logs rauthy`).
+> **Stand:** Rauthy mit Docker Compose und die Anmeldung daran laufen auf
+> einem Mac. Noch nicht ausprobiert ist das Backup nach S3. Wo es hakt: die
+> Meldung notieren (`tc logs taflux-editor`, `tc logs rauthy`).
 
 ## Schritt 0
 
@@ -103,7 +101,8 @@ bash docs/getting-started-demo/neue-wissensbasis.sh \
 ```
 
 Erwartet: «Angelegt: daten/mini/bundle». `admins: [admin]`, Gruppen
-`admin` und `team`. Kein Bundle: Die legt Petra im Editor an.
+`admin` und `team`. Nur ein Bundle, der allgemeine Eingang `inbox`; die
+anderen legt Petra im Editor an.
 
 ## 3. Rauthy starten und einrichten
 
@@ -144,7 +143,7 @@ RAUTHY_API_KEY="taflux_demo\$$(grep '^RAUTHY_API_KEY_SECRET=' .env.mini | cut -d
   node docker/auth/rauthy/fill-demo.mjs | tee daten/mini/rauthy-fuellen.txt
 ```
 
-Erwartet am Ende: «Fertig. …» und zwei Zeilen `taflux-editor: …` und
+Erwartet am Ende: «Done. …» und zwei Zeilen `taflux-editor: …` und
 `taflux-versuch: …`. Das Geheimnis von `taflux-editor` in die
 Umgebungsdatei:
 
@@ -220,6 +219,11 @@ tc exec taflux-editor node -e \
 
 Erwartet: `200`.
 
+**Mit HTTPS ausprobieren (freiwillig):** Anleitung
+[Set up HTTPS](../technical/guides/set-up-https.md#with-rauthy) (Englisch). Dafür kommen
+`-f compose.https.yaml -f compose.rauthy-https.yaml` ans Ende von `tc`, und Rauthy braucht die neuen
+Adressen. Ohne die zwei Dateien läuft alles wieder wie hier beschrieben.
+
 ## 5. Vorführen
 
 Chrome, <http://localhost:8848>. Für jede Person ein eigenes Fenster im
@@ -228,17 +232,17 @@ Inkognito-Modus (oder nacheinander abmelden: «Einstellungen» → «Konto» →
 
 **5.1 Petra legt die Bundles an.** «Anmelden» → bei Rauthy
 `petra.schmid@ingenieurbuero.test`, `Test-1234!!!!!`. Zurück im Editor:
-«Einstellungen» → «Bundles» → «Das erste Bundle anlegen»:
+«Einstellungen» → «Bundles» → «+ Neues Bundle»:
 
-| «Ordnername» | Leserkreis ändert sich | «Lesergruppen» | Gruppen, die ändern dürfen |
-| --- | --- | --- | --- |
-| `team` | Ja | `team` | `team` |
+| «Ordnername» | «Lesergruppen» | Gruppen, die ändern dürfen |
+| --- | --- | --- |
+| `team` | `team` | `team` |
 
-Dann «+ Neues Bundle oder Ordner (oberste Ebene)» für das zweite:
+Dann noch einmal «+ Neues Bundle» für das zweite:
 
-| «Ordnername» | Leserkreis ändert sich | «Lesergruppen» | Gruppen, die ändern dürfen |
-| --- | --- | --- | --- |
-| `leitung` | Ja | `admin` | `admin` |
+| «Ordnername» | «Lesergruppen» | Gruppen, die ändern dürfen |
+| --- | --- | --- |
+| `leitung` | `admin` | `admin` |
 
 Ein paar Notizen: «Einstellungen» → «Import und Index» → «Importieren»,
 die Dateien aus `docs/getting-started-demo/beispiel-markdown/`:
@@ -382,8 +386,11 @@ rm -rf daten/mini .env.mini
 - **Zweiter Faktor für die Verwaltung.** `compose.rauthy.yaml` schaltet
   ihn aus (`ADMIN_FORCE_MFA: "false"`), damit die Vorführung ohne Passkey
   geht. Im Betrieb diese Zeile entfernen.
-- **https.** Kommt später. Bis dahin nur auf dem Rechner selbst
-  (`127.0.0.1`), nicht im Firmennetz.
+- **HTTPS einschalten,** sobald andere Rechner zugreifen:
+  [Set up HTTPS](../technical/guides/set-up-https.md#with-rauthy)
+  (Englisch). Ohne HTTPS nur auf dem Rechner selbst (`127.0.0.1`), nicht im
+  Firmennetz. Auf einem Mac ausprobiert, von einem anderen Rechner aus noch
+  nicht.
 - **Ein Rechner, der immer läuft**, kein Laptop. Rauthy, taflux und die
   Sicherung auf demselben Gerät; S3 als Kopie ausser Haus.
 - **Rauthy regelmässig sichern**, zum Beispiel jede Nacht mit dem Befehl

@@ -16,7 +16,7 @@
 > address of another computer, the texts are sent without encryption and
 > without a warning.
 >
-> What HTTPS needs:
+> Ready-made files for HTTPS: [Set up HTTPS](docs/technical/guides/set-up-https.md). What it protects:
 > [HTTP, «Encryption»](docs/technical/interfaces/http.md#encryption).
 
 ## Which way is the right one?
@@ -25,7 +25,8 @@
 | --- | --- |
 | **try out** taflux or show it to someone | [`docs/getting-started-demo/`](docs/getting-started-demo/README.md) (German) |
 | **develop** taflux: build it, start the servers by hand | [Set up taflux for development](docs/technical/guides/development-setup.md) |
-| **run** taflux with Docker Compose | [Run taflux with Docker Compose](docs/technical/guides/run-with-docker-compose.md) |
+| **run** taflux with Docker Compose on one computer | [Run taflux with Docker Compose](docs/technical/guides/run-with-docker-compose.md) |
+| **install** taflux for production, on three servers | [Install taflux for production](docs/technical/guides/install-for-production.md), and [below](#install-taflux-for-production) |
 | let people **sign in** with their company account | [Connect an identity provider](docs/technical/guides/connect-an-identity-provider.md) |
 | **test** a change | [Run the tests](docs/technical/guides/run-tests.md) |
 
@@ -40,6 +41,20 @@ docker compose -f compose.dev.yaml up -d --wait
 
 Then follow the [guide](docs/technical/guides/development-setup.md#3-create-a-knowledge-base) from step 3 on: it
 creates a demo knowledge base and starts the server and the editor.
+
+## Install taflux for production
+
+taflux then runs on three servers: the identity provider where people and agents sign in, the endpoint for agents with a
+cloud model, and the inside with the knowledge base. There are two ways:
+
+| Way | Knowledge base | For |
+| --- | --- | --- |
+| `rauthy-prod-demo` | demo data: about 100 notes of an invented company | checking the installation, and showing taflux |
+| `rauthy-prod-clean` | empty | real use |
+
+Begin with the demo, and [throw it away](docs/technical/guides/install-for-production.md#7-from-the-demo-to-real-use)
+before real use. [The guide](docs/technical/guides/install-for-production.md) describes both ways step by step. It has not
+been tried at a provider yet.
 
 ## Where the former sections are
 

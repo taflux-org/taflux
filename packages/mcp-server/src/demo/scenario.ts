@@ -127,7 +127,7 @@ export type Step =
       by: string;
       bundle: string;
       articles: readonly FachwissenArticle[];
-      /** Tests only: how many articles get a text link, how many edges. */
+      /** How many articles get a text link, how many edges; for tests and the medium size. */
       textLinks?: number;
       edgeArticles?: number;
     }

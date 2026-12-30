@@ -4,7 +4,7 @@ import type { QueryExplainCandidate } from "@taflux/retrieval";
  * The requests of the test searches (a list of right sections per request,
  * the place of
  * the best of them counts). Checked against the text in
- * `demo/gross/` when written; a change to that text can move a section,
+ * `demo/large/` when written; a change to that text can move a section,
  * and then the table shows «–» for it.
  */
 export interface ExpectedSection {

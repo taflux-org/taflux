@@ -1,7 +1,10 @@
 # Dem Cloud-Agenten sagen, dass es zu einer Regel eine verborgene Ausnahme gibt
 
-Stand: nicht gebaut. Das Ziel steht im Konzept
-([Offenlegungsmatrix](../taflux-konzept_verbessert.md#die-offenlegungsmatrix)).
+Stand: gebaut, Weg A. Entschieden ist es in
+[ADR 0114](../adr/0114-the-cloud-agent-learns-that-a-rule-has-an-exception-it-cannot-see.md).
+Im Konzept steht es bei der
+[Offenlegungsmatrix](../taflux-konzept_verbessert.md#die-offenlegungsmatrix).
+Diese Notiz hält den Plan fest, wie er vor dem Bau war.
 
 | | |
 | --- | --- |
