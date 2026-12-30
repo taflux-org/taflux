@@ -32,7 +32,7 @@ Servers Ctrl+C, oder `kill <PID>`. Terminal 1:
 cd /Volumes/priv/taflux
 lsof -nP -iTCP:8858 -sTCP:LISTEN
 pnpm build
-docker compose -f compose.dev.yaml up -d --wait
+docker compose -f docker/compose/compose.dev.yaml up -d --wait
 docker exec taflux-pg-test dropdb -U postgres --if-exists --force taflux_demo
 docker exec taflux-pg-test createdb -U postgres taflux_demo
 docker exec taflux-pg-test psql -U postgres -d taflux_demo \
@@ -86,8 +86,8 @@ TAFLUX_AUTH_SECRET=$(openssl rand -hex 32) \
 ```
 
 `TAFLUX_EMBEDDER=hashing` sucht nur nach Wörtern. Für Szenario 9 (Suche
-nach Bedeutung) stattdessen die Zeilen mit den Modellen aus `INSTALL.md`,
-Abschnitt «3. Starten».
+nach Bedeutung) stattdessen die Zeilen mit den Modellen aus
+[Use real models](../technical/guides/development-setup.md#use-real-models).
 
 **1.5 Editor starten**, Terminal 2. Der Editor muss auf Port **5173**
 laufen: Rauthy leitet nach der Anmeldung fest dorthin zurück

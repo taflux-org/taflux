@@ -35,7 +35,7 @@ const UNBUNDLED = readableBundlesFor(new BundleMap([]), "agent");
  */
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
-const BUNDLE = join(HERE, "..", "..", "..", "fixtures", "okf-example");
+const BUNDLE = join(HERE, "fixtures", "okf-example");
 
 async function walk(root: string, dir = root, out: string[] = []): Promise<string[]> {
   for (const e of await readdir(dir, { withFileTypes: true })) {

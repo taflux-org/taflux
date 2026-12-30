@@ -6,10 +6,10 @@ tags: [guide, deployment, server, dmz, security]
 status: draft
 generated: { by: "claude/opus-5.6", at: "2026-12-28T04:00:00Z" }
 x-doc-code:
-  - compose.cloud-host.yaml
-  - compose.cloud-host-search.yaml
-  - compose.inside-host.yaml
-  - compose.inside-host-search.yaml
+  - docker/compose/compose.cloud-host.yaml
+  - docker/compose/compose.cloud-host-search.yaml
+  - docker/compose/compose.inside-host.yaml
+  - docker/compose/compose.inside-host-search.yaml
   - docker/haproxy/cloud-link.cfg
   - docker/haproxy/gateway-database.cfg
   - docker/postgres/start-with-tls.sh
@@ -53,7 +53,9 @@ Begin with writing. Reading can be added later.
 
 ## 1. Copy the files to the server of the cloud endpoint
 
-- `compose.cloud-host.yaml`
+Everything goes into one folder, with `.env` beside it. Start every command for this server in this folder:
+
+- `docker/compose/compose.cloud-host.yaml`, without its folders
 - the certificate: `server/cert.pem` and `server/key.pem`. The user 900 must be able to read them.
 - the taflux image. Build it on the inside server, and copy it with `docker save` and `docker load`:
 
@@ -104,7 +106,7 @@ docker compose -f compose.cloud-host.yaml up -d
 Then on the inside server:
 
 ```bash
-docker compose -f compose.yaml -f compose.inside-host.yaml up -d
+docker compose -f compose.yaml -f docker/compose/compose.inside-host.yaml up -d
 ```
 
 If you use further files, for example `compose.https.yaml`, put them in between. Use the same files in every
@@ -129,8 +131,8 @@ Then let an agent create a note. After about 10 seconds, it stands on the inside
 1. In `schema/trust-spaces.md`, set `cloud_access: read_write` for this trust space, and commit it. Choose the
    [disclosure level](../glossary/disclosure-level.md) there too.
 2. Copy to the server of the cloud endpoint:
-   - `compose.cloud-host-search.yaml`, `docker/haproxy/gateway-database.cfg`, `docker/postgres/start-with-tls.sh`,
-     in the same folders as here
+   - `docker/compose/compose.cloud-host-search.yaml`, next to `compose.cloud-host.yaml`
+   - `docker/haproxy/gateway-database.cfg` and `docker/postgres/start-with-tls.sh`, in the same folders as here
    - the PostgreSQL image of the inside server
    - the model `Qwen3-Embedding-4B-Q8_0.gguf`, the same file as on the inside
    - `ca/ca.pem`, next to the folder `server/`
@@ -157,7 +159,8 @@ Then let an agent create a note. After about 10 seconds, it stands on the inside
 6. Start the inside with one more file, as the last one:
 
    ```bash
-   docker compose -f compose.yaml -f compose.inside-host.yaml -f compose.inside-host-search.yaml up -d
+   docker compose -f compose.yaml -f docker/compose/compose.inside-host.yaml \
+     -f docker/compose/compose.inside-host-search.yaml up -d
    ```
 
 7. When the log of `taflux-indexer` says `cloud full`, start the rest on the other server: the command from step 5,

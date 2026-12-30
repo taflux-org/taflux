@@ -14,8 +14,8 @@ x-doc-code:
   - docker/rpxy/models.toml
   - docker/rpxy/llm-external.example.toml
   - compose.yaml
-  - compose.llm-external.yaml
-  - compose.models-external.yaml
+  - docker/compose/compose.llm-external.yaml
+  - docker/compose/compose.models-external.yaml
   - packages/mcp-server/src/operations/model-access.ts
 ---
 
@@ -67,12 +67,12 @@ knowledge base. It reads the consent from its database, and until it is there, a
 
 1. In `schema/trust-spaces.md`, add `embedder: external` and `reranker: external` to the trust space that admits
    `secret`, and commit it.
-2. In `.env`, enter the values that are listed at the top of `compose.models-external.yaml`, there with the
+2. In `.env`, enter the values that are listed at the top of `docker/compose/compose.models-external.yaml`, there with the
    ones for Infomaniak.
 3. Add the file directly after `compose.yaml`:
 
    ```bash
-   docker compose -f compose.yaml -f compose.models-external.yaml up -d
+   docker compose -f compose.yaml -f docker/compose/compose.models-external.yaml up -d
    ```
 
 Without this file, there is no way to a provider. A reranker at the cloud endpoint is not possible.

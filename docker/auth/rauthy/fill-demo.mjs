@@ -364,7 +364,7 @@ if (isMain) {
     if ((e.status === 401 || e.status === 403) && target?.local) {
       console.error(
         "The API key was refused. It is only created at the very first start " +
-          "(empty database). What helps: docker compose -f compose.auth.yaml --profile rauthy down -v, " +
+          "(empty database). What helps: docker compose -f docker/compose/compose.auth.yaml --profile rauthy down -v, " +
           "then up -d, wait 15 s, and run this script again.",
       );
     }

@@ -9,7 +9,7 @@
 #
 # Run with the stack up, from the folder with compose.yaml:
 #   bash docker/check-separation.sh
-#   bash docker/check-separation.sh -f compose.yaml -f compose.idp.yaml …
+#   bash docker/check-separation.sh -f compose.yaml -f docker/compose/compose.idp.yaml …
 # The arguments go to `docker compose` (which files).
 #
 # Checked with node in the container (the runtime image has neither nc nor

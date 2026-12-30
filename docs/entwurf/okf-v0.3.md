@@ -76,7 +76,7 @@ Aufwand: S bis etwa 50 Zeilen, M bis etwa 200, L darüber, je mit Tests.
 | --- | --- | --- | --- | --- | --- |
 | 1 | §5.3: nur **aktuelle** Bestätigungen zählen (`at ≥ generated.at`) | `generated` bei jedem Schreiben neu; Datei-`verified` mit dem ältesten Zeitpunkt je Person | v0.3-Leser sieht fast alles als *unverified* (§2) | M | Muss (Paket A) |
 | 2 | §5.2: `generated.at` = letzte sinnvolle Änderung des Inhalts; Format, Leerraum, Link-Reparatur zählen nicht | jede Änderung, auch Kanten, Einstufung, Bestätigung | wie 1 | (in 1) | Muss (Paket A) |
-| 3 | §6, §6.2: ein Pfad ohne `/` gilt ab dem **Ordner der Datei** | Links im Text ohne `/` liest taflux ab der Wurzel des Repositorys (`relations.ts`, `parseRef`); das Beispiel `fixtures/okf-example/knowledge/retrieval.md`, Zeile 21, ist so geschrieben | Ein fremder Link `glossary.md#sec-…` zeigt in taflux ins Leere; unser Beispiel zeigt für v0.3-Leser ins Leere. Aber: Agenten schreiben solche Links heute ab der Wurzel des Repositorys | S bis M | Beispiel: Muss (Paket B); Lesen: Entscheid (§7, E7) |
+| 3 | §6, §6.2: ein Pfad ohne `/` gilt ab dem **Ordner der Datei** | Links im Text ohne `/` liest taflux ab der Wurzel des Repositorys (`relations.ts`, `parseRef`); das Beispiel `packages/mcp-server/test/fixtures/okf-example/knowledge/retrieval.md`, Zeile 21, ist so geschrieben | Ein fremder Link `glossary.md#sec-…` zeigt in taflux ins Leere; unser Beispiel zeigt für v0.3-Leser ins Leere. Aber: Agenten schreiben solche Links heute ab der Wurzel des Repositorys | S bis M | Beispiel: Muss (Paket B); Lesen: Entscheid (§7, E7) |
 | 4 | §11.2: ein einzelner Wert gilt als Liste mit einem Eintrag (`tags: x`, `sources:` als einzelne Zuordnung) | `readHeader` und der Import verwerfen ihn still (`header.ts`, `import.ts` `partitionTags`) | Tags und Quellen gehen beim Import verloren | S | Muss (Paket C) |
 | 5 | §8.1: Bundle-Wurzel darf `title`, `description`, `license` und `x-…` tragen | das Gate lehnt jeden Schlüssel ausser `okf_version` ab (`gate.ts`, `assertOkfIndexConformance`) | taflux lehnt fremde v0.3-Bundles ab, und schreiben kann es die Felder nicht | S | Muss (Paket B) |
 | 6 | §12: `okf_version: "0.3"` | `OKF_VERSION = "0.2"` (`bundles.ts`) | ohne Änderung wendet ein Leser für Pfade die v0.2-Regel an | S | Muss (Paket B) |
@@ -148,7 +148,7 @@ Aufwand: S bis etwa 50 Zeilen, M bis etwa 200, L darüber, je mit Tests.
 - Datei-`verified` mit dem **ältesten** Zeitpunkt je Person. Unter v0.2
   war das zulässig, unter v0.3 schadet es.
 - Links ohne `/` im Text werden ab der Wurzel des Repositorys gelesen; das
-  eigene Beispiel `fixtures/okf-example` ist so geschrieben.
+  eigene Beispiel `packages/mcp-server/test/fixtures/okf-example` ist so geschrieben.
 - `readHeader` und der Import verwerfen einzelne Werte, wo eine Liste
   erwartet wird, still.
 - Der Import verwirft `description`, `resource` und alle `sources`; die
@@ -229,7 +229,7 @@ liest. Heute wäre dieser Test rot; das ist der Stolperdraht für Paket A.
   wie `yes`, `no`, `on`, `off`, `y`, `n`, `1_000`. Zeitpunkte bleiben ohne
   Anführungszeichen: v0.3 verlangt, dass ein Leser beide Formen annimmt,
   und eine Änderung hier schriebe den Header jeder Datei um.
-- `fixtures/okf-example`: den Link in `knowledge/retrieval.md` mit `/`
+- `packages/mcp-server/test/fixtures/okf-example`: den Link in `knowledge/retrieval.md` mit `/`
   schreiben (`/knowledge/glossary.md#sec-a10001`; diese Form lesen v0.2,
   v0.3 und taflux gleich), in `index.md` `okf_version: "0.3"`.
 

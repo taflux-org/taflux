@@ -1,0 +1,150 @@
+# taflux: the cloud endpoint on its own server also reads (ADR 0116). Used
+# together with compose.cloud-host.yaml:
+#
+#   docker compose -f compose.cloud-host.yaml -f compose.cloud-host-search.yaml up -d
+#
+# Both files are copied to that server, into one folder with its .env, and
+# started there. From this repository, only with `--project-directory .` in
+# its top folder: the paths in them begin there.
+#
+# On the inside server: compose.inside-host-search.yaml. In the knowledge base,
+# the trust space needs `cloud_access: read_write` (schema/trust-spaces.md).
+# Guide: docs/technical/guides/run-the-cloud-endpoint-on-its-own-server.md.
+#
+# This server then holds a copy of every section the trust space admits: only
+# text a person has confirmed, up to its highest classification.
+#
+# In .env on this server, additionally:
+#   TAFLUX_PG_IMAGE             the PostgreSQL image, copied from the inside
+#   TAFLUX_MODELS_DIR           the folder with the embedding model
+#   POSTGRES_SUPER_PASSWORD, TAFLUX_PG_INDEXER_PASSWORD,
+#   TAFLUX_PG_CLOUD_PASSWORD, TAFLUX_MODEL_API_KEY
+#                               values of its own, never those of the inside
+#
+# <folder of TAFLUX_HTTPS_DIR>/ca/ca.pem is needed here too.
+
+services:
+  taflux-cloud:
+    environment:
+      TAFLUX_PROFILE: read-write
+      TAFLUX_INDEX: postgres
+      TAFLUX_PG_URL: postgres://taflux_cloud:${TAFLUX_PG_CLOUD_PASSWORD:?set it in .env}@${TAFLUX_HTTPS_HOST}:5432/taflux_cloud?sslmode=verify-full
+      NODE_EXTRA_CA_CERTS: /https-ca/ca.pem
+      # The same model as the index service, or the endpoint refuses the
+      # database (compose.yaml, x-search-env).
+      TAFLUX_EMBEDDER: llama
+      TAFLUX_EMBED_URL: http://embedding:8080/v1/embeddings
+      TAFLUX_EMBED_MODEL: qwen3-embedding-4b
+      TAFLUX_EMBED_DIMENSION: "2560"
+      TAFLUX_EMBED_TRUNCATABLE: "true"
+      TAFLUX_EMBED_API_KEY: ${TAFLUX_MODEL_API_KEY:?set it in .env}
+      TAFLUX_VECTOR_COARSE_DIMENSION: "256"
+      TAFLUX_FTS_STOPWORDS: ${TAFLUX_FTS_STOPWORDS:-German}
+      TAFLUX_FTS_STEMMER: ${TAFLUX_FTS_STEMMER:-German}
+      TAFLUX_FTS_EXTRA_STOPWORDS: ${TAFLUX_FTS_EXTRA_STOPWORDS:-wer,wann,warum,wieso,weshalb,woher,wohin,beim,ans,aufs,durchs,fürs,übers,ums,vors,unterm,hinterm,dass}
+      # Without a graphics card, a second model would make every search slow.
+      TAFLUX_RERANKER: none
+    volumes:
+      - type: bind
+        source: ${TAFLUX_HTTPS_DIR}/ca
+        target: /https-ca
+        read_only: true
+        bind: { create_host_path: false }
+    depends_on:
+      postgres-cloud: { condition: service_healthy }
+      embedding: { condition: service_started }
+
+  # The database of this trust space. The index service of the inside writes
+  # it, the endpoint only reads.
+  postgres-cloud:
+    image: ${TAFLUX_PG_IMAGE:?set it in .env (the PostgreSQL image)}
+    pull_policy: never
+    entrypoint: ["bash", "/start-with-tls.sh"]
+    command:
+      - -c
+      - shared_preload_libraries=pg_search
+      - -c
+      - shared_buffers=${TAFLUX_PG_CLOUD_SHARED_BUFFERS:-256MB}
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_SUPER_PASSWORD:?set it in .env}
+      TAFLUX_PG_INDEXER_PASSWORD: ${TAFLUX_PG_INDEXER_PASSWORD:?set it in .env}
+      TAFLUX_PG_CLOUD_PASSWORD: ${TAFLUX_PG_CLOUD_PASSWORD:?set it in .env}
+      TAFLUX_PG_DATABASES: taflux_cloud
+      # The image asks for it; nothing is backed up here. The index service
+      # can fill this database again at any time.
+      BACKUP_CIPHER_PASS: not-used-here
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./docker/postgres/start-with-tls.sh:/start-with-tls.sh:ro
+      - type: bind
+        source: ${TAFLUX_HTTPS_DIR}/server
+        target: /certificate
+        read_only: true
+        bind: { create_host_path: false }
+    tmpfs: [/run]
+    networks:
+      # The name in the certificate, so that the endpoint can check it.
+      dmz: { aliases: ["${TAFLUX_HTTPS_HOST}"] }
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    # It starts as root, takes over its folders and changes to `postgres`.
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  gateway-database:
+    image: haproxy:3.4.10-trixie@sha256:4eff623ebda98d7e7a456f2e6c416f29cb61db872cb726a2374aa34a03e0b8b6
+    ports:
+      - "${TAFLUX_HTTPS_BIND_INSIDE:-127.0.0.1}:${TAFLUX_HTTPS_PORT_DATABASE:-8853}:5432/tcp"
+    volumes: ["./docker/haproxy/gateway-database.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
+    networks: [dmz, edge]
+    depends_on: [postgres-cloud]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  # Turns the question of an agent into a vector, on the processor. Only the
+  # endpoint reaches it.
+  embedding:
+    image: ghcr.io/ggml-org/llama.cpp:server-b13728@sha256:997afcc08f53e946733e60c3677171103c47cd0d588b68375f30eca3978a5647
+    command:
+      - -m
+      - /models/Qwen3-Embedding-4B-Q8_0.gguf
+      - --embedding
+      - --pooling
+      - last
+      # Only questions, never whole notes: this saves memory.
+      - -c
+      - "2048"
+      - -ub
+      - "2048"
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --log-verbosity
+      - "2"
+    environment:
+      LLAMA_API_KEY: ${TAFLUX_MODEL_API_KEY}
+    volumes:
+      - type: bind
+        source: ${TAFLUX_MODELS_DIR:?set it in .env (folder with the embedding model)}
+        target: /models
+        read_only: true
+        bind: { create_host_path: false }
+    networks: [dmz]
+    user: "10002:10002"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+volumes:
+  pgdata:

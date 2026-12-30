@@ -31,7 +31,7 @@ einmal zu Beginn der Arbeit (der erste Start baut das Abbild, 10 bis 30 Minuten)
 
 ```bash
 cd /Volumes/priv/taflux
-docker compose -f compose.dev.yaml up -d --wait
+docker compose -f docker/compose/compose.dev.yaml up -d --wait
 ```
 
 Erwartet: «Container taflux-pg-test Healthy».

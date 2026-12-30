@@ -1,0 +1,122 @@
+# taflux: the three entrances with HTTPS instead of HTTP (ADR 0115).
+#
+# Used together with compose.yaml, for one person or with an IdP:
+#
+#   docker compose -f compose.yaml -f docker/compose/compose.https.yaml up -d
+#   docker compose -f compose.yaml -f docker/compose/compose.idp.yaml -f docker/compose/compose.rauthy.yaml \
+#     -f docker/compose/compose.https.yaml -f docker/compose/compose.rauthy-https.yaml up -d
+#
+# compose.https.yaml comes after compose.idp.yaml: it replaces the addresses
+# set there. Guide: docs/technical/guides/set-up-https.md.
+#
+# In .env (all described in .env.example):
+#   TAFLUX_HTTPS_HOST          the name in the certificate, required
+#   TAFLUX_HTTPS_DIR           the folder with the certificate, required
+#   TAFLUX_HTTPS_HTTP_VERSION  2 (default) or 3
+#   TAFLUX_HTTPS_BIND_*        who reaches an entrance; default 127.0.0.1,
+#                              this computer only
+#   TAFLUX_HTTPS_PORT_*        the ports
+#
+# WARNING: HTTPS encrypts, it does not ask who somebody is. In single-person
+# mode (without compose.idp.yaml) everybody who reaches an entrance acts as
+# that one person. Keep the entrances at 127.0.0.1 then.
+#
+# Needs Docker Compose 2.24.4 or newer (`!override`, `configs.content`).
+
+services:
+  gateway-editor:
+    # `!override`: otherwise Compose adds these ports to the one of
+    # compose.yaml, and the entrance without encryption stays open.
+    ports: !override
+      - "${TAFLUX_HTTPS_BIND_EDITOR:-127.0.0.1}:${TAFLUX_HTTPS_PORT_EDITOR:-8848}:8443/tcp"
+      # UDP: only HTTP/3 uses it. With HTTP/2 nothing answers there.
+      - "${TAFLUX_HTTPS_BIND_EDITOR:-127.0.0.1}:${TAFLUX_HTTPS_PORT_EDITOR:-8848}:8443/udp"
+    volumes: !override
+      - &certificate
+        type: bind
+        source: ${TAFLUX_HTTPS_DIR:?set it in .env (folder with the certificate)}/server
+        target: /certificate
+        read_only: true
+        # A wrong path stops the start. Otherwise Docker creates an empty
+        # folder there.
+        bind: { create_host_path: false }
+    configs: [{ source: rpxy-editor, target: /etc/rpxy.toml }]
+    # rpxy does not read these two. Compose replaces a container only when its
+    # own settings change, and does not notice a change in `configs` below:
+    # without them, another name or HTTP version would have no effect.
+    environment: &rpxy-inputs
+      TAFLUX_HTTPS_HOST: ${TAFLUX_HTTPS_HOST}
+      TAFLUX_HTTPS_HTTP_VERSION: ${TAFLUX_HTTPS_HTTP_VERSION:-2}
+
+  gateway-local:
+    ports: !override
+      - "${TAFLUX_HTTPS_BIND_LOCAL:-127.0.0.1}:${TAFLUX_HTTPS_PORT_LOCAL:-8849}:8443/tcp"
+      - "${TAFLUX_HTTPS_BIND_LOCAL:-127.0.0.1}:${TAFLUX_HTTPS_PORT_LOCAL:-8849}:8443/udp"
+    volumes: !override [*certificate]
+    configs: [{ source: rpxy-local, target: /etc/rpxy.toml }]
+    environment: *rpxy-inputs
+
+  gateway-cloud:
+    ports: !override
+      - "${TAFLUX_HTTPS_BIND_CLOUD:-127.0.0.1}:${TAFLUX_HTTPS_PORT_CLOUD:-8850}:8443/tcp"
+      - "${TAFLUX_HTTPS_BIND_CLOUD:-127.0.0.1}:${TAFLUX_HTTPS_PORT_CLOUD:-8850}:8443/udp"
+    volumes: !override [*certificate]
+    configs: [{ source: rpxy-cloud, target: /etc/rpxy.toml }]
+    environment: *rpxy-inputs
+
+  # The address each endpoint has for browsers and agents. With an IdP it
+  # decides the return address and the recipient (`aud`) of the tokens;
+  # single-person mode does not use it. An own value in .env is needed only
+  # for port 443, which browsers leave out of the address.
+  taflux-editor:
+    environment:
+      TAFLUX_PUBLIC_URL: ${TAFLUX_EDITOR_PUBLIC_URL:-https://${TAFLUX_HTTPS_HOST:?set it in .env (the name in the certificate)}:${TAFLUX_HTTPS_PORT_EDITOR:-8848}}
+  taflux-local:
+    environment:
+      TAFLUX_PUBLIC_URL: ${TAFLUX_LOCAL_PUBLIC_URL:-https://${TAFLUX_HTTPS_HOST}:${TAFLUX_HTTPS_PORT_LOCAL:-8849}}
+  taflux-cloud:
+    environment:
+      TAFLUX_PUBLIC_URL: ${TAFLUX_CLOUD_PUBLIC_URL:-https://${TAFLUX_HTTPS_HOST}:${TAFLUX_HTTPS_PORT_CLOUD:-8850}}
+
+# The settings of rpxy stand here and not in docker/rpxy/, because rpxy cannot
+# read .env and Compose fills in the values only in this file.
+#
+# - No `listen_port`: these entrances do not speak HTTP without encryption.
+# - `public_https_port`: the port outside the container. rpxy names it to the
+#   browser as the way to HTTP/3.
+# - The last line switches HTTP/3: rpxy turns it on when it finds
+#   `[experimental.h3]`, and ignores `[experimental.h2]`.
+# - rpxy refuses a connection that asks for another name than `server_name`.
+configs:
+  rpxy-editor:
+    content: |
+      listen_port_tls = 8443
+      public_https_port = ${TAFLUX_HTTPS_PORT_EDITOR:-8848}
+      [apps.editor]
+      server_name = "${TAFLUX_HTTPS_HOST}"
+      tls = { tls_cert_path = "/certificate/cert.pem", tls_cert_key_path = "/certificate/key.pem" }
+      reverse_proxy = [
+        { path = "/mcp", upstream = [{ location = "taflux-editor:8848" }] },
+        { path = "/health", upstream = [{ location = "taflux-editor:8848" }] },
+        { path = "/auth", upstream = [{ location = "taflux-editor:8848" }] },
+        { upstream = [{ location = "editor-ui:80" }] },
+      ]
+      [experimental.h${TAFLUX_HTTPS_HTTP_VERSION:-2}]
+  rpxy-local:
+    content: |
+      listen_port_tls = 8443
+      public_https_port = ${TAFLUX_HTTPS_PORT_LOCAL:-8849}
+      [apps.local]
+      server_name = "${TAFLUX_HTTPS_HOST}"
+      tls = { tls_cert_path = "/certificate/cert.pem", tls_cert_key_path = "/certificate/key.pem" }
+      reverse_proxy = [{ upstream = [{ location = "taflux-local:8848" }] }]
+      [experimental.h${TAFLUX_HTTPS_HTTP_VERSION:-2}]
+  rpxy-cloud:
+    content: |
+      listen_port_tls = 8443
+      public_https_port = ${TAFLUX_HTTPS_PORT_CLOUD:-8850}
+      [apps.cloud]
+      server_name = "${TAFLUX_HTTPS_HOST}"
+      tls = { tls_cert_path = "/certificate/cert.pem", tls_cert_key_path = "/certificate/key.pem" }
+      reverse_proxy = [{ upstream = [{ location = "taflux-cloud:8848" }] }]
+      [experimental.h${TAFLUX_HTTPS_HTTP_VERSION:-2}]

@@ -54,9 +54,9 @@ Bestätigung, bis jemand entscheidet, was gilt.
 | **Verknüpfungen**                  | Links und ein Graph | Relationen zwischen Datenbanken | Links, Seitenbaum, Jira-Vorgänge | Links, Seitenbaum | Kanten mit Bedeutung und Folgen: Widersprüche blockieren, bis jemand sie auflöst |
 | **Prüfung**                        | – | Rechte je Seite | Rechte je Bereich und Seite | Rollen und Gruppen je Bereich | Rollen je Bundle, Vier-Augen-Prinzip |
 | **Stärken**                        | schnell, Plugins, offline | ausgereift, für alle einfach | ausgereift, viele Apps, nah an Jira | Open Source, gemeinsam in Echtzeit bearbeiten, Diagramme eingebaut | Vertrauen und Vertraulichkeit je Abschnitt |
-| **Schwächen**                      | keine Prüfung, keine Rollen | die Daten liegen in fremder Cloud | schwerfällig; kostet je Person | junges Projekt; manches nur in der Enterprise-Edition | pre-alpha status; einfacher Editor; nur selbst gehostet |
+| **Schwächen**                      | keine Prüfung, keine Rollen | die Daten liegen in fremder Cloud | schwerfällig; kostet je Person | junges Projekt; manches nur in der Enterprise-Edition | alpha status; einfacher     Editor; nur selbst gehostet |
 
-**Stand:** pre-alpha; noch nirgends im Betrieb.
+**Stand:** alpha; noch nirgends im Betrieb.
 
 ## Ausprobieren
 
@@ -86,7 +86,7 @@ Entwicklung von Hand: [`INSTALL.md`](INSTALL.md). Alle Tests:
 | Dokument | Beantwortet |
 | --- | --- |
 | [`docs/technical/`](docs/technical/index.md) | Wie es **funktioniert**: Architektur, Abläufe, Schnittstellen, Berechtigungen, Anleitungen und Glossar (Englisch) |
-| [`INSTALL.md`](INSTALL.md) | **Installieren**: welcher Weg passt, und der kürzeste Weg zu einem laufenden Editor (Englisch) |
+| [`INSTALL.md`](INSTALL.md) | **Installieren**: welcher Weg passt (Englisch) |
 | [`TEST.md`](TEST.md) | **Testen**: die fünf Prüfungen und die Test-Datenbank, kurz (englisch) |
 | [`docs/getting-started-demo/`](docs/getting-started-demo/README.md) | **Vorführen**: vier Aufbauten mit Docker, von einer Entwicklerin bis zum KMU mit Keycloak, je mit Sicherung in einen Ordner und nach S3 |
 | [`docs/run-in-containers.md`](docs/run-in-containers.md) | **Betrieb** mit Docker Compose: führt zu den Anleitungen für Einrichtung, Modelle, Sichern und Wiederherstellen (englisch) |

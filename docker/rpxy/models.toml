@@ -19,8 +19,7 @@
 #
 # host.docker.internal ist unter OrbStack und Docker Desktop der Mac selbst.
 # Ob ein Dienst erreichbar ist, der auf dem Mac nur an 127.0.0.1 lauscht,
-# muss einmal geprueft werden (docs/run-in-containers.md, Abschnitt
-# «Modelle auf dem Mac»).
+# muss einmal geprueft werden (docs/technical/guides/run-the-models-on-a-mac.md).
 
 listen_port = 8080
 default_app = "models"

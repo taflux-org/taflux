@@ -1,0 +1,92 @@
+# taflux — embedding model and reranker at a provider (ADR 0120)
+#
+# Added directly after compose.yaml, before all other files:
+#
+#   docker compose -f compose.yaml -f docker/compose/compose.models-external.yaml up -d
+#
+# Every section then goes to the provider, of every classification, also
+# `secret`, and every search text. Use it only with a provider you would trust
+# with the whole knowledge base. Without this file, there is no way to a
+# provider.
+#
+# Needed in schema/trust-spaces.md, or the services do not start:
+#   embedder: external   at the trust space that admits `secret`
+#   reranker: external   at the same one, if a reranker is set
+#
+# In .env, here with the values for Infomaniak:
+#   TAFLUX_MODELS_EXTERNAL_HOST      api.infomaniak.com
+#   TAFLUX_MODELS_EXTERNAL_API_KEY   the provider's key, never TAFLUX_MODEL_API_KEY
+#   TAFLUX_EMBED_EXTERNAL_PATH       /2/ai/<product>/openai/v1/embeddings
+#   TAFLUX_EMBED_EXTERNAL_MODEL      Qwen/Qwen3-Embedding-8B
+#   TAFLUX_EMBED_EXTERNAL_DIMENSION  4096
+#   TAFLUX_RERANK_EXTERNAL_PATH      /2/ai/<product>/cohere/v2/rerank
+#   TAFLUX_RERANK_EXTERNAL_MODEL     Qwen/Qwen3-Reranker-0.6B; empty: no reranker
+#
+# The model must be trained for shortened vectors (MRL), as Qwen3-Embedding is.
+# Another model than before: the search index is built anew.
+
+x-models-external: &models-external
+  TAFLUX_EMBED_LOCATION: external
+  TAFLUX_EMBED_URL: http://models-egress:8080/v1/embeddings
+  TAFLUX_EMBED_MODEL: ${TAFLUX_EMBED_EXTERNAL_MODEL:?set it in .env}
+  TAFLUX_EMBED_DIMENSION: ${TAFLUX_EMBED_EXTERNAL_DIMENSION:?set it in .env (the length of the vectors)}
+  TAFLUX_EMBED_API_KEY: ${TAFLUX_MODELS_EXTERNAL_API_KEY:?set it in .env (the key of the provider)}
+  TAFLUX_RERANKER: ${TAFLUX_RERANK_EXTERNAL_MODEL:+external}
+  TAFLUX_RERANK_URL: http://models-egress:8080/v1/rerank
+  TAFLUX_RERANK_MODEL: ${TAFLUX_RERANK_EXTERNAL_MODEL:-}
+  TAFLUX_RERANK_API_KEY: ${TAFLUX_MODELS_EXTERNAL_API_KEY}
+
+services:
+  taflux-editor:
+    environment: *models-external
+  taflux-local:
+    environment: *models-external
+  taflux-indexer:
+    environment: *models-external
+  taflux-suggester:
+    environment: *models-external
+  taflux-cloud:
+    environment:
+      <<: *models-external
+      # No reranker at a cloud endpoint (ADR 0120).
+      TAFLUX_RERANKER: none
+
+  # The way to the models on this computer is not needed.
+  models: !reset null
+
+  # The only way out for the texts: two paths to one host, encrypted. A
+  # container of its own, so that the services, which read the knowledge
+  # base, still have no way to the internet.
+  models-egress:
+    image: ghcr.io/junkurihara/rust-rpxy:0.14.1@sha256:9370d23eeedbe43c9b637e7ab883c60dee732bee85e1d9476f5c6067dd977a03
+    environment: { LOG_LEVEL: info }
+    configs: [{ source: models-egress, target: /etc/rpxy.toml }]
+    networks: [taflux, dmz, models-egress]
+    # The rights its start script needs, as for llm-bridge in compose.yaml.
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+networks:
+  models-egress: {}
+
+# The settings of rpxy stand here, because rpxy cannot read .env.
+# `set_upstream_host`: the provider sees its own host name, not «models-egress».
+configs:
+  models-egress:
+    content: |
+      listen_port = 8080
+      default_app = "models"
+      [apps.models]
+      server_name = "models-egress"
+      [[apps.models.reverse_proxy]]
+      path = "/v1/embeddings"
+      replace_path = "${TAFLUX_EMBED_EXTERNAL_PATH:?set it in .env}"
+      upstream = [{ location = "${TAFLUX_MODELS_EXTERNAL_HOST:?set it in .env (the host of the provider, without https://)}", tls = true }]
+      upstream_options = ["set_upstream_host"]
+      [[apps.models.reverse_proxy]]
+      path = "/v1/rerank"
+      replace_path = "${TAFLUX_RERANK_EXTERNAL_PATH:-/v1/rerank}"
+      upstream = [{ location = "${TAFLUX_MODELS_EXTERNAL_HOST}", tls = true }]
+      upstream_options = ["set_upstream_host"]

@@ -35,7 +35,7 @@ Anleitungen 02 bis 04 brauchen sie.
 **2. Laufen schon Container von taflux?**
 
 ```bash
-for p in taflux taflux-einzel taflux-mini taflux-kmu; do
+for p in taflux taflux-auth taflux-einzel taflux-mini taflux-kmu; do
   ids=$(docker ps -q --filter "label=com.docker.compose.project=$p")
   [ -n "$ids" ] && docker stop $ids
 done
@@ -48,9 +48,10 @@ taflux zu tun haben und keinen der Ports aus Punkt 1 belegen.
 
 `docker stop` hält die Container nur an. Die Daten (Volumes, also die
 Speicherbereiche von Docker) und die Ordner unter `daten/` bleiben. Der
-Projektname `taflux` deckt den Betrieb nach [Run taflux with Docker Compose](../technical/guides/run-with-docker-compose.md) und
-die Test-IdPs aus `compose.auth.yaml` ab (Compose nimmt den Namen des
-Projektordners; heisst er anders, diesen Namen in die Liste setzen).
+Projektname `taflux` deckt den Betrieb nach [Run taflux with Docker Compose](../technical/guides/run-with-docker-compose.md)
+ab (Compose nimmt den Namen des Projektordners; heisst er anders, diesen
+Namen in die Liste setzen), `taflux-auth` die Test-IdPs aus
+`docker/compose/compose.auth.yaml`.
 
 Danach Punkt 1 noch einmal: jetzt ohne Ausgabe.
 

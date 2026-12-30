@@ -43,9 +43,9 @@ taflux was developed using AI-supported software engineering (AISE)—to ensure 
 | **Links**                          | links and a graph           | relations between databases          | page links, page tree, Jira issues  | page links, page tree                                       | typed links with consequences: a contradiction blocks confirming until someone resolves it |
 | **Review**                         | –                           | page permissions                     | space and page permissions          | roles and groups per space                                  | roles per bundle, four-eyes rule                             |
 | **Strengths**                      | fast, plugins, offline      | polished, easy for everyone          | mature, many apps, close to Jira    | open source, real-time editing, diagrams built in           | trust and confidentiality per section                        |
-| **Weaknesses**                     | no review, no roles         | your data is in someone else's cloud | heavy; costs per user               | young project; some features only in the enterprise edition | status pre-alpha; simple editor; self-hosted only            |
+| **Weaknesses**                     | no review, no roles         | your data is in someone else's cloud | heavy; costs per user               | young project; some features only in the enterprise edition | status alpha; simple editor    ; self-hosted only            |
 
-**Status:** pre-alpha; not yet used in production. The [technical
+**Status:** alpha; not yet used in production. The [technical
 documentation](docs/technical/index.md) is in English; many other documents are in
 [German](README.de.md).
 
@@ -77,7 +77,7 @@ Development by hand: [`INSTALL.md`](INSTALL.md). All tests:
 | Document | Answers |
 | --- | --- |
 | [`docs/technical/`](docs/technical/index.md) | How it **works**: architecture, user flows, interfaces, permissions, guides and glossary |
-| [`INSTALL.md`](INSTALL.md) | **Install** it: which way suits you, and the shortest way to a running editor |
+| [`INSTALL.md`](INSTALL.md) | **Install** it: which way suits you |
 | [`TEST.md`](TEST.md) | **Test** it completely: the five checks, and the test database, in short |
 | [`docs/getting-started-demo/`](docs/getting-started-demo/README.md) | **Demonstrate** it: four Docker setups from one developer to an SME with Keycloak, each with backup to a folder and to S3 (German) |
 | [`docs/run-in-containers.md`](docs/run-in-containers.md) | **Run** it with Docker Compose: leads to the guides for setup, models, backup and restore |

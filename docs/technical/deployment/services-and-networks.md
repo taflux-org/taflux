@@ -7,15 +7,15 @@ status: draft
 generated: { by: "claude/opus-5.6", at: "2026-12-25T23:00:00Z" }
 x-doc-code:
   - compose.yaml
-  - compose.llm-external.yaml
-  - compose.models-external.yaml
-  - compose.https.yaml
-  - compose.cloud-host.yaml
-  - compose.cloud-host-search.yaml
-  - compose.inside-host.yaml
-  - compose.idp-host.yaml
-  - compose.cloud-host-sign-in.yaml
-  - compose.inside-host-sign-in.yaml
+  - docker/compose/compose.llm-external.yaml
+  - docker/compose/compose.models-external.yaml
+  - docker/compose/compose.https.yaml
+  - docker/compose/compose.cloud-host.yaml
+  - docker/compose/compose.cloud-host-search.yaml
+  - docker/compose/compose.inside-host.yaml
+  - docker/compose/compose.idp-host.yaml
+  - docker/compose/compose.cloud-host-sign-in.yaml
+  - docker/compose/compose.inside-host-sign-in.yaml
   - Dockerfile
   - docker/check-separation.sh
   - docker/rpxy/editor.toml

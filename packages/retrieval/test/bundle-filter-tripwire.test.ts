@@ -27,7 +27,7 @@ import { describe, expect, it } from "vitest";
  * it. «It is only internal» is not a reason; name who filters instead.
  */
 
-const PACKAGES = join(import.meta.dirname, "..", "..");
+const PACKAGES = join(import.meta.dirname, "../..");
 const INDEX_FILES = [
   "retrieval/src/postgres-index.ts",
   // The directory (Teil C, Schritt 6): its tables count as

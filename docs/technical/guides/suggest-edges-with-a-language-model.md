@@ -7,7 +7,7 @@ status: draft
 generated: { by: "claude/opus-5.6", at: "2026-12-25T23:00:00Z" }
 x-doc-code:
   - compose.yaml
-  - compose.llm-external.yaml
+  - docker/compose/compose.llm-external.yaml
   - docker/rpxy/llm.toml
   - docker/rpxy/llm-external.example.toml
   - packages/mcp-server/src/bin/suggester.ts
@@ -68,8 +68,8 @@ a fixed form of the answer (`response_format` with `json_schema`).
 4. **Start** with the additional file, together with the files you use otherwise:
 
    ```bash
-   docker compose -f compose.yaml -f compose.llm-external.yaml up -d
-   docker compose -f compose.yaml -f compose.llm-external.yaml logs taflux-suggester
+   docker compose -f compose.yaml -f docker/compose/compose.llm-external.yaml up -d
+   docker compose -f compose.yaml -f docker/compose/compose.llm-external.yaml logs taflux-suggester
    ```
 
    Expected in the log: `the language model runs at a provider: section texts leave the own network`. If

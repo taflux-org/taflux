@@ -1,5 +1,12 @@
 # Change log
 
+## 2026-12-30
+* **Update**: The page about the settings names two complete example files, for one person alone and for the inside server with demo data.
+* **Update**: The page about HTTP says that taflux accepts a model at an unencrypted address in your own network.
+* **Update**: All Compose files except `compose.yaml` are now in `docker/compose/`. The commands in the guides name the new place.
+* **Update**: The page about the settings now explains every value of `.env`.
+* **Update**: A new guide describes how to [release a version](guides/release-a-version.md).
+
 ## 2026-12-29
 * **Update**: The taflux image builds on Debian trixie. The guide about the dependencies and the list of decisions say so.
 * **Update**: The guide about the production installation describes the inside server at Infomaniak: creating, starting and stopping it, only for a private demo.

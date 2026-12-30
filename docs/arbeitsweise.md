@@ -38,10 +38,10 @@ Verbindliche Arbeitsanweisung für Mensch und KI bei der Softwareentwicklung von
 - In der Arbeitskopie im Container darf die KI `pnpm install` (für Linux), Builds, gezielte Tests und Throwaway Tests ausführen, um Fehler vor dem Zurückschreiben zu finden. **Keine ganze Test-Suite**: Die führt der Nutzer auf seinem Mac aus, dort ist sie viel schneller. Die Arbeitskopie ist vom Nutzerordner getrennt; ihr `node_modules/` wird nie zurückgeschrieben.
 - Nie Tests, Builds oder Installationen im Nutzerordner oder in der Linux-Shell auf dem Mac des Nutzers (`mnt/`) ausführen.
 - **PostgreSQL nicht selbst bauen oder installieren.** Für Tests mit Datenbank gibt es ein fertiges Abbild mit `pg_search` und `pgvector`, gebaut mit `docker/postgres/Dockerfile`: `../taflux-docker/taflux-pg-test-amd64.tar.gz` neben dem Projektordner. Nur dieses Abbild in die Arbeitskopie holen und verwenden; den Ordner `taflux-docker` nur lesend anfragen.
-- **Tests und Builds in der Arbeitskopie nur mit `scripts/lauf-pruefen.sh` starten**, nie mit einem festen `sleep` oder einem blossen `timeout`:
+- **Tests und Builds in der Arbeitskopie nur mit `scripts/run-watched.sh` starten**, nie mit einem festen `sleep` oder einem blossen `timeout`:
 
   ```bash
-  bash scripts/lauf-pruefen.sh <Sekunden> <Logdatei> <Befehl> [Argumente …]
+  bash scripts/run-watched.sh <Sekunden> <Logdatei> <Befehl> [Argumente …]
   ```
 
   Das Skript schreibt die ganze Ausgabe in die Logdatei und prüft sie alle 10 Sekunden. Beim ersten Fehler und nach Ablauf der Zeit beendet es den Befehl samt allen Prozessen, die er gestartet hat. Danach das Log auswerten, nicht blind wiederholen. Exit Code: der des Befehls, `1` bei einem Fehler im Log, `124` nach Ablauf der Zeit.
@@ -50,7 +50,7 @@ Verbindliche Arbeitsanweisung für Mensch und KI bei der Softwareentwicklung von
   - `node_modules/`, `dist/`
   - `demo/`, `demo-large/`, `demo-ingenieurbuero/`
   - `backups/`, `.env*`
-- `compose*.yaml` und `docker/` nur ändern, wenn der Auftrag es ausdrücklich verlangt. Sie steuern Datenbank, Rauthy und Demo auf dem Mac.
+- `compose.yaml` und `docker/` (mit den übrigen Compose-Dateien in `docker/compose/`) nur ändern, wenn der Auftrag es ausdrücklich verlangt. Sie steuern Datenbank, Rauthy und Demo auf dem Mac.
 - Zurückschreiben: nur geänderte oder neu angelegte Dateien an ihren ursprünglichen Ort kopieren.
 - Vor dem Zurückschreiben: geänderte Dateien formatieren; `biome ci` muss über die Arbeitskopie fehlerfrei laufen (Linux-Biome in der durch `pnpm-lock.yaml` festgelegten und per Prüfsumme geprüften Version); per Prüfsumme sicherstellen, dass der Nutzer die Dateien nicht verändert hat. Bei Abweichung nicht zurückschreiben, sondern melden.
 - Danach bytegenau prüfen, dass jede zurückgeschriebene Datei der Arbeitskopie entspricht.
@@ -77,7 +77,7 @@ Verbindliche Arbeitsanweisung für Mensch und KI bei der Softwareentwicklung von
 
 ### 5.1 Baseline
 
-- Vor Codeänderungen lässt der Nutzer auf dem Mac `bash scripts/pruefungen.sh` ausführen. Testzahl und Exit Code jeder Prüfung als Baseline festhalten. Bei ausschliesslichen Änderungen unter `docs/` entfällt die Baseline.
+- Vor Codeänderungen lässt der Nutzer auf dem Mac `bash scripts/checks.sh` ausführen. Testzahl und Exit Code jeder Prüfung als Baseline festhalten. Bei ausschliesslichen Änderungen unter `docs/` entfällt die Baseline.
 
 ### 5.2 Prüfungen ausführen
 
@@ -113,20 +113,20 @@ Auf dem Mac des Nutzers, mit PostgreSQL gemäss `TEST.md`:
 Alle fünf Prüfungen:
 
 ```bash
-bash scripts/pruefungen.sh
+bash scripts/checks.sh
 ```
 
 Das Skript:
 
-- startet die Test-DB aus `docker/postgres` (`docker compose -f compose.dev.yaml up -d --wait`);
+- startet die Test-DB aus `docker/postgres` (`docker compose -f docker/compose/compose.dev.yaml up -d --wait`);
 - setzt `TAFLUX_TEST_PG_URL`, falls die Variable fehlt;
 - zeigt `TAFLUX_`-Variablen ohne Schlüssel und Passwörter;
 - baut mit `pnpm build` und führt alle fünf Prüfungen nacheinander aus, auch wenn eine fehlschlägt;
-- schreibt Logs nach `/tmp/taflux-pruef/<Datum-Zeit>/<name>.log`; `/tmp/taflux-pruef/letzter` verweist auf den neuesten Lauf;
+- schreibt Logs nach `/tmp/taflux-checks/<Datum-Zeit>/<name>.log`; `/tmp/taflux-checks/latest` verweist auf den neuesten Lauf;
 - zeigt je Prüfung Exit Code, Dauer und Testzahl;
 - lässt bei `test` immer alle Pakete laufen, auch nach einem roten;
 - liest das Ergebnis der Leak-Tests aus dem Lauf von `test`, der sie enthält; ein fehlender oder übersprungener Test gilt als rot. Der Docker-Bau macht es ebenso. `pnpm test:leak` allein lässt sie laufen, ebenso GitHub;
-- zeigt die langsamsten Testdateien und schreibt die Dauer jeder Datei und jedes Tests nach `laufzeiten.log`;
+- zeigt die langsamsten Testdateien und schreibt die Dauer jeder Datei und jedes Tests nach `test-durations.log`;
 - nennt bei Fehlern den Logpfad und Zeilen mit `FAIL` oder `error`;
 - endet nur bei fünf erfolgreichen Prüfungen mit Exit Code 0.
 
@@ -135,7 +135,7 @@ Der Nutzer liefert die Skriptausgabe und bei Fehlern das genannte Log.
 - Am Ende eines normalen Codeauftrags alle fünf Prüfungen mit folgendem Befehl ausführen lassen:
 
   ```bash
-  caffeinate -i bash scripts/pruefungen.sh
+  caffeinate -i bash scripts/checks.sh
   ```
 
 - Jeden mehrminütigen Lauf auf dem Mac mit `caffeinate -i` starten.
@@ -151,12 +151,11 @@ Der Nutzer liefert die Skriptausgabe und bei Fehlern das genannte Log.
 In dieser Reihenfolge:
 
 1. Falls ein Entwurf unter `docs/entwurf/` entstanden ist: Nutzer fragen, ob er in den Graveyard verschoben werden soll; Empfehlung abgeben. Bei Zustimmung verschieben.
-2. Geänderte Dateien gemäss Abschnitt «Arbeitskopie und Dateien» zurückschreiben.
-3. Dem Nutzer den kopierfertigen Befehl für die fünf Prüfungen geben:
-   `cd /Volumes/priv/taflux-public && bash scripts/pruefungen.sh`
+2. Die Änderungen als Patch nach `docs/uebergabe/` legen (Abschnitt «Patch, Prüfung, Commit»).
+3. Dem Nutzer den kopierfertigen Befehl aus demselben Abschnitt geben. Er wendet den Patch an und startet die fünf Prüfungen. Die Commit-Nachricht steht gleich darunter.
 4. In derselben Antwort alle neuen oder geänderten `biome-ignore` zur Genehmigung vorlegen.
 5. Auf die Prüfausgabe warten und mit der Baseline vergleichen. Fehler zuerst untersuchen und beheben.
-6. Eine Commit-Nachricht erst ausgeben, wenn alle fünf Prüfungen grün sind, alle `biome-ignore` genehmigt sind und der Nutzer «OK» gibt.
+6. Der Nutzer committet mit der bereits gelieferten Nachricht, sobald alle fünf Prüfungen grün und alle `biome-ignore` genehmigt sind.
 
 ### 5.5 Nur Dokumentation geändert
 
@@ -168,7 +167,7 @@ In dieser Reihenfolge:
   cd /Volumes/priv/taflux-public && pnpm build && pnpm --filter @taflux/mcp-server exec vitest run test/doc-references.test.ts
   ```
 
-- Ist der Test grün, Commit-Nachricht ausgeben; ein zusätzliches «OK» ist nicht nötig.
+- Die Commit-Nachricht zusammen mit dem Befehl ausgeben. Ist der Test grün, committet der Nutzer.
 
 - Sobald eine Datei ausserhalb von `docs/` geändert wurde – auch nur ein Codekommentar –, gilt der normale Ablauf.
 
@@ -177,6 +176,45 @@ In dieser Reihenfolge:
 - Browser-Tests einmalig auf dem Mac einrichten: `pnpm --filter @taflux/editor exec playwright install chromium`. Bei Chromium einer anderen Playwright-Version `PW_CHROMIUM_PATH=<pfad>/chrome` setzen (in `playwright.config.ts` vorgesehen). Test-Harness: `packages/editor/e2e/harness/`; Ansichten über URL-Parameter (`?view=note`, `&long=1`, `&levels=1`, `?view=app`). Neue Tests benötigen oft nur eine neue Harness-Ansicht.
 - Beispiel-, Demo- und Testdaten vor dem Ersetzen inhaltlich mit dem bisherigen Bestand vergleichen. Vor dem Löschen auflisten, was entfällt.
 - Die Demo «Ingenieurbüro» wird ausschliesslich durch `taflux demo init` aus `packages/mcp-server/src/demo/fixture-ingenieurbuero.ts` erzeugt. Nicht von Hand ändern.
+
+<a id="tfx-3476a30"></a>
+
+### 5.7 Patch, Prüfung, Commit
+
+Besteht ein Auftrag aus mehreren Commits, arbeiten Nutzer und KI gleichzeitig: Der Nutzer prüft und committet eine Änderung, die KI bereitet währenddessen die nächste vor.
+
+1. **Die KI liefert je Commit einen Patch** (eine Datei mit allen Änderungen) nach `docs/uebergabe/<thema>.patch`. Vorher prüft sie per Prüfsumme, dass er auf den Stand des Nutzers passt.
+2. **Die KI gibt in derselben Antwort** einen einzigen Befehl, das erwartete Ergebnis (Zahl der Dateien und Testzahlen) und die Commit-Nachricht dazu.
+
+   ```bash
+   cd /Volumes/priv/taflux-public && git apply --index docs/uebergabe/<thema>.patch && git status --short && caffeinate -i bash scripts/checks.sh
+   ```
+
+   Sind nur Dateien unter `docs/` geändert, steht am Ende statt der fünf Prüfungen der Verweis-Test (Abschnitt «Nur Dokumentation geändert»).
+3. **Der Nutzer führt den Befehl aus** und sieht die Änderungen durch. Ist alles grün, committet er sofort mit der gelieferten Nachricht und schickt die Ausgabe. Unterdessen bereitet die KI den nächsten Patch vor, sofern er beauftragt ist. Er baut auf dem vorherigen auf.
+4. **Die KI prüft die Ausgabe** und liefert den nächsten Patch, wieder mit Befehl und Commit-Nachricht. Eine Antwort enthält immer nur einen Patch, damit keine Nachricht zum falschen Commit gerät.
+
+- Ist eine Prüfung rot, committet der Nutzer nicht. Die KI liefert keinen nächsten Patch, bis die Ursache bekannt ist. Ändert sich dabei der Patch, liefert sie auch die Commit-Nachricht neu. Wird ein Test ohne Änderung beim zweiten Lauf grün, liegt die Entscheidung über das weitere Vorgehen beim Nutzer.
+- Ändert der Nutzer etwas am Patch, passt die KI die folgenden Patches an.
+- Alle Commits eines Auftrags kommen in denselben Branch und denselben Pull Request, ausser der Nutzer entscheidet anders.
+
+<a id="tfx-272a867"></a>
+
+### 5.8 Commit-Nachrichten
+
+Auf Englisch, kurz und ohne Kenntnis des Gesprächs verständlich:
+
+```text
+feat(version): Give taflux one version, 0.3.0-alpha.1 (ADR 0127)
+
+- The version stands only in the package.json at the top. Server and editor take it over when they are built.
+- New guide: what the number means, alpha and beta, how to release with a Git tag.
+```
+
+- **Titel:** `<Art>(<Bereich>): <Was sich ändert>`. Arten: `feat`, `fix`, `refactor`, `docs`, `test`, `chore`. Gibt es einen ADR dazu, steht er in Klammern am Ende.
+- **Text:** höchstens vier Punkte, je ein bis zwei kurze Sätze. Sie sagen, was jetzt anders ist und, wenn nicht offensichtlich, warum.
+- **Weglassen:** Listen geänderter Dateien, Testzahlen, den Weg dorthin und Nummern aus dem Gespräch («Schritt 2», «Commit 3»).
+- Muss jemand nach dem Update etwas tun, steht das als eigener Punkt.
 
 <a id="tfx-277dd97"></a>
 
@@ -243,6 +281,7 @@ Der Bericht enthält:
 - Einen Fehler vollständig beschreiben: Was ist passiert? Wer bemerkt ihn wann? Was gilt jetzt? Tritt er nur in Tests auf, ausdrücklich sagen.
 - Rückfragen nennen knapp den Sachverhalt, die konkreten Auswirkungen der Varianten und die Empfehlung.
 - Auszuführende Befehle vollständig und kopierfertig mit erwartetem Ergebnis angeben; blosse Verweise genügen nicht.
+- Dinge beim Inhalt nennen, nicht mit eigenen Nummern: «die Übersetzung des Prüfskripts», nicht «Commit 3».
 - Bei mehrstufigen Abläufen zuerst kurz Ziel und Zweck erklären, dann nur den nächsten Schritt mit Befehl und erwartetem Ergebnis geben. Erst nach der Rückmeldung den folgenden Schritt nennen.
 - Mehrminütige Befehle auf dem Mac mit `caffeinate -i` ausführen.
 

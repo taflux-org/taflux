@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
  * keep two vectors for one text.
  */
 
-const ROOT = join(import.meta.dirname, "..", "..", "..");
+const ROOT = join(import.meta.dirname, "../../..");
 // Up to the line that holds only the closing parenthesis.
 const TABLE = /CREATE TABLE IF NOT EXISTS cache\.embeddings \(\s*\n([\s\S]*?)\n\s*\)/;
 const norm = (s: string) => s.replace(/\s+/g, " ").trim();

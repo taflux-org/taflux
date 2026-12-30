@@ -44,8 +44,9 @@ compose() {
   cd "$APP"
   docker compose --project-name taflux --project-directory "$APP" \
     --env-file "$SECRETS" --env-file "$APP/host.env" \
-    -f compose.yaml -f compose.models-external.yaml -f compose.idp.yaml -f compose.https.yaml \
-    -f compose.inside-host-sign-in.yaml -f compose.app.yaml "$@"
+    -f compose.yaml -f docker/compose/compose.models-external.yaml \
+    -f docker/compose/compose.idp.yaml -f docker/compose/compose.https.yaml \
+    -f docker/compose/compose.inside-host-sign-in.yaml -f compose.app.yaml "$@"
 }
 tag() { cat "$APP/tag" 2>/dev/null || true; }
 has_images() {
@@ -121,7 +122,9 @@ case $command in
     # `docker/` holds nothing but these settings; an old file must not stay.
     rm -rf "$APP/docker"
     mv "$APP/new/docker" "$APP/docker"
-    install -m 0644 "$APP/new/"compose*.yaml "$APP/new/deploy/infomaniak/app/compose.app.yaml" "$APP/"
+    # The same for Compose files that used to be here.
+    rm -f "${APP:?}/"compose*.yaml
+    install -m 0644 "$APP/new/compose.yaml" "$APP/new/deploy/infomaniak/app/compose.app.yaml" "$APP/"
     install -m 0755 "$APP/new/deploy/infomaniak/app/server.sh" /usr/local/sbin/taflux-app.new
     mv /usr/local/sbin/taflux-app.new /usr/local/sbin/taflux-app
     chmod -R a+rX "$APP/docker"

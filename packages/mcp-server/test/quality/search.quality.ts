@@ -36,7 +36,7 @@ import { isExpected, QUERIES, type QualityQuery } from "./queries.js";
  *
  * WHAT it does: builds the large demo into a folder under /tmp, reads it
  * with the real models (embedding and reranker on the machine, as in
- * INSTALL.md) into a database of its own, `taflux_quality`, on the server
+ * docs/technical/guides/development-setup.md) into a database of its own, `taflux_quality`, on the server
  * of TAFLUX_TEST_PG_URL, and asks each request of `queries.ts` twice:
  * without the reranker and with it reading every time (the bound needs its
  * score also where the operator's setting would not
@@ -66,7 +66,7 @@ function dbName(): string {
 const DB_NAME = dbName();
 /**
  * Fixed `/tmp`, not `os.tmpdir()`: on macOS that is a folder under
- * /var/folders, and the table was not where TEST.md says.
+ * /var/folders, and the table was not where docs/technical/guides/run-tests.md says.
  */
 const TMP = "/tmp";
 const OUT_FILE = join(TMP, "suchqualitaet.md");
@@ -76,7 +76,7 @@ const GAP_K = 10;
 
 /**
  * The model settings: the operator's environment where set, otherwise the
- * values of INSTALL.md (models on this machine, 2560 numbers, shortened
+ * values of docs/technical/guides/development-setup.md (models on this machine, 2560 numbers, shortened
  * search vector of 256). Without the key the models answer 401.
  */
 function modelEnv(): NodeJS.ProcessEnv {

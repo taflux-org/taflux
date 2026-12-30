@@ -194,6 +194,8 @@ People judge; taflux only points something out.
 | [0052](../../adr/0052-apache-2-0-fuer-das-ganze-repository.md) | Apache License 2.0. |
 | [0089](../../adr/0089-node-26-pnpm-installed-by-npm-on-debian-bookworm.md) | Node.js 26. |
 | [0123](../../adr/0123-the-taflux-image-builds-on-debian-trixie.md) | The taflux image builds on Debian trixie. |
+| [0126](../../adr/0126-the-added-compose-files-stand-in-docker-compose.md) | Where the Compose files are. |
+| [0127](../../adr/0127-one-version-in-one-place-semantic-versioning-with-alpha-and-beta.md) | How versions are numbered. |
 | [0090](../../adr/0090-tsdown-builds-the-packages-instead-of-tsup.md) | tsdown builds the packages. |
 | [0091](../../adr/0091-biome-lints-instead-of-eslint-no-formatter-yet-typescript-7-only.md) | Biome checks the code. |
 | [0092](../../adr/0092-biome-formats-the-code-two-spaces-width-120-imports-sorted.md) | Biome formats the code. |

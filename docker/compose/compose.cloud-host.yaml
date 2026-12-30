@@ -1,0 +1,161 @@
+# taflux: the server of the cloud endpoint (ADR 0116). It runs alone, without
+# compose.yaml, on a server of its own, for example in a DMZ:
+#
+#   docker compose -f compose.cloud-host.yaml up -d
+#
+# This file is copied to that server, into one folder with its .env, and
+# started there. From this repository, only with `--project-directory .` in
+# its top folder: its .env is expected there.
+#
+# The inside server uses compose.yaml with compose.inside-host.yaml.
+# Guide: docs/technical/guides/run-the-cloud-endpoint-on-its-own-server.md.
+#
+# This server knows nothing of the inside: no address, no password, no folder
+# of the knowledge base. It opens no connection to it. The inside fetches.
+#
+# Two entrances with HTTPS, so that a firewall can tell them apart:
+#   gateway-agents  8850  for the agents: /mcp and what sign-in needs
+#   gateway-inside  8852  for the inside server only: /inbox, /counts
+#
+# In .env on this server:
+#   TAFLUX_IMAGE              the taflux image, copied from the inside server
+#   TAFLUX_HTTPS_HOST         the name in the certificate
+#   TAFLUX_HTTPS_DIR          the folder with the certificate
+#   TAFLUX_INBOX_TOKEN        shown by the index service
+#   TAFLUX_INBOX_FETCH_TOKEN  shown by the editor backend, another one
+#   TAFLUX_AGENT_PERSON_*     the person on whose behalf the agents act; not
+#                             with compose.cloud-host-sign-in.yaml
+#   TAFLUX_HTTPS_BIND_CLOUD, TAFLUX_HTTPS_BIND_INSIDE
+#                             who reaches an entrance; default 127.0.0.1
+#
+# Needs Docker Compose 2.24.4 or newer (`configs.content`).
+
+name: taflux-cloud-host
+
+services:
+  taflux-cloud:
+    image: ${TAFLUX_IMAGE:?set it in .env (the taflux image)}
+    # Never fetch it from the internet: it is copied here.
+    pull_policy: never
+    environment: &cloud-env
+      TAFLUX_TRUST_SPACE: cloud
+      TAFLUX_ACTOR: agent
+      TAFLUX_PROFILE: write-only
+      TAFLUX_TRANSPORT: http
+      TAFLUX_HTTP_PORT: "8848"
+      TAFLUX_GIT_AUTHOR_NAME: ${TAFLUX_CLOUD_AUTHOR_NAME:-taflux-cloud-agent}
+      TAFLUX_GIT_AUTHOR_EMAIL: ${TAFLUX_CLOUD_AUTHOR_EMAIL:-cloud-agent@taflux.invalid}
+      # No folder of the knowledge base; the image sets /bundle.
+      TAFLUX_BUNDLE_ROOT: ""
+      TAFLUX_STATE_DIR: /state
+      TAFLUX_INBOX_DIR: /inbox
+      TAFLUX_INBOX_TOKEN: ${TAFLUX_INBOX_TOKEN:?set it in .env}
+      TAFLUX_INBOX_FETCH_TOKEN: ${TAFLUX_INBOX_FETCH_TOKEN:?set it in .env (another one than TAFLUX_INBOX_TOKEN)}
+      # Fail-closed: with neither a person nor sign-in, the endpoint must not
+      # start. If all three were empty, one that only writes would start and
+      # let everybody write without a name. So the ID is never empty:
+      # without a value it is one that taflux refuses.
+      # compose.cloud-host-sign-in.yaml empties all three.
+      TAFLUX_SINGLE_PERSON_ID: ${TAFLUX_AGENT_PERSON_ID:-NOT-SET}
+      TAFLUX_SINGLE_PERSON_NAME: ${TAFLUX_AGENT_PERSON_NAME:-}
+      TAFLUX_SINGLE_PERSON_GROUPS: ${TAFLUX_AGENT_PERSON_GROUPS:-}
+    volumes:
+      - inbox:/inbox
+      - state:/state
+    # Internal: from here nothing reaches the internet or another server.
+    networks: [dmz]
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8848/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    # The image runs as its own user; it writes only into the two volumes and
+    # into /tmp (the inbox as one file, before it is handed out).
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  gateway-agents:
+    image: &rpxy ghcr.io/junkurihara/rust-rpxy:0.14.1@sha256:9370d23eeedbe43c9b637e7ab883c60dee732bee85e1d9476f5c6067dd977a03
+    environment: &rpxy-env
+      LOG_LEVEL: info
+      # rpxy does not read these two (reason: compose.https.yaml).
+      TAFLUX_HTTPS_HOST: ${TAFLUX_HTTPS_HOST:?set it in .env (the name in the certificate)}
+      TAFLUX_HTTPS_HTTP_VERSION: ${TAFLUX_HTTPS_HTTP_VERSION:-2}
+    ports:
+      - "${TAFLUX_HTTPS_BIND_CLOUD:-127.0.0.1}:${TAFLUX_HTTPS_PORT_CLOUD:-8850}:8443/tcp"
+      - "${TAFLUX_HTTPS_BIND_CLOUD:-127.0.0.1}:${TAFLUX_HTTPS_PORT_CLOUD:-8850}:8443/udp"
+    volumes:
+      - &certificate
+        type: bind
+        source: ${TAFLUX_HTTPS_DIR:?set it in .env (folder with the certificate)}/server
+        target: /certificate
+        read_only: true
+        bind: { create_host_path: false }
+    configs: [{ source: rpxy-agents, target: /etc/rpxy.toml }]
+    networks: [dmz, edge]
+    depends_on: [taflux-cloud]
+    # rpxy starts as root and changes to its own user: these three rights.
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  gateway-inside:
+    image: *rpxy
+    environment: *rpxy-env
+    ports:
+      - "${TAFLUX_HTTPS_BIND_INSIDE:-127.0.0.1}:${TAFLUX_HTTPS_PORT_INSIDE:-8852}:8443/tcp"
+    volumes: [*certificate]
+    configs: [{ source: rpxy-inside, target: /etc/rpxy.toml }]
+    networks: [dmz, edge]
+    depends_on: [taflux-cloud]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+# Every path is named. rpxy answers 404 to all others, so an agent does not
+# even reach the addresses that are meant for the inside.
+configs:
+  rpxy-agents:
+    content: |
+      listen_port_tls = 8443
+      public_https_port = ${TAFLUX_HTTPS_PORT_CLOUD:-8850}
+      [apps.agents]
+      server_name = "${TAFLUX_HTTPS_HOST}"
+      tls = { tls_cert_path = "/certificate/cert.pem", tls_cert_key_path = "/certificate/key.pem" }
+      reverse_proxy = [
+        { path = "/mcp", upstream = [{ location = "taflux-cloud:8848" }] },
+        { path = "/health", upstream = [{ location = "taflux-cloud:8848" }] },
+        { path = "/auth/me", upstream = [{ location = "taflux-cloud:8848" }] },
+        { path = "/.well-known/oauth-protected-resource", upstream = [{ location = "taflux-cloud:8848" }] },
+      ]
+      [experimental.h${TAFLUX_HTTPS_HTTP_VERSION:-2}]
+  rpxy-inside:
+    content: |
+      listen_port_tls = 8443
+      [apps.inside]
+      server_name = "${TAFLUX_HTTPS_HOST}"
+      tls = { tls_cert_path = "/certificate/cert.pem", tls_cert_key_path = "/certificate/key.pem" }
+      reverse_proxy = [
+        { path = "/inbox", upstream = [{ location = "taflux-cloud:8848" }] },
+        { path = "/counts/requests", upstream = [{ location = "taflux-cloud:8848" }] },
+      ]
+
+networks:
+  dmz: { internal: true }
+  # Through this network Docker publishes the ports of the two entrances.
+  edge: {}
+
+volumes:
+  # New notes until the inside has fetched them.
+  inbox:
+  state:

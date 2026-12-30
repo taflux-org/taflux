@@ -11,7 +11,7 @@ import { parse } from "yaml";
  * hand the private key to a service that does not need it.
  */
 
-const ROOT = join(import.meta.dirname, "..", "..", "..");
+const ROOT = join(import.meta.dirname, "../../..");
 const read = (f: string) => readFileSync(join(ROOT, f), "utf8");
 
 interface Bind {
@@ -41,8 +41,8 @@ const load = (f: string): File =>
     })),
   }) as File;
 
-const https = load("compose.https.yaml");
-const rauthy = load("compose.rauthy-https.yaml");
+const https = load("docker/compose/compose.https.yaml");
+const rauthy = load("docker/compose/compose.rauthy-https.yaml");
 const NAMES = ["editor", "local", "cloud"];
 /** `${NAME:-default}` → default, also inside a longer text. */
 const defaults = (v: string): string => v.replace(/\$\{[A-Z0-9_]+:-([^{}]*)\}/g, "$1");
@@ -60,7 +60,7 @@ describe("compose.https.yaml", () => {
   });
 
   it("replaces the ports of compose.yaml; otherwise the entrance without encryption stays open", () => {
-    const text = read("compose.https.yaml");
+    const text = read("docker/compose/compose.https.yaml");
     expect(text.match(/^ {4}ports: !override$/gm)).toHaveLength(3);
     expect(text.match(/^ {4}volumes: !override\b/gm)).toHaveLength(3);
     for (const { content } of Object.values(https.configs)) expect(content).not.toMatch(/^listen_port\s*=/m);
@@ -101,7 +101,7 @@ describe("compose.https.yaml", () => {
   });
 
   it("also starts for one person: asks for nothing of an identity provider", () => {
-    expect(read("compose.https.yaml")).not.toMatch(/\$\{(TAFLUX_OIDC|TAFLUX_AUTH|RAUTHY)/);
+    expect(read("docker/compose/compose.https.yaml")).not.toMatch(/\$\{(TAFLUX_OIDC|TAFLUX_AUTH|RAUTHY)/);
   });
 });
 
@@ -149,7 +149,7 @@ describe("compose.rauthy-https.yaml", () => {
 describe(".env.example", () => {
   it("names every value the two files read", () => {
     const example = read(".env.example");
-    const text = read("compose.https.yaml") + read("compose.rauthy-https.yaml");
+    const text = read("docker/compose/compose.https.yaml") + read("docker/compose/compose.rauthy-https.yaml");
     const names = new Set([...text.matchAll(/\$\{([A-Z0-9_]+)/g)].map((m) => m[1]!));
     expect(names.size).toBeGreaterThan(10);
     for (const n of names) expect(example, n).toMatch(new RegExp(`^#?\\s*${n}=`, "m"));

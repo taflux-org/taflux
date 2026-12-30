@@ -6,7 +6,7 @@ Ordner (zum Beispiel eine externe Festplatte) und in S3 (verschlüsselt,
 zum Beispiel bei Infomaniak).
 
 > [!CAUTION]
-> **ACHTUNG: Diese Aufbauten sind unverschlüsselt und nur für einen einzigen
+> **ACHTUNG: So wie beschrieben sind diese Aufbauten unverschlüsselt und nur für einen einzigen
 > Rechner gedacht.**
 >
 > Alle Adressen sprechen HTTP ohne Verschlüsselung. Die Ports hängen darum
@@ -16,7 +16,7 @@ zum Beispiel bei Infomaniak).
 >
 > Sobald andere Rechner zugreifen, ist HTTPS Pflicht. Dafür ist
 > verantwortlich, wer taflux betreibt. Was es braucht:
-> [HTTP, «Encryption»](../technical/interfaces/http.md#encryption).
+> [Set up HTTPS](../technical/guides/set-up-https.md) (Englisch).
 
 | Datei | Für wen | Anmeldung | Wissen | Cloud-Agent | Quarantäne |
 | --- | --- | --- | --- | --- | --- |

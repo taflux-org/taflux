@@ -10,7 +10,7 @@
  *
  * With `--report <file>` nothing runs: `pnpm test` has just run the same files
  * with the same settings, and its report (Vitest, JSON) says how they ended.
- * scripts/pruefungen.sh and the Docker build do so, to run them once and not
+ * scripts/checks.sh and the Docker build do so, to run them once and not
  * twice. The CI runs them.
  */
 import { spawnSync } from "node:child_process";
@@ -123,7 +123,7 @@ if (!url) {
     "\n=== test:leak — PostgreSQL: MISSING (fehlt) ===\n" +
       "TAFLUX_TEST_PG_URL is not set: the leak attempts need PostgreSQL " +
       "and are not skipped without it.\n" +
-      "  docker compose -f compose.dev.yaml up -d --wait\n" +
+      "  docker compose -f docker/compose/compose.dev.yaml up -d --wait\n" +
       "  export TAFLUX_TEST_PG_URL=postgres://postgres:test@127.0.0.1:55432/taflux_test\n",
   );
   process.exit(1);

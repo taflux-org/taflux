@@ -1,0 +1,96 @@
+# taflux — sign-in with an Identity Provider (IdP) in Docker Compose
+#
+# Extends compose.yaml. Start both together, with exactly one file for the
+# IdP:
+#
+#   docker compose -f compose.yaml -f docker/compose/compose.idp.yaml -f docker/compose/compose.rauthy.yaml up -d
+#   docker compose -f compose.yaml -f docker/compose/compose.idp.yaml -f docker/compose/compose.keycloak.yaml up -d
+#
+# One file per IdP instead of profiles: Compose checks the required values
+# (${...:?}) of every service in a file, also those of a profile that is
+# switched off. With profiles, .env.mini would need the values of Keycloak too.
+#
+# Guides (German): docs/getting-started-demo/ (03 Mini-Firma with Rauthy,
+# 04 KMU with Keycloak). Decisions about signing in: ADR 0011, ADR 0012.
+#
+# WHY THE ADDRESSES END IN .localhost
+#
+# The browser and the editor backend must reach the IdP at the SAME
+# address: it stands in every token as the issuer, and taflux checks it.
+# `localhost` does not work for this: inside a container, it is the
+# container itself. The IdPs are therefore called `rauthy.localhost` and
+# `keycloak.localhost`:
+#  - Chrome resolves every name below `.localhost` to 127.0.0.1 by itself and
+#    treats it as a secure address, also with http. There, the browser
+#    arrives through the published port.
+#  - In the Docker network `taflux`, the same name is an alias of the
+#    container of the IdP.
+#  - Inside the container, the IdP listens on the same port as outside, so
+#    that name AND port are the same on both sides.
+# Without TLS: only on the loopback address. For HTTPS, add
+# compose.https.yaml and compose.rauthy-https.yaml.
+#
+# The IdP is in the network `taflux` (where the endpoints ask it), in `dmz`
+# (where the cloud endpoint asks it) and in `edge` (where Docker publishes
+# the port). The services of taflux still have no way out.
+
+x-oidc-agent: &oidc-agent
+  TAFLUX_AUTH: oidc
+  # The person comes from the token of the IdP. The values for a single
+  # person from compose.yaml (x-agent-person) stay empty; otherwise the
+  # endpoint does not start (ADR 0016, ADR 0051).
+  TAFLUX_SINGLE_PERSON_ID: ""
+  TAFLUX_SINGLE_PERSON_NAME: ""
+  TAFLUX_SINGLE_PERSON_GROUPS: ""
+  TAFLUX_OIDC_DISCOVERY_URL: ${TAFLUX_OIDC_DISCOVERY_URL:?set it in .env}
+  TAFLUX_OIDC_GROUPS_CLAIM: ${TAFLUX_OIDC_GROUPS_CLAIM:-groups}
+
+services:
+  # ---- Editor backend: the sign-in page of the IdP -------------------------
+  taflux-editor:
+    environment:
+      TAFLUX_AUTH: oidc
+      TAFLUX_OIDC_DISCOVERY_URL: ${TAFLUX_OIDC_DISCOVERY_URL:?set it in .env}
+      TAFLUX_OIDC_CLIENT_ID: ${TAFLUX_OIDC_CLIENT_ID:-taflux-editor}
+      TAFLUX_OIDC_CLIENT_SECRET: ${TAFLUX_OIDC_CLIENT_SECRET:?set it in .env}
+      # Rauthy hands out the groups only with the scope `groups`.
+      TAFLUX_OIDC_SCOPES: ${TAFLUX_OIDC_SCOPES:-openid profile email groups}
+      TAFLUX_OIDC_GROUPS_CLAIM: ${TAFLUX_OIDC_GROUPS_CLAIM:-groups}
+      # The address at which the browser sees the editor (gateway-editor).
+      # The address the IdP leads back to depends on it:
+      # http://localhost:8848/auth/callback/idp
+      TAFLUX_PUBLIC_URL: ${TAFLUX_EDITOR_PUBLIC_URL:-http://localhost:8848}
+      # Fixed in .env, not new at every start: otherwise everybody would be
+      # signed out after every restart.
+      TAFLUX_AUTH_SECRET: ${TAFLUX_AUTH_SECRET:?set it in .env (32 or more characters)}
+      # The sign-in data (sessions, a copy of the person from the IdP) is in a
+      # database of its own, taflux_auth, outside the knowledge base and the
+      # search databases (docs/graveyard/entwurf/anmeldung.md §5). Losing it is
+      # harmless: everybody signs in again.
+      TAFLUX_AUTH_DB_URL: postgres://taflux_auth:${TAFLUX_PG_AUTH_PASSWORD:?set it in .env}@postgres:5432/taflux_auth
+      # A single person and an IdP exclude each other (ADR 0016): leave empty.
+      TAFLUX_SINGLE_PERSON_ID: ""
+      TAFLUX_SINGLE_PERSON_NAME: ""
+      TAFLUX_SINGLE_PERSON_GROUPS: ""
+    volumes:
+      - ${TAFLUX_BUNDLE_DIR:-./bundle}:/bundle
+
+  # roles.sh creates the database taflux_auth if this password is set: at the
+  # first start. In an existing database, do it by hand:
+  # docker compose exec -T postgres bash /usr/local/bin/taflux-roles.sh
+  postgres:
+    environment:
+      TAFLUX_PG_AUTH_PASSWORD: ${TAFLUX_PG_AUTH_PASSWORD:?set it in .env}
+
+  # ---- Agents' endpoints: tokens of the IdP (ADR 0012) ----------------------
+  # The IdP must write the endpoint into the token as the audience
+  # (Keycloak: audience mapper; Rauthy: default_aud).
+  taflux-local:
+    environment:
+      <<: *oidc-agent
+      TAFLUX_PUBLIC_URL: ${TAFLUX_LOCAL_PUBLIC_URL:-http://localhost:8849}
+
+  taflux-cloud:
+    environment:
+      <<: *oidc-agent
+      TAFLUX_PUBLIC_URL: ${TAFLUX_CLOUD_PUBLIC_URL:-http://localhost:8850}

@@ -8,8 +8,7 @@ dafür zu bauen wäre und was bis dahin gilt.
 
 ## Bis dahin: Änderungen von aussen von Hand, danach neu indexieren
 
-Es gilt weiter die Betriebsregel aus ADR 0014, Punkt 8 (`INSTALL.md`,
-«Betriebsregel»): Nur das Konto, unter dem der taflux-Server läuft, hat
+Es gilt weiter die Betriebsregel aus ADR 0014, Punkt 8: Nur das Konto, unter dem der taflux-Server läuft, hat
 Schreibrechte auf das git-Repository mit dem Wissen.
 
 Muss doch etwas an taflux vorbei geändert werden, etwa viele Dateien auf
@@ -30,8 +29,7 @@ einmal:
      bestätigt eine andere Person.
    - Eine neue Überschrift ohne Abschnitts-ID sperrt die Datei für
      Schreibvorgänge, bis ein Mensch sie im Editor aufnimmt (Quarantäne →
-     «In Quarantäne aufnehmen») oder entfernt ([`operations-handbook.md`](../operations-handbook.md),
-     Abschnitt zu Text ohne Abschnitts-ID).
+     «In Quarantäne aufnehmen») oder entfernt ([Ways to write a note](../technical/runtime/ways-to-write-a-note.md#text-that-waits-in-quarantine)).
 4. **Neu indexieren:** Der Indexdienst sieht den neuen Commit bei seiner
    nächsten Prüfung, spätestens nach 5 Minuten (ADR 0007). Wer nicht warten
    will, baut den Index im Editor neu (Einstellungen, als admin) oder mit dem

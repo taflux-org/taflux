@@ -15,7 +15,7 @@ import {
 } from "../src/index.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const fixtures = join(__dirname, "..", "..", "..", "fixtures");
+const fixtures = join(__dirname, "fixtures");
 const read = (name: string) => readFileSync(join(fixtures, name), "utf8");
 
 describe("§9.1 parsing & stable IDs", () => {

@@ -6,9 +6,9 @@ tags: [guide, sign-in, oidc, server, dmz, rauthy]
 status: draft
 generated: { by: "claude/opus-5.6", at: "2026-12-28T10:30:00Z" }
 x-doc-code:
-  - compose.idp-host.yaml
-  - compose.cloud-host-sign-in.yaml
-  - compose.inside-host-sign-in.yaml
+  - docker/compose/compose.idp-host.yaml
+  - docker/compose/compose.cloud-host-sign-in.yaml
+  - docker/compose/compose.inside-host-sign-in.yaml
   - docker/haproxy/idp-link.cfg
   - packages/mcp-server/src/auth/agent-tokens.ts
 ---
@@ -44,7 +44,7 @@ service `idp-link` can use it.
 
 If your company has one, go on with [step 2](#2-enter-the-addresses-at-the-identity-provider).
 
-For Rauthy, copy `compose.idp-host.yaml` to the third server, and a [certificate](set-up-https.md#1-get-a-certificate)
+For Rauthy, copy `docker/compose/compose.idp-host.yaml` to the third server, and a [certificate](set-up-https.md#1-get-a-certificate)
 for its name: `server/cert.pem` and `server/key.pem`. The user 10001 must be able to read them. In a `.env` there:
 
 ```bash
@@ -100,7 +100,8 @@ addresses belong there:
 
 ## 3. The server of the cloud endpoint
 
-Copy `compose.cloud-host-sign-in.yaml` and `docker/haproxy/idp-link.cfg` there, in the same folders as here. In `.env`:
+Copy `docker/compose/compose.cloud-host-sign-in.yaml` there, next to `compose.cloud-host.yaml`, and
+`docker/haproxy/idp-link.cfg` in the same folders as here. In `.env`:
 
 ```bash
 TAFLUX_IDP_HOST=taflux-idp.example.com
@@ -135,9 +136,9 @@ In `.env`, enter the same `TAFLUX_IDP_*` values, and the values for the editor f
 but it has no effect here. `ca.pem` in `TAFLUX_CLOUD_CA_DIR` must contain the authorities of both other servers.
 
 ```bash
-docker compose -f compose.yaml -f compose.idp.yaml -f compose.https.yaml \
-  -f compose.inside-host.yaml -f compose.inside-host-search.yaml \
-  -f compose.inside-host-sign-in.yaml up -d
+docker compose -f compose.yaml -f docker/compose/compose.idp.yaml -f docker/compose/compose.https.yaml \
+  -f docker/compose/compose.inside-host.yaml -f docker/compose/compose.inside-host-search.yaml \
+  -f docker/compose/compose.inside-host-sign-in.yaml up -d
 ```
 
 Do not add `compose.rauthy.yaml` or `compose.keycloak.yaml`: they would start a second identity provider.

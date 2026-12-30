@@ -90,7 +90,7 @@ compare() {
 # The names contain no space.
 # shellcheck disable=SC2013
 for image in $(grep -hoE '[a-z0-9./-]+:[A-Za-z0-9._-]+@sha256:[0-9a-f]{64}' \
-  Dockerfile docker/*/Dockerfile compose*.yaml | sort -u); do
+  Dockerfile docker/*/Dockerfile compose.yaml docker/compose/*.yaml | sort -u); do
   case "$image" in
     node:*) follow "$image" node:26-trixie-slim NODE_VERSION ;;
     postgres:*) follow "$image" postgres:18-trixie PG_VERSION ;;

@@ -92,6 +92,7 @@ license: Apache-2.0
 * [Set up taflux for development](guides/development-setup.md) - Build taflux and start the servers and the editor by hand, without Docker Compose for the services.
 * [Run the tests](guides/run-tests.md) - How to run the five checks, single tests and the measurements.
 * [Update the dependencies](guides/update-the-dependencies.md) - Where the versions of other projects are fixed, how to notice newer ones, and how to update them.
+* [Release a version](guides/release-a-version.md) - What the parts of a version number mean, what alpha and beta promise, and how to release a new version.
 * [Change the code](guides/change-the-code.md) - How to add a tool, a write rule or a setting, and which tests and documents belong to it.
 * [Connect an identity provider](guides/connect-an-identity-provider.md) - What to set up at the identity provider and in taflux, so that people and agents can sign in.
 * [Connect an agent app safely](guides/connect-an-agent-app.md) - What to set up in the app of an agent, so that closed knowledge does not leave the company through it.

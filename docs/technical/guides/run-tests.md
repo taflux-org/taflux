@@ -6,9 +6,9 @@ tags: [guide, tests, development]
 status: draft
 generated: { by: "claude/opus-5.6", at: "2026-12-27T08:00:00Z" }
 x-doc-code:
-  - scripts/pruefungen.sh
+  - scripts/checks.sh
   - package.json
-  - compose.dev.yaml
+  - docker/compose/compose.dev.yaml
   - packages/mcp-server/package.json
   - packages/mcp-server/src/indexer/test-harness.ts
   - packages/mcp-server/test/load/write.load.ts
@@ -31,12 +31,12 @@ pnpm --filter @taflux/editor exec playwright install chromium
 ## All five checks
 
 ```bash
-bash scripts/pruefungen.sh
+bash scripts/checks.sh
 ```
 
-Expected at the end: `ALLE FÜNF GRÜN` (all five passed). The script starts the database for the
+Expected at the end: `ALL FIVE PASSED`. The script starts the database for the
 tests, builds taflux and runs the checks one after the other. If one fails, the others still run, and
-the script names the log file. At the end of the tests, it shows the ten slowest test files; `laufzeiten.log` in the
+the script names the log file. At the end of the tests, it shows the ten slowest test files; `test-durations.log` in the
 same folder lists the time of every file and every test.
 
 The leak tests are part of `pnpm test`. The script does not run them a second time: it reads from the report how they
@@ -58,7 +58,7 @@ started by hand also takes `TAFLUX_FTS_*` from the terminal**.
 The tests need PostgreSQL. Without it, they fail at once with a message:
 
 ```bash
-docker compose -f compose.dev.yaml up -d --wait
+docker compose -f docker/compose/compose.dev.yaml up -d --wait
 export TAFLUX_TEST_PG_URL=postgres://postgres:test@127.0.0.1:55432/taflux_test
 ```
 
@@ -180,7 +180,7 @@ docker build --build-context pg=docker-image://taflux-pg-test .
 ## Clean up
 
 ```bash
-docker compose -f compose.dev.yaml down
+docker compose -f docker/compose/compose.dev.yaml down
 unset TAFLUX_TEST_PG_URL
 ```
 

@@ -10,7 +10,7 @@ import { parse } from "yaml";
  * what OpenStack keeps, a change to the DNS record of another name.
  */
 
-const ROOT = join(import.meta.dirname, "..", "..", "..");
+const ROOT = join(import.meta.dirname, "../../..");
 const DEPLOY = join(ROOT, "deploy", "infomaniak");
 const read = (...f: string[]) => readFileSync(join(ROOT, ...f), "utf8");
 const server = read("deploy/infomaniak/app/server.sh");
@@ -24,7 +24,7 @@ interface Service {
 const services = (yaml: string) =>
   (parse(yaml, { merge: true, logLevel: "error" }) as { services: Record<string, Service | null> }).services;
 /** The files in the order in which the server names them. */
-const files = [...server.matchAll(/-f (compose[a-z.-]*\.yaml)/g)].map((m) => m[1]!);
+const files = [...server.matchAll(/-f ((?:docker\/compose\/)?compose[a-z.-]*\.yaml)/g)].map((m) => m[1]!);
 const text = (f: string) => (f === "compose.app.yaml" ? app : read(f));
 const removed = [...app.slice(app.indexOf("\nservices:")).matchAll(/^ {2}([a-z-]+): !reset null$/gm)].map((m) => m[1]!);
 
@@ -32,10 +32,10 @@ describe("compose.app.yaml", () => {
   it("is the last file, after all it changes", () => {
     expect(files).toEqual([
       "compose.yaml",
-      "compose.models-external.yaml",
-      "compose.idp.yaml",
-      "compose.https.yaml",
-      "compose.inside-host-sign-in.yaml",
+      "docker/compose/compose.models-external.yaml",
+      "docker/compose/compose.idp.yaml",
+      "docker/compose/compose.https.yaml",
+      "docker/compose/compose.inside-host-sign-in.yaml",
       "compose.app.yaml",
     ]);
   });

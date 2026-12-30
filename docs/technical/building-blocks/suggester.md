@@ -10,7 +10,7 @@ x-doc-code:
   - packages/mcp-server/src/suggester/run.ts
   - packages/mcp-server/src/suggester/log.ts
   - packages/mcp-server/src/suggester/llm.ts
-  - compose.llm-external.yaml
+  - docker/compose/compose.llm-external.yaml
   - packages/mcp-server/src/operations/edge-suggestions.ts
   - packages/mcp-server/src/tools/edge-suggestions.ts
   - packages/knowledge-store/src/edge-suggestion-policy.ts

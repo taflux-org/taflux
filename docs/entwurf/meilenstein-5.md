@@ -67,7 +67,7 @@ Der Aufwand wird nicht als feste Zahl geführt, sondern laufend nachgeführt.
 
 **Offen:**
 
-- Die Leck-Tests (`test:leak`) laufen gegen PostgreSQL (`TEST.md` §2).
+- Die Leck-Tests (`test:leak`) laufen gegen PostgreSQL (`TEST.md`).
 - Die CI startet kein PostgreSQL; die Contract Tests dafür werden dort
   übersprungen. *Klein.*
 - Messwerte gibt es nur aus dem Lasttest
@@ -151,7 +151,7 @@ und in ADR 0022 beschrieben: was betroffen wäre und was nicht.
 von aussen. Bis dahin werden Änderungen von aussen von Hand gemacht und
 danach neu indexiert ([`further_dev/forgejo-und-pull-requests.md`](../further_dev/forgejo-und-pull-requests.md)).
 Bis dahin gilt die Betriebsregel: Nur der taflux-Server schreibt ins
-Repository (ADR 0014, Punkt 8; `INSTALL.md`, «Betriebsregel»).
+Repository (ADR 0014, Punkt 8).
 
 **Offen, klein:**
 

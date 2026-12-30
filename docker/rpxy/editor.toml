@@ -11,7 +11,7 @@
 # Ohne TLS: Der Port ist nur am Loopback des Rechners erreichbar. Was TLS hier
 # bringen wuerde und wann es dazukommt: docs/adr/0002-eingang-rpxy.md.
 # rpxy hoert pro Container auf genau einen HTTP-Port; deshalb ein Eingang je
-# Endpunkt (docs/run-in-containers.md §1).
+# Endpunkt (docs/technical/deployment/services-and-networks.md).
 
 # Innerhalb des Containers. Nicht 80: rpxy laeuft dort nicht als root.
 listen_port = 8080

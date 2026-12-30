@@ -1,0 +1,82 @@
+# taflux: the inside server, when the cloud endpoint has a server of its own
+# (ADR 0116). Used together with compose.yaml:
+#
+#   docker compose -f compose.yaml -f docker/compose/compose.inside-host.yaml up -d
+#
+# On the other server: compose.cloud-host.yaml.
+# Guide: docs/technical/guides/run-the-cloud-endpoint-on-its-own-server.md.
+#
+# In .env:
+#   TAFLUX_CLOUD_HOST         the name in the certificate of the other server
+#   TAFLUX_CLOUD_ADDRESS      its IP address
+#   TAFLUX_CLOUD_CA_DIR       the folder with ca.pem, the authority that
+#                             signed this certificate
+#   TAFLUX_CLOUD_PORT_INSIDE  its entrance for this server, default 8852
+#   TAFLUX_INBOX_TOKEN, TAFLUX_INBOX_FETCH_TOKEN
+#                             the same two values as on the other server
+
+services:
+  # These run on the other server now.
+  taflux-cloud: !reset null
+  gateway-cloud: !reset null
+  postgres-cloud: !reset null
+
+  # The only way to the other server. HAProxy passes the encrypted bytes on to
+  # exactly one address and opens nothing: the editor backend and the index
+  # service check the certificate of the other server themselves, and they
+  # keep having no way to the internet.
+  cloud-link:
+    image: haproxy:3.4.10-trixie@sha256:4eff623ebda98d7e7a456f2e6c416f29cb61db872cb726a2374aa34a03e0b8b6
+    # In the network `taflux`, the name of the other server leads here. So the
+    # address in the settings, the name in the certificate and the target
+    # agree.
+    networks:
+      taflux: { aliases: ["${TAFLUX_CLOUD_HOST:?set it in .env}"] }
+      cloud-egress: {}
+    # A file, not `configs` as for rpxy: Compose cannot put those into a
+    # container that is read only. HAProxy reads the target from here.
+    volumes: ["./docker/haproxy/cloud-link.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
+    environment:
+      TAFLUX_CLOUD_ADDRESS: ${TAFLUX_CLOUD_ADDRESS:?set it in .env (the IP address of the other server)}
+      TAFLUX_CLOUD_PORT_INSIDE: ${TAFLUX_CLOUD_PORT_INSIDE:-8852}
+      TAFLUX_CLOUD_PORT_DATABASE: ${TAFLUX_CLOUD_PORT_DATABASE:-8853}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  taflux-editor:
+    environment:
+      TAFLUX_INBOX_SOURCES: cloud=https://${TAFLUX_CLOUD_HOST}:${TAFLUX_CLOUD_PORT_INSIDE:-8852}/inbox/bundle
+      TAFLUX_INBOX_FETCH_TOKEN_CLOUD: ${TAFLUX_INBOX_FETCH_TOKEN:?set it in .env (another one than TAFLUX_INBOX_TOKEN)}
+      NODE_EXTRA_CA_CERTS: /https-ca/ca.pem
+    volumes: !override
+      - "${TAFLUX_BUNDLE_DIR:-./bundle}:/bundle"
+      - inbox-copy:/inbox-copy
+      - &authority
+        type: bind
+        source: ${TAFLUX_CLOUD_CA_DIR:?set it in .env (folder with ca.pem)}
+        target: /https-ca
+        read_only: true
+        bind: { create_host_path: false }
+
+  taflux-indexer:
+    environment:
+      # An endpoint that only writes has no database.
+      TAFLUX_INDEXER_SPACES: local
+      TAFLUX_PG_URL_CLOUD: ""
+      TAFLUX_COUNT_REQUESTS_CLOUD: ""
+      TAFLUX_INBOX_REMOVE_CLOUD: https://${TAFLUX_CLOUD_HOST}:${TAFLUX_CLOUD_PORT_INSIDE:-8852}/inbox/remove
+      NODE_EXTRA_CA_CERTS: /https-ca/ca.pem
+    volumes: !override
+      - "${TAFLUX_BUNDLE_DIR:-./bundle}:/bundle"
+      - *authority
+    networks: !override
+      taflux:
+        ipv4_address: ${TAFLUX_INDEXER_INSIDE_IP:-172.30.10.10}
+    depends_on: !override
+      postgres: { condition: service_healthy }
+
+networks:
+  # The way to the other server, for cloud-link alone.
+  cloud-egress: {}

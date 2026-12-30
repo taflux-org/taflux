@@ -13,7 +13,7 @@ import { parse } from "yaml";
  * runs on, or meet the models that really run there.
  */
 
-const ROOT = join(import.meta.dirname, "..", "..", "..");
+const ROOT = join(import.meta.dirname, "../../..");
 const KEY = "a-key-that-must-not-be-in-an-entry";
 let home: string;
 
@@ -182,7 +182,9 @@ describe("the automatic start of the models", () => {
 
   it("compose.linux.yaml gives both proxies the name they call the models by", () => {
     const read = (f: string) => readFileSync(join(ROOT, f), "utf8");
-    const { services } = parse(read("compose.linux.yaml")) as { services: Record<string, { extra_hosts: string[] }> };
+    const { services } = parse(read("docker/compose/compose.linux.yaml")) as {
+      services: Record<string, { extra_hosts: string[] }>;
+    };
     expect(Object.keys(services)).toEqual(["models", "llm-bridge"]);
     for (const s of Object.values(services)) expect(s.extra_hosts).toEqual(["host.docker.internal:host-gateway"]);
     for (const f of ["models", "llm"]) expect(read(`docker/rpxy/${f}.toml`)).toContain("host.docker.internal:808");

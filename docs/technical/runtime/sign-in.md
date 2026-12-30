@@ -11,7 +11,7 @@ x-doc-code:
   - packages/mcp-server/src/auth/agent-tokens.ts
   - packages/mcp-server/src/auth/protected-resource.ts
   - packages/mcp-server/src/auth/claims.ts
-  - compose.idp.yaml
+  - docker/compose/compose.idp.yaml
   - docker/postgres/roles.sh
 ---
 

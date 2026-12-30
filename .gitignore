@@ -10,31 +10,30 @@ dist/
 /demo-ingenieurbuero/
 # `taflux demo init demo-large --size large` (docs/graveyard/entwurf/demo-ausbau.md).
 /demo-large/
-# Compose: Geheimnisse und lokale Sicherungen bleiben draussen.
+# Docker Compose: local backups.
 /backups/
-# Die Wissensbasis ist ein eigenes Git-Repository (compose: ./bundle).
+# The knowledge base is a Git repository of its own (Compose: ./bundle).
 /bundle/
-# Die Umgebungsdateien der Vorfuehrungen (docs/getting-started-demo/) tragen
-# Passwoerter; die Vorlage .env.example bleibt eingecheckt.
-# Anmeldedaten des Editors (compose.idp.yaml) und die Daten der Vorfuehrungen.
+# Sign-in data of the editor (compose.idp.yaml), and the data of the demos.
 /state/
 /daten/
-# Die Geschichte der Meilensteine aus dem alten README: privat, nicht
-# veroeffentlicht (kommt ins private Repository).
+# The history of the milestones from the old README: private, not published.
 /HISTORY.md
-# Privat, nie in git (Plan 2026-11-27, Teil C2): Umgebungsdateien mit
-# Passwoertern (die Vorlage .env.example bleibt eingecheckt), Uebergaben
-# (eigenes privates Repository), Dateien der IDE, alte Lieferungen.
+# Files with real passwords and keys. The template and the example files of the
+# demos are in Git; a demo runs with a copy of its example, because a backup to
+# S3 adds the keys of the storage to it.
 /.env
 /.env.*
 !/.env.example
+!/.env.example.*
+# Private: handovers (a private repository of their own) and old deliveries.
 /docs/uebergabe/
 /.gitignore_KOPIE
 /Claude outputs/
 /.pg_search-source.tar.gz
-# Berichte und Anhänge von Vitest (JSON, JUnit, HTML, Blob).
+# Reports and attachments of Vitest (JSON, JUnit, HTML, blob).
 /.vitest/
 /packages/*/.vitest/
-# Projektdateien der IDE (IntelliJ, WebStorm)
+# Project files of the IDE (IntelliJ, WebStorm).
 *.iml
 /QUICK_CHANGE.md

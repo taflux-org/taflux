@@ -65,7 +65,7 @@ const dflt = (v: string): string => /^\$\{[A-Z_]+:-(.*)\}$/.exec(v)?.[1] ?? v;
 
 describe("compose.rauthy.yaml, compose.keycloak.yaml: one address for the IdP, inside and outside", () => {
   it("Rauthy: alias, public URL and port agree", async () => {
-    const c = await yaml("compose.rauthy.yaml");
+    const c = await yaml("docker/compose/compose.rauthy.yaml");
     const r = serviceOf(c, "rauthy");
     const [host, port] = r.environment.PUB_URL!.split(":");
     expect(host).toMatch(/\.localhost$/);
@@ -78,7 +78,7 @@ describe("compose.rauthy.yaml, compose.keycloak.yaml: one address for the IdP, i
   });
 
   it("Keycloak: alias, hostname and port agree", async () => {
-    const c = await yaml("compose.keycloak.yaml");
+    const c = await yaml("docker/compose/compose.keycloak.yaml");
     const k = serviceOf(c, "keycloak");
     const url = new URL(k.environment.KC_HOSTNAME!);
     expect(url.hostname).toMatch(/\.localhost$/);
@@ -89,8 +89,10 @@ describe("compose.rauthy.yaml, compose.keycloak.yaml: one address for the IdP, i
 
   it("the discovery addresses in .env.example point at those names", async () => {
     const env = await readFile(root(".env.example"), "utf8");
-    const rauthy = serviceOf(await yaml("compose.rauthy.yaml"), "rauthy").environment.PUB_URL;
-    const keycloak = new URL(serviceOf(await yaml("compose.keycloak.yaml"), "keycloak").environment.KC_HOSTNAME!).host;
+    const rauthy = serviceOf(await yaml("docker/compose/compose.rauthy.yaml"), "rauthy").environment.PUB_URL;
+    const keycloak = new URL(
+      serviceOf(await yaml("docker/compose/compose.keycloak.yaml"), "keycloak").environment.KC_HOSTNAME!,
+    ).host;
     expect(env).toContain(`http://${rauthy}/auth/v1/.well-known/openid-configuration`);
     expect(env).toContain(`http://${keycloak}/realms/taflux/.well-known/openid-configuration`);
   });
@@ -98,7 +100,7 @@ describe("compose.rauthy.yaml, compose.keycloak.yaml: one address for the IdP, i
 
 describe("compose.idp.yaml: the endpoints' addresses are the IdP's", () => {
   it("the editor's callback is registered at Keycloak and in the Rauthy fill script", async () => {
-    const c = await yaml("compose.idp.yaml");
+    const c = await yaml("docker/compose/compose.idp.yaml");
     const base = dflt(serviceOf(c, "taflux-editor").environment.TAFLUX_PUBLIC_URL!);
     const callback = `${base}/auth/callback/idp`;
     const realm = JSON.parse(await readFile(root("docker/auth/keycloak/taflux-realm.json"), "utf8")) as Realm;
@@ -110,7 +112,7 @@ describe("compose.idp.yaml: the endpoints' addresses are the IdP's", () => {
   });
 
   it("Keycloak puts both agent endpoints into the token's audience (ADR 0012)", async () => {
-    const c = await yaml("compose.idp.yaml");
+    const c = await yaml("docker/compose/compose.idp.yaml");
     const realm = JSON.parse(await readFile(root("docker/auth/keycloak/taflux-realm.json"), "utf8")) as Realm;
     const audiences = realm.clients
       .flatMap((x) => x.protocolMappers ?? [])
@@ -126,7 +128,7 @@ describe("compose.idp.yaml: the endpoints' addresses are the IdP's", () => {
 describe("compose.idp.yaml: no single person beside an IdP (ADR 0016)", () => {
   it("clears the single-person settings of compose.yaml for the editor", async () => {
     const base = await yaml("compose.yaml");
-    const idp = await yaml("compose.idp.yaml");
+    const idp = await yaml("docker/compose/compose.idp.yaml");
     // compose.yaml passes them through from .env …
     expect(serviceOf(base, "taflux-editor").environment.TAFLUX_SINGLE_PERSON_ID).toBe("${TAFLUX_SINGLE_PERSON_ID:-}");
     // … and with an IdP they are empty, whatever .env says. (taflux would
@@ -143,7 +145,7 @@ describe("compose.idp.yaml: no single person beside an IdP (ADR 0016)", () => {
   // neither, the person comes from the token.
   it("passes a person to the agent endpoints, and clears it beside the IdP", async () => {
     const base = await yamlMerged("compose.yaml");
-    const idp = await yamlMerged("compose.idp.yaml");
+    const idp = await yamlMerged("docker/compose/compose.idp.yaml");
     for (const svc of ["taflux-local", "taflux-cloud"]) {
       expect(serviceOf(base, svc).environment.TAFLUX_SINGLE_PERSON_ID).toBe(
         "${TAFLUX_AGENT_PERSON_ID:-${TAFLUX_SINGLE_PERSON_ID:-}}",
@@ -159,7 +161,7 @@ describe("compose.idp.yaml: no single person beside an IdP (ADR 0016)", () => {
 
 describe("compose.portal.yaml: the portal only writes", () => {
   it("write-only, with a client id, at its own loopback port", async () => {
-    const c = await yaml("compose.portal.yaml");
+    const c = await yaml("docker/compose/compose.portal.yaml");
     const p = serviceOf(c, "taflux-portal").environment;
     expect(p.TAFLUX_PROFILE).toBe("write-only");
     expect(p.TAFLUX_ACTOR).toBe("agent");
@@ -196,9 +198,9 @@ describe("compose files: the knowledge base folder is a setting", () => {
     expect(serviceOf(base, "taflux-indexer").volumes).toEqual([mount, "cloud-state:/cloud-state:ro"]);
     // The backup service reads it only.
     expect(serviceOf(base, "backup").volumes).toContain(`${mount}:ro`);
-    const portal = await yaml("compose.portal.yaml");
+    const portal = await yaml("docker/compose/compose.portal.yaml");
     expect(serviceOf(portal, "taflux-portal").volumes).toEqual([mount]);
-    const idp = await yaml("compose.idp.yaml");
+    const idp = await yaml("docker/compose/compose.idp.yaml");
     expect(serviceOf(idp, "taflux-editor").volumes).toContain(mount);
   });
 });
@@ -277,19 +279,19 @@ describe("one file per IdP", () => {
     // Compose checks the required values (${X:?}) of every service in a
     // file, even of a profile that is off. One file per IdP keeps the
     // Rauthy secrets out of the Keycloak setup and the other way round.
-    const idp = await yaml("compose.idp.yaml");
+    const idp = await yaml("docker/compose/compose.idp.yaml");
     // `postgres`: it only gets the password for the sign-in database
     // taflux_auth. Not an IdP.
     expect(Object.keys(idp.services).sort()).toEqual(["postgres", "taflux-cloud", "taflux-editor", "taflux-local"]);
-    for (const f of ["compose.rauthy.yaml", "compose.keycloak.yaml"]) {
+    for (const f of ["docker/compose/compose.rauthy.yaml", "docker/compose/compose.keycloak.yaml"]) {
       const c = await yaml(f);
       for (const svc of Object.values(c.services)) {
         expect(svc.profiles).toBeUndefined();
       }
     }
-    const raw = await readFile(root("compose.keycloak.yaml"), "utf8");
+    const raw = await readFile(root("docker/compose/compose.keycloak.yaml"), "utf8");
     expect(raw).not.toContain("RAUTHY_");
-    const raw2 = await readFile(root("compose.rauthy.yaml"), "utf8");
+    const raw2 = await readFile(root("docker/compose/compose.rauthy.yaml"), "utf8");
     expect(raw2).not.toContain("KEYCLOAK_");
   });
 });
@@ -325,7 +327,7 @@ describe("compose.yaml: the suggestion process and its LLM bridge (ADR 0085)", (
   });
 
   it("compose.llm-external.yaml: a model at a provider only with this file; the process itself still has no way out (ADR 0111)", async () => {
-    const add = await yamlMerged("compose.llm-external.yaml");
+    const add = await yamlMerged("docker/compose/compose.llm-external.yaml");
     expect(Object.keys(add.services).sort()).toEqual(["llm-egress", "taflux-suggester"]);
     const s = serviceOf(add, "taflux-suggester");
     // Only the settings change: no network of its own, so it stays inside.
@@ -349,7 +351,7 @@ describe("compose.yaml: the suggestion process and its LLM bridge (ADR 0085)", (
 
   it("compose.models-external.yaml: embedding model and reranker at a provider only with this file; no service gets a way out (ADR 0120)", async () => {
     const names = ["taflux-cloud", "taflux-editor", "taflux-indexer", "taflux-local", "taflux-suggester"];
-    const file = "compose.models-external.yaml";
+    const file = "docker/compose/compose.models-external.yaml";
     const base = await yamlMerged("compose.yaml");
     const add = await yamlMerged(file);
     expect(Object.keys(add.services).sort()).toEqual(["models", "models-egress", ...names]);

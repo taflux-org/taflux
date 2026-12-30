@@ -32,7 +32,7 @@ documented on purpose, so nobody mistakes them for guarantees.
   endpoint acts on her behalf and reads everything she may read; it never
   confirms. The ports listen on `127.0.0.1` only. For a team, or for any
   setup reachable from another machine, sign in at an identity provider
-  with OIDC (`compose.idp.yaml`, [`INSTALL.md`](INSTALL.md)). An agent
+  with OIDC (`compose.idp.yaml`, [Connect an identity provider](docs/technical/guides/connect-an-identity-provider.md)). An agent
   endpoint that should see less than the person gets a person of its own,
   a system user such as `claude-agent` with its own group
   (`TAFLUX_AGENT_PERSON_*` in `.env.example`).
@@ -61,8 +61,9 @@ documented on purpose, so nobody mistakes them for guarantees.
   only. `compose.https.yaml` adds HTTPS to the setups with Docker Compose
   ([Set up HTTPS](docs/technical/guides/set-up-https.md)); it encrypts, but it
   does not ask who somebody is. The index service uses one shared
-  token for all endpoints. Do not expose these setups beyond the machine or
-  an internal network.
+  token for all endpoints. Do not make these setups reachable from other
+  computers, not even in an internal network, without HTTPS and an identity
+  provider.
 - **Restoring from backup has been rehearsed only once,** with a small demo
   setup and a backup in a folder, not from S3. The procedures for restic and
   pgBackRest are described in [Restore a backup](docs/technical/guides/restore-a-backup.md); test a

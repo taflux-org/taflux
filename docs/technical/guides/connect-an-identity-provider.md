@@ -10,7 +10,7 @@ x-doc-code:
   - packages/mcp-server/src/auth/oidc.ts
   - packages/mcp-server/src/auth/agent-tokens.ts
   - packages/mcp-server/src/auth/protected-resource.ts
-  - compose.idp.yaml
+  - docker/compose/compose.idp.yaml
   - docker/auth/README.md
 ---
 
