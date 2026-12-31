@@ -134,6 +134,7 @@ One service writes the databases, and it can always start again from Git.
 | [0061](../../adr/0061-den-baum-eines-commits-einmal-listen.md) | The file tree is listed only once. |
 | [0066](../../adr/0066-kleiner-lauf-ohne-den-ganzen-baum.md) | A small pass does not list the whole tree. |
 | [0067](../../adr/0067-voller-lauf-in-portionen.md) | A full pass works in portions. |
+| [0129](../../adr/0129-the-directory-does-not-wait-for-the-vectors.md) | The directory does not wait for the vectors. |
 
 ## Review, edges and contradictions
 

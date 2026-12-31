@@ -1,6 +1,7 @@
 # Change log
 
 ## 2026-12-31
+* **Update**: The editor no longer depends on the embedding model for opening and writing. The pages about the index service and the models say so.
 * **Update**: For an agent, a section in quarantine does not exist. Before, an agent at the local endpoint could read and delete it if it knew the file. The pages about the quarantine and the tools say so.
 
 ## 2026-12-30

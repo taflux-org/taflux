@@ -93,7 +93,7 @@ to the internet and reach the models only through a proxy that passes on two pat
 
 | Model | What happens |
 | --- | --- |
-| Embedding | The index service tries again in the next pass. A search by an agent fails. The editor shows the results of the word search. |
+| Embedding | The index service tries again in the next pass. A search by an agent fails. The editor shows the results of the word search. Opening, writing and confirming a note works as before, also for new sections. |
 | Reranker | The search continues with the order it had before. |
 | Language model | The suggester tries a section up to 5 times. Everything else works as before. |
 

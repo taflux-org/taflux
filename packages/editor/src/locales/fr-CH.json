@@ -1242,6 +1242,7 @@
     "other": "« {bundle} » contient encore {count} fichiers ; seul un bundle vide est supprimé. Déplace d’abord ses notes."
   },
   "nav.unknownSection": "Cette section n’existe pas (ou plus), ou elle se trouve hors des bundles que cet éditeur lit.",
+  "nav.noteNotReady": "La note ne peut pas être ouverte pour l’instant : le serveur n’a pas encore lu la base de connaissances dans son répertoire, ou sa base de données ne répond pas.",
   "nav.toSearch": "Recherche",
   "results.heading": "Résultats dans « {view} »",
   "title.results": "{view} — Résultats — taflux",

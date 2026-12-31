@@ -5,7 +5,7 @@ import type { TargetCandidate } from "../lib/edges.js";
 import { useI18n } from "../lib/i18n.js";
 import { showSection } from "../lib/ui/scroll-to-section.js";
 import type { EdgeSuggestions } from "../lib/use-edge-suggestions.js";
-import { fetchNote, type OpenNote } from "../lib/use-open-note.js";
+import { askNote, type OpenNote } from "../lib/use-open-note.js";
 import { NoteBar } from "../panels/NoteBar.js";
 import { NotePanel } from "../panels/NotePanel.js";
 import { SectionLinkContext } from "../panels/Prose.js";
@@ -120,8 +120,9 @@ export function NoteDetail(props: {
       jump(note.file, target, "follow-edge");
       return;
     }
-    void fetchNote(adapter, { section_id: target }).then((found) => {
-      if (found) jump(found.file, target, "follow-edge");
+    void askNote(adapter, { section_id: target }).then((found) => {
+      if (found === "unavailable") props.onToast(t("nav.noteNotReady"), true);
+      else if (found) jump(found.file, target, "follow-edge");
       else props.onToast(t("nav.unknownSection"), true);
     });
   };
@@ -264,6 +265,18 @@ export function UnknownSectionDetail(props: { onToSearch: () => void }): JSX.Ele
         <button type="button" className="linkish" onClick={props.onToSearch}>
           {t("nav.toSearch")}
         </button>
+      </div>
+    </div>
+  );
+}
+
+/** The server cannot open notes right now; the page comes by itself once it can. */
+export function NoteNotReadyDetail(): JSX.Element {
+  const { t } = useI18n();
+  return (
+    <div className="detail">
+      <div className="empty" role="status" data-testid="note-not-ready">
+        <p>{t("nav.noteNotReady")}</p>
       </div>
     </div>
   );

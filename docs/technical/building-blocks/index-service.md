@@ -50,6 +50,10 @@ never gets into a database.
    are written in one transaction, so the search index always matches exactly one
    commit.
 
+The [directory](search-databases.md), from which the editor takes its lists, needs no vectors. It is
+written before step 4 ends, also if the embedding model does not answer. The editor then still finds
+every new section, while the search index stays at the commit before.
+
 Before a row goes into `taflux_cloud`, a second check, written separately,
 applies the same rule again. An error in one of the two checks is then not enough
 to let a confidential section through.
@@ -83,6 +87,7 @@ database and the model server.
 - [ADR 0030](../../adr/0030-ein-indexdienst-fuer-jeden-betrieb-sqlite-entfernt.md): the same index service in every installation
 - [ADR 0064](../../adr/0064-rollierende-konsistenzpruefung-je-bundle.md): the check of one bundle after another
 - [ADR 0077](../../adr/0077-index-service-reads-an-announced-commit-at-once.md): it reads an announced commit at once
+- [ADR 0129](../../adr/0129-the-directory-does-not-wait-for-the-vectors.md): the directory does not wait for the vectors
 
 ## See also
 

@@ -1059,6 +1059,7 @@ export type Key =
   | "srv.bundle_delete_protected"
   | "srv.bundle_delete_not_empty"
   | "nav.unknownSection"
+  | "nav.noteNotReady"
   | "nav.toSearch"
   | "results.heading"
   | "title.results"

@@ -98,31 +98,17 @@ class HarnessService implements IndexService {
   ready(): Promise<void> {
     if (!this.first) {
       this.first = (async () => {
-        const spaces: { name: string; url: string }[] = [];
-        for (const n of this.names) {
-          const db = await freshTestDatabase(n.db);
-          this.dbs.push(db);
-          spaces.push({ name: n.space, url: db.url });
-        }
-        const indexer = new Indexer({
-          git: new SystemGit(this.root),
-          embedder: this.embedder,
-          spaces,
-          log: () => undefined,
-          // The same settings as the endpoint, which reads them from the
-          // environment, and as the deployment's index service
-          // (bin/indexer.ts). Without them a TAFLUX_FTS_* or
-          // TAFLUX_VECTOR_* in the shell gave the endpoint another layout
-          // than the index: «not ready».
-          ...configuredVectorTuning(),
-        });
-        this.indexer = indexer;
+        // Once, also when a first pass fails (no embedding service) and is
+        // tried again: the deployment keeps its databases too, and the
+        // directory the failed pass wrote is in them (ADR 0129).
+        this.indexer ??= await this.create();
+        const indexer = this.indexer;
         await indexer.sync();
         // The deferred counts of the filtering spaces (Entscheid 24): read
         // the request log often, so a test waits milliseconds, not the
         // deployment's half second.
         const filtering = this.names.filter((n) => n.space !== this.names[0]?.space);
-        if (filtering.length) {
+        if (filtering.length && !this.answerer) {
           this.answerer = new CountAnswerer(
             indexer,
             filtering.map((n) => ({
@@ -139,6 +125,28 @@ class HarnessService implements IndexService {
       });
     }
     return this.first;
+  }
+
+  /** The databases and the index service over them. */
+  private async create(): Promise<Indexer> {
+    const spaces: { name: string; url: string }[] = [];
+    for (const n of this.names) {
+      const db = await freshTestDatabase(n.db);
+      this.dbs.push(db);
+      spaces.push({ name: n.space, url: db.url });
+    }
+    return new Indexer({
+      git: new SystemGit(this.root),
+      embedder: this.embedder,
+      spaces,
+      log: () => undefined,
+      // The same settings as the endpoint, which reads them from the
+      // environment, and as the deployment's index service
+      // (bin/indexer.ts). Without them a TAFLUX_FTS_* or
+      // TAFLUX_VECTOR_* in the shell gave the endpoint another layout
+      // than the index: «not ready».
+      ...configuredVectorTuning(),
+    });
   }
 
   /** The database of one space; only valid after `ready`. */

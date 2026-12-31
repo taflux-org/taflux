@@ -1240,6 +1240,7 @@
     "other": "\"{bundle}\" still holds {count} files; only an empty bundle is deleted. Move its notes first."
   },
   "nav.unknownSection": "This section does not exist (any more), or it lies outside the bundles this editor reads.",
+  "nav.noteNotReady": "The note cannot be opened right now: the server has not yet read the knowledge base into its directory, or its database does not answer.",
   "nav.toSearch": "Search",
   "results.heading": "Results in “{view}”",
   "title.results": "{view} — Results — taflux",

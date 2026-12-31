@@ -1240,6 +1240,7 @@
     "other": "«{bundle}» enthält noch {count} Dateien; gelöscht wird nur ein leeres Bundle. Verschiebe zuerst seine Notizen."
   },
   "nav.unknownSection": "Diesen Abschnitt gibt es nicht (mehr), oder er liegt ausserhalb der Bundles, die dieser Editor liest.",
+  "nav.noteNotReady": "Die Notiz lässt sich gerade nicht öffnen: Der Server hat die Wissensbasis noch nicht in sein Abschnittsverzeichnis eingelesen, oder seine Datenbank antwortet nicht.",
   "nav.toSearch": "Zur Suche",
   "results.heading": "Ergebnisse in «{view}»",
   "title.results": "{view} — Ergebnisse — taflux",

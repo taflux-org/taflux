@@ -57,7 +57,14 @@ import { SessionBar } from "./panels/SessionBar.js";
 import { AppBar, BarActions, BrandButton, ExplorerButton } from "./shell/AppBar.js";
 import { backLabel, backTitle } from "./shell/back-link.js";
 import { commandActions } from "./shell/command-actions.js";
-import { ForeignFileDetail, NoteDetail, PageBack, PendingDetail, UnknownSectionDetail } from "./shell/DetailPage.js";
+import {
+  ForeignFileDetail,
+  NoteDetail,
+  NoteNotReadyDetail,
+  PageBack,
+  PendingDetail,
+  UnknownSectionDetail,
+} from "./shell/DetailPage.js";
 import type { Jump, Selection } from "./shell/nav.js";
 import { previewItems } from "./shell/preview.js";
 import { RecallLine } from "./shell/RecallLine.js";
@@ -825,6 +832,8 @@ function Shell(props: {
         setCtx("all");
       }}
     />
+  ) : openNote.status === "unavailable" && ctx !== "quarantine" ? (
+    <NoteNotReadyDetail />
   ) : (
     // The note is still loading, or the entry was dealt with elsewhere. The
     // way on is the link back; the results page itself never comes here.
