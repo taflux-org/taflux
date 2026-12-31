@@ -4,7 +4,7 @@ import {
   type Delivers,
   movedHeadings,
   noSections,
-  oneSection,
+  readSections,
   relationEnds,
   reviewItems,
   searchHits,
@@ -205,6 +205,14 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
     { args: [], output: "filtered" },
     { reads: true, in_filtering: "read_write", delivers: searchHits },
   ),
+  // Several sections by address, from the same index, so a filtering space
+  // offers it too (ADR 0130). A list of files is no `args` entry: the tool
+  // keeps each section to readable bundles itself, and says so per section.
+  cap(
+    "read_sections",
+    { args: [], output: "filtered" },
+    { reads: true, in_filtering: "read_write", delivers: readSections },
+  ),
   // The sections similar to one a person reads, for the editor's panel
   // «Zusammenhang» (ADR 0075): the same index and readable bundles as
   // search_knowledge, without reranker. People only.
@@ -216,11 +224,6 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
     "read_note",
     { args: [{ name: "file", kind: "file" }], output: "addressed" },
     { reads: true, worktree: true, delivers: wholeNote },
-  ),
-  cap(
-    "read_section",
-    { args: [{ name: "file", kind: "file" }], output: "addressed" },
-    { reads: true, worktree: true, delivers: oneSection },
   ),
   cap(
     "list_relations",

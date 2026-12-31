@@ -3,14 +3,14 @@ from taflux_diagrams import Graph
 
 def diagram():
     g = Graph("Inside an endpoint: which operation uses which source",
-              "Every tool call passes the connection and the checks. Then one operation runs. Search reads the search "
-              "index. The lists of the editor read the directory. Reading a note reads its file. A write passes the "
+              "Every tool call passes the connection and the checks. Then one operation runs. Search and reading "
+              "sections use the search index. The lists of the editor read the directory. Reading a note reads its file. A write passes the "
               "commit gate and becomes one commit in the Git repository.",
               gap_x=62, gap_y=34)
     g.tile("client", "editor", 0, 1.5, "Editor or agent", "calls a tool")
     g.tile("http", "endpoint", 1, 1.5, "Connection", "sign-in, session")
     g.tile("tools", "gate", 2, 1.5, "Checks", "before every tool")
-    g.tile("search", "module", 3, 0, "Search", "search_knowledge")
+    g.tile("search", "module", 3, 0, "Search, read sections", "read_sections")
     g.tile("lists", "module", 3, 1, "Lists of the editor", "find_sections")
     g.tile("read", "module", 3, 2, "Read a note", "read_note")
     g.tile("write", "module", 3, 3, "Write, commit gate", "create_section")

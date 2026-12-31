@@ -220,6 +220,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0127](0127-one-version-in-one-place-semantic-versioning-with-alpha-and-beta.md) | taflux has one version, in one place, after Semantic Versioning, with alpha and beta | Accepted |
 | [0128](0128-for-an-agent-a-section-in-quarantine-does-not-exist.md) | For an agent, a section in quarantine does not exist | Accepted |
 | [0129](0129-the-directory-does-not-wait-for-the-vectors.md) | The directory does not wait for the vectors | Accepted |
+| [0130](0130-agents-read-several-sections-with-their-edges-in-one-call-from-the-search-index.md) | Agents read several sections with their edges in one call, from the search index | Accepted |
 
 ## Quellen zur Form
 

@@ -1,6 +1,8 @@
 # Change log
 
 ## 2026-12-31
+* **Update**: Agents read several sections with their edges in one call, also at the cloud endpoint. `read_sections` replaces `read_section`. The pages about the tools, the search, the mcp-server and the settings describe it.
+* **Update**: Corrected: the number of tools.
 * **Update**: The editor no longer depends on the embedding model for opening and writing. The pages about the index service and the models say so.
 * **Update**: For an agent, a section in quarantine does not exist. Before, an agent at the local endpoint could read and delete it if it knew the file. The pages about the quarantine and the tools say so.
 

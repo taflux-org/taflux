@@ -41,7 +41,7 @@ describe("E-tools-list, E-dual-return", () => {
       "promote_heading",
       "propose_vocabulary_term",
       "read_note",
-      "read_section",
+      "read_sections",
       "search_knowledge",
       "set_heading",
       "set_note_title",
@@ -57,8 +57,8 @@ describe("E-tools-list, E-dual-return", () => {
     expect(names).not.toContain("confirm");
 
     const res = (await client.callTool({
-      name: "read_section",
-      arguments: { file: AUTH, section_id: "sec-a01f22" },
+      name: "read_sections",
+      arguments: { sections: [{ file: AUTH, section_id: "sec-a01f22" }] },
     })) as { content: unknown[]; structuredContent: unknown };
     expect(Array.isArray(res.content)).toBe(true);
     expect(res.structuredContent).toBeDefined();
@@ -368,7 +368,7 @@ describe("O-create-invariants, O-one-commit", () => {
     // The heading with its colon stands in the body, intact.
     expect(md).toContain(TITLE);
     expect(fm).toContain("type: guideline");
-    // And read_section must round-trip the created content back.
+    // And read_note must round-trip the created content back.
     const back = await client.callTool({
       name: "read_note",
       arguments: { file: NEW_FILE },
@@ -453,11 +453,11 @@ describe("O-split-is-only-promotion (M4)", () => {
     expect(parts).toHaveLength(1);
 
     const read = await client.callTool({
-      name: "read_section",
-      arguments: { file: AUTH, section_id: parts[0]!.section_id },
+      name: "read_sections",
+      arguments: { sections: [{ file: AUTH, section_id: parts[0]!.section_id }] },
     });
-    const derived = structured(read).derived as { trust: string };
-    expect(derived.trust).toBe("unconfirmed");
+    const [section] = structured(read).sections as { state: { trust: string } }[];
+    expect(section?.state.trust).toBe("unconfirmed");
     await close();
   });
 });

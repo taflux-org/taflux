@@ -67,6 +67,9 @@ const LEAK_FILES = [
   // Quarantine (ADR 0128): no tool of an agent hands out its text, title or
   // id, and none changes or deletes it.
   "quarantine-agent",
+  // Reading sections by address (ADR 0130): at the cloud endpoint only from
+  // its own database; not admitted and not existing look the same.
+  "read-sections",
 ];
 
 const pkg = join(dirname(fileURLToPath(import.meta.url)), "..");

@@ -659,11 +659,11 @@ describe("M4 — addressing survives a move", () => {
 
     const read = structured(
       await second.client.callTool({
-        name: "read_section",
-        arguments: { file: AUTH, section_id: "sec-a01f22" },
+        name: "read_note",
+        arguments: { file: AUTH },
       }),
-    ).derived as { trust: string };
-    expect(read.trust).toBe("confirmed");
+    ).sections as { id: string; derived: { trust: string } }[];
+    expect(read.find((x) => x.id === "sec-a01f22")?.derived.trust).toBe("confirmed");
     await second.close();
   });
 });

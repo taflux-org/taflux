@@ -149,17 +149,17 @@ describe("reading by path keeps to the reader groups", () => {
     expect(JSON.stringify(open)).toContain("for everyone");
   });
 
-  it("read_section: the same, by section", async () => {
-    const refused = await call("agent", "read_section", {
-      file: "personal/zebra.md",
-      section_id: "sec-0a0b01",
+  it("read_sections: the same per section, and the readable one still comes", async () => {
+    const res = await call("agent", "read_sections", {
+      sections: [
+        { file: "personal/zebra.md", section_id: "sec-0a0b01" },
+        { file: "open/zebra.md", section_id: "sec-0a0b02" },
+      ],
     });
-    expect(reason(refused)).toBe("bundle_not_readable");
-    expect(JSON.stringify(refused)).not.toContain("for people only");
-    const human = await call("human", "read_section", {
-      file: "personal/zebra.md",
-      section_id: "sec-0a0b01",
-    });
+    expect(res.structuredContent?.not_readable).toEqual([{ file: "personal/zebra.md", section_id: "sec-0a0b01" }]);
+    expect(JSON.stringify(res)).not.toContain("for people only");
+    expect(JSON.stringify(res)).toContain("for everyone");
+    const human = await call("human", "read_note", { file: "personal/zebra.md" });
     expect(JSON.stringify(human)).toContain("for people only");
   });
 

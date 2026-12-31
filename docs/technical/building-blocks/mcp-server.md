@@ -70,7 +70,7 @@ the address of `taflux_cloud` (`TAFLUX_CLOUD_PG_URL`).
 
 ## What happens to a tool call
 
-![A tool call passes the connection and the checks; then search reads the search index, lists read the directory, reading a note reads the Git repository, and a write commits to it](../diagrams/svg/mcp-server-components.svg)
+![A tool call passes the connection and the checks; then search and reading sections use the search index, lists read the directory, reading a note reads the Git repository, and a write commits to it](../diagrams/svg/mcp-server-components.svg)
 
 ### Checks before every tool
 
@@ -96,11 +96,12 @@ the folder `operations/`. They read and write in different places:
 | --- | --- | --- | --- |
 | **Search** for an answer | `search_knowledge` | the search index in PostgreSQL | nothing |
 | **List** sections in the editor | `find_sections` | the directory in PostgreSQL, a table of all notes and sections; for a search by meaning also the search index | nothing |
+| **Read** sections, for agents | `read_sections` | the search index in PostgreSQL | nothing |
 | **Read** one note | `read_note` | the file in the main repository | nothing |
 | **Write** a section | `create_section`, `write_section` | the file, its bundle and the vocabulary | files, then one Git commit |
 
 `taflux-cloud` offers only a small part of this: it creates notes and proposals
-in the inbox repository and, if switched on, searches.
+in the inbox repository and, if switched on, searches and reads the sections it finds.
 
 ### Search returns hits
 

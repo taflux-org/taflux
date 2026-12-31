@@ -10,6 +10,7 @@ x-doc-code:
   - packages/mcp-server/src/tools.ts
   - packages/mcp-server/src/quarantine-guard.ts
   - packages/mcp-server/src/tools/notes.ts
+  - packages/mcp-server/src/tools/read-sections.ts
   - packages/mcp-server/src/tools/sections.ts
   - packages/mcp-server/src/tools/result.ts
   - packages/knowledge-store/src/policy.ts
@@ -27,20 +28,20 @@ endpoint itself names them.
 
 ## Which endpoint offers what
 
-There are 76 tools. The [profile and the trust space](../building-blocks/mcp-server.md) of
+There are 77 tools. The [profile and the trust space](../building-blocks/mcp-server.md) of
 the endpoint decide which of them it offers:
 
 | Endpoint for agents | Number | Tools |
 | --- | --- | --- |
 | most closed [trust space](../glossary/trust-space.md), `read-write` | 20 | all tools in the next section, except `propose_change` |
 | most closed trust space, `read-only` | 9 | only those that change nothing |
-| filtering trust space, `read-write` | 6 | search, vocabulary, bundles, new notes, proposals |
-| filtering trust space, `read-only` | 4 | search, vocabulary, bundles |
+| filtering trust space, `read-write` | 7 | search, read sections, vocabulary, bundles, new notes, proposals |
+| filtering trust space, `read-only` | 5 | search, read sections, vocabulary, bundles |
 | filtering trust space, `write-only` | 2 | `create_section`, `propose_change` |
 | most closed trust space, `write-only` | 2 | `create_section`, `propose_vocabulary_term` |
 
 A tool that is not offered does not exist for the agent: it is not in the list and cannot
-be called. The editor uses 75 tools, for example to confirm, to resolve contradictions and to
+be called. The editor is offered 76 tools, for example to confirm, to resolve contradictions and to
 manage bundles.
 
 ## Tools for agents
@@ -50,7 +51,8 @@ manage bundles.
 | **Find and read** | |
 | `search_knowledge` | searches by words and by meaning |
 | `list_notes` | lists notes with file and title |
-| `read_note`, `read_section` | read one note or one section |
+| `read_sections` | reads up to 20 sections with their edges in one call |
+| `read_note` | reads one note |
 | `list_relations` | shows the edges of a section |
 | `list_review_queue` | shows what waits for a person |
 | `list_bundles`, `list_vocabulary` | show the bundles, and the allowed types, tags and kinds of edges |
@@ -84,6 +86,20 @@ An agent searches in one folder:
 }
 ```
 
+Then it reads the sections it needs, all in one call:
+
+```json
+{
+  "name": "read_sections",
+  "arguments": {
+    "sections": [
+      { "file": "brandschutz/fluchtwege.md", "section_id": "sec-4f2a" },
+      { "file": "brandschutz/tiefgarage.md", "section_id": "sec-91c0" }
+    ]
+  }
+}
+```
+
 An agent writes down a result as a new note:
 
 ```json
@@ -114,6 +130,19 @@ The answer of a search contains the hits (`hits`), the table of contents of thei
 (`toc`) and a warning if no hit fits well (`trust_signal`). Other fields say that
 [something may be missing](../guides/connect-an-agent-app.md#show-what-is-missing). [One search, step by step](../runtime/search.md) explains a hit.
 
+The answer of `read_sections` contains:
+
+| Field | Content |
+| --- | --- |
+| `sections` | text, state and checksum of each section; `precedence` with exceptions, contradictions and refinements; `edges` with the other connections: kind, remark, title and address of the other side |
+| `left_out` | sections that did not fit into the answer, with their length. The agent asks for them in another call |
+| `not_found` | what this endpoint does not have. It does not say why |
+| `not_readable` | sections in a bundle the person may not read |
+
+A section that is longer than the whole answer comes with its beginning only. It is marked with `truncated`
+and has no checksum. `max_chars` asks for a longer answer. The [settings](../deployment/settings.md#values-without-docker-compose) limit
+all of this for each endpoint.
+
 ## Errors
 
 If a call fails, `isError` is `true`, and `structuredContent.error` contains:
@@ -142,6 +171,7 @@ Often it helps to react to these:
 - [ADR 0010](../../adr/0010-leserkreis-an-der-werkzeuggrenze.md): every tool names the inputs that lead to knowledge
 - [ADR 0014](../../adr/0014-rollen-je-bundle.md): which role a tool needs
 - [ADR 0063](../../adr/0063-regel-fuer-neue-namen.md): names of new files and folders
+- [ADR 0130](../../adr/0130-agents-read-several-sections-with-their-edges-in-one-call-from-the-search-index.md): several sections in one call
 - [ADR 0128](../../adr/0128-for-an-agent-a-section-in-quarantine-does-not-exist.md): an agent gets nothing from quarantine
 
 ## See also

@@ -2125,7 +2125,9 @@ Die drei heiklen Operationen — Löschen, Neu-Erstellen, Teilen — dürfen **n
 
 ### Lese-Tools
 
-`list_notes`, `read_note`, `read_section`, `search_knowledge` — letzteres mit den Parametern für Modus (permissiv/strict) und Gültigkeitsfilter. **Der Modus ist keine freie Wahl des Agenten.** Seine Untergrenze steht im [Endpunkt](#der-retrieval-modus-schalter), den der Mensch über die Profilwahl bestimmt; der Parameter am Werkzeug darf sie höchstens **verschärfen** (permissiv → strict), nie lockern. Und er kann sie nicht lockern, weil ein strict-Endpunkt das Unbestätigte gar nicht ausliefert — es ist eine Eigenschaft der Verbindung, keine Prüfung einer Behauptung. Andernfalls wäre der strict-Modus im Audit-Kontext eine Bitte an das Modell statt einer Zusage an den Prüfer.
+`list_notes`, `read_note`, `read_sections`, `search_knowledge` — letzteres mit den Parametern für Modus (permissiv/strict) und Gültigkeitsfilter. **Der Modus ist keine freie Wahl des Agenten.** Seine Untergrenze steht im [Endpunkt](#der-retrieval-modus-schalter), den der Mensch über die Profilwahl bestimmt; der Parameter am Werkzeug darf sie höchstens **verschärfen** (permissiv → strict), nie lockern. Und er kann sie nicht lockern, weil ein strict-Endpunkt das Unbestätigte gar nicht ausliefert — es ist eine Eigenschaft der Verbindung, keine Prüfung einer Behauptung. Andernfalls wäre der strict-Modus im Audit-Kontext eine Bitte an das Modell statt einer Zusage an den Prüfer.
+
+**`read_sections` liest mehrere Abschnitte in einem Aufruf** ([ADR 0130](adr/0130-agents-read-several-sections-with-their-edges-in-one-call-from-the-search-index.md)), an jedem lesenden Endpunkt und nur aus dessen eigener Datenbank. Zu jedem Abschnitt kommen seine Kanten mit: Ausnahmen, Widersprüche und Verfeinerungen vollständig, die übrigen bis zu einer Obergrenze. Was der Endpunkt nicht hat, heisst «nicht hier», ohne Grund. Die Antwort hat eine Höchstlänge; was nicht hineinpasst, wird genannt, nie still gekürzt.
 
 *Nur für Menschen, für den Editor:* `find_sections`, `directory_overview`, `note_context` (aus dem Abschnittsverzeichnis, ADR 0024), `list_inbox` (die Notizen im Eingang; Agenten erfahren den Eingang weiter über `list_review_queue`) und `check_consistency` (vergleicht Suchindex und Abschnittsverzeichnis mit git, meldet nur Zahlen, ADR 0027).
 
@@ -2700,7 +2702,7 @@ Faustregel: Je mehr eine Aufgabe «Standard-Glue-Code» ist, desto stärker der 
 
 - `knowledge-store`-Bibliothek: Datei lesen, Frontmatter/Body trennen, Abschnitte entlang Überschriften parsen, stabile IDs vergeben/lesen, Header lesen/schreiben, Abschnitt schreiben, committen.
 - Git-Anbindung (ein Branch, direkter Commit — keine PRs).
-- MCP-Grundgerüst mit Lese-Tools (`list_notes`, `read_note`, `read_section`) und einem Schreib-Tool (`write_section`).
+- MCP-Grundgerüst mit Lese-Tools (`list_notes`, `read_note`, `read_sections`) und einem Schreib-Tool (`write_section`).
 - **Verifikation:** Ein Agent kann über MCP einen Abschnitt lesen und ändern.
 
 ***Aufwand: ~2–3 PW.*** Parsing, Serialisierung und Git-Anbindung sind gelöste Probleme. Der eigentliche Denkanteil ist das stabile ID-Schema und das saubere Abschnitts-Parsing — hier lohnt sich Sorgfalt, weil alles Spätere darauf aufbaut.

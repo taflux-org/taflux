@@ -8,6 +8,7 @@ generated: { by: "claude/opus-5.6", at: "2026-12-25T16:00:00Z" }
 x-doc-code:
   - packages/mcp-server/src/tools/notes.ts
   - packages/mcp-server/src/tools/delivery-finding.ts
+  - packages/mcp-server/src/operations/read-sections.ts
   - packages/mcp-server/src/operations/search-index.ts
   - packages/mcp-server/src/operations/precedence.ts
   - packages/retrieval/src/postgres-index.ts
@@ -52,9 +53,20 @@ the notes nor the search index.
 | State | Classification, validity, bindingness, and whether a person confirmed the current text |
 | Precedence | Named if the section is an exception, contradicts another section, or refines it. At `taflux-cloud` also how many exceptions and contradictions are missing there, as far as the [disclosure level](../glossary/disclosure-level.md) allows |
 
-For every file with a hit, the answer also contains the table of contents. At
-`taflux-local`, the agent can then read the whole note with `read_note`. This tool
-reads the file in Git, not the database. `taflux-cloud` does not offer it.
+For every file with a hit, the answer also contains the table of contents.
+
+## After the search
+
+The agent reads the sections it needs with `read_sections`, up to 20 in one call. This tool
+reads the same database as the search, so `taflux-cloud` offers it too. Each section comes
+with its exceptions, contradictions and refinements, and with its other edges. If something is still
+missing, the agent follows an edge and reads the other side in the same way.
+
+What the endpoint does not have is «not here», without a reason. An agent can therefore not find out by
+trying which confidential sections exist.
+
+At `taflux-local`, the agent can also read a whole note with `read_note`. This tool reads the file in
+Git, not the database. `taflux-cloud` does not offer it.
 
 ## Good to know
 
@@ -73,6 +85,7 @@ reads the file in Git, not the database. `taflux-cloud` does not offer it.
 - [ADR 0009](../../adr/0009-suche-nur-in-lesbaren-bundles.md): search only in readable bundles
 - [ADR 0041](../../adr/0041-reranker-kopf-aus-beiden-armen.md): what the reranker reads
 - [ADR 0045](../../adr/0045-reranker-4b-nur-fuer-agenten.md): the reranker only for agents by default
+- [ADR 0130](../../adr/0130-agents-read-several-sections-with-their-edges-in-one-call-from-the-search-index.md): reading several sections in one call
 
 ## See also
 

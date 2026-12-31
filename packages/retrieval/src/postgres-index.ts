@@ -17,6 +17,7 @@ import type {
   QueryResult,
   ReadableBundles,
   SectionLocation,
+  StoredSection,
   Tier,
   TocEntry,
   Trust,
@@ -1549,6 +1550,43 @@ export class PostgresVecIndex implements IndexPort {
     );
     // The asked section owns every edge here (S).
     return this.heldEnds(await this.resolveEdges(res.rows as RawEdgeRow[], { file, sectionId, is: "s" }));
+  }
+
+  /**
+   * `IndexPort.readSections`: by address, in the partitions of the files'
+   * bundles (ADR 0074), and only in bundles the asker may read (ADR 0009).
+   */
+  async readSections(
+    sections: readonly { file: string; section_id: string }[],
+    bundles: ReadableBundles,
+  ): Promise<StoredSection[]> {
+    await this.ready;
+    if (sections.length === 0 || bundles.ids.length === 0) return [];
+    const place = await placesOfFiles(
+      this.pool,
+      sections.map((s) => s.file),
+    );
+    if (place.keys.length === 0) return [];
+    const res = await this.pool.query(
+      `SELECT file, section_id, title, depth, body, type, classification, validity, trust, tier FROM docs
+        WHERE readers_key = ANY($3::text[]) AND bundle_id = ANY($4::text[]) AND bundle_id = ANY($5::text[])
+          AND (file, section_id) IN (SELECT * FROM unnest($1::text[], $2::text[]))`,
+      [sections.map((s) => s.file), sections.map((s) => s.section_id), place.keys, place.bundles, bundles.ids],
+    );
+    return (res.rows as (DocRow & { type: string | null })[]).map((r) => ({
+      file: r.file,
+      section_id: r.section_id,
+      title: r.title,
+      depth: r.depth,
+      body: r.body,
+      state: {
+        classification: r.classification as Classification,
+        validity: r.validity as Validity,
+        trust: r.trust as Trust,
+        ...(r.tier ? { tier: r.tier as Tier } : {}),
+        ...(r.type ? { type: r.type } : {}),
+      },
+    }));
   }
 
   /** With `hideEdgesToMissing`, only edges whose far end is held here. */

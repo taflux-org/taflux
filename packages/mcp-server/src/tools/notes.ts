@@ -1,5 +1,4 @@
 import {
-  type IndexPort,
   isPersonEntry,
   type PrecedenceNotHere,
   parseRepoConfig,
@@ -16,17 +15,11 @@ import { committedPerDirectory, fileOfSection, noteContextOp } from "../operatio
 import { hiddenFromDirectory, type PrecedenceHidden, precedenceFor } from "../operations/precedence.js";
 import { type ReviewItem, reviewFactsOfFile, reviewItemOf } from "../operations/review-queue.js";
 import { loadVocabulary } from "../operations/write-path.js";
-import {
-  listNotes,
-  readNote,
-  readSection,
-  searchKnowledgeOp,
-  withPreviousBodies,
-  writeSection,
-} from "../operations.js";
+import { listNotes, readNote, searchKnowledgeOp, withPreviousBodies, writeSection } from "../operations.js";
 import { notReadableError, readerView } from "../reader-groups.js";
 import { askerOf, type ToolContext } from "./context.js";
-import { deliveryFinding, resolveDisclosure } from "./delivery-finding.js";
+import { deliveryFinding, notHereAt } from "./delivery-finding.js";
+import { registerReadSections } from "./read-sections.js";
 import {
   fail,
   footnotesLine,
@@ -292,31 +285,6 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
   );
 
   reg(
-    "read_section",
-    {
-      title: "Read one section",
-      description:
-        "Read a single section addressed by (file, section_id). Returns the " +
-        "section's title, depth, body, its stored state and the derived trust. If the id " +
-        "is unknown, returns a typed not-found listing the file's known ids.",
-      inputSchema: { file: z.string(), section_id: z.string() },
-    },
-    async (args) => {
-      try {
-        const { file, section, state, derived } = await readSection(ctx.fs, args.file, args.section_id);
-        const text =
-          `${"#".repeat(section.depth)} ${section.title} {#${section.id}}\n\n` +
-          `${section.body}\n\n` +
-          `state: ${JSON.stringify(state)}\n` +
-          `derived: ${JSON.stringify(derived)}`;
-        return ok(text, { file, section, state, derived });
-      } catch (err) {
-        return fail(err);
-      }
-    },
-  );
-
-  reg(
     "write_section",
     {
       title: "Write a section body",
@@ -526,25 +494,8 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
     },
   );
 
+  registerReadSections(reg, ctx);
   registerSimilarSections(reg, ctx);
-}
-
-/**
- * At which hits this endpoint lacks an exception or a contradiction (ADR
- * 0114). The index service has written no more than the disclosure level
- * allows; the level is applied here again, so that a level just lowered
- * holds before the index service has read the commit. A list that cannot
- * be read (an index service of an older version) gives no hint, as before.
- */
-async function notHereAt(
-  ctx: ToolContext,
-  index: IndexPort,
-  hits: readonly { file: string; section_id: string }[],
-): Promise<Map<string, PrecedenceNotHere>> {
-  const level = await resolveDisclosure(ctx);
-  if (level === "L0" || !index.precedenceNotHere) return new Map();
-  const found = await index.precedenceNotHere(hits).catch(() => new Map<string, PrecedenceNotHere>());
-  return level === "L1" ? new Map([...found.keys()].map((key) => [key, {}])) : found;
 }
 
 /**

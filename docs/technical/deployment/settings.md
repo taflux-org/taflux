@@ -268,6 +268,17 @@ Nobody needs them for normal operation.
 
 A higher `TAFLUX_VECTOR_OVERSAMPLE` makes the search more accurate, but slower.
 
+**What an agent gets at once**
+
+taflux does not know which model asks. A small model may need smaller answers. The defaults have not been measured.
+
+| Value | Effect | Default |
+| --- | --- | --- |
+| `TAFLUX_READ_SECTIONS` | how many sections one call of `read_sections` may name, 1 to 100 | 20 |
+| `TAFLUX_READ_CHARS` | how many characters its answer has at most if the agent does not say | 12,000 |
+| `TAFLUX_READ_CHARS_MAX` | how many it may ask for | 40,000 |
+| `TAFLUX_READ_EDGES` | how many edges it lists for each section; exceptions and contradictions always come along | 10 |
+
 **How often**
 
 | Value | Effect | Default |

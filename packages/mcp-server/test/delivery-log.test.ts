@@ -403,9 +403,21 @@ describe("every tool an agent may call", () => {
   it("reading records the sections read; a refusal and an answer without sections record nothing", async () => {
     const note = await run("read_note", { file: RULE });
     expect(note.line?.text).toContain(RULE_ID);
-    const one = await run("read_section", { file: RULE, section_id: RULE_ID });
-    expect(one.line).toMatchObject({ text: [RULE_ID], title: [] });
-    expect((await run("read_section", { file: RULE, section_id: "sec-ffff" }, true)).line).toBeUndefined();
+    const one = await run("read_sections", { sections: [{ file: RULE, section_id: RULE_ID }] });
+    expect(one.line?.text).toEqual([RULE_ID]);
+    // Whatever stands at the other end of its edges went out as a title.
+    const [read] = one.res.structuredContent?.sections as {
+      precedence?: { other: string }[];
+      edges?: { section_id: string }[];
+    }[];
+    const ends = [
+      ...(read?.precedence ?? []).map((p) => p.other.split("#").at(-1) as string),
+      ...(read?.edges ?? []).map((e) => e.section_id),
+    ];
+    expect(ends.length).toBeGreaterThan(0);
+    expect([...(one.line?.title ?? [])].sort()).toEqual([...new Set(ends)].sort());
+    const none = await run("read_sections", { sections: [{ file: RULE, section_id: "sec-ffff" }] });
+    expect(none.line).toBeUndefined();
     expect((await run("search_knowledge", { query: "x", folders: ["gibt-es-nicht"] })).line).toBeUndefined();
     for (const name of ["list_notes", "list_bundles", "list_vocabulary"]) {
       expect((await run(name, {})).line, name).toBeUndefined();

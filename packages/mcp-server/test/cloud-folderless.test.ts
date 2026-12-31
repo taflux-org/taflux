@@ -387,6 +387,7 @@ describe("read_write", () => {
         "list_vocabulary",
         "propose_change",
         "propose_vocabulary_term",
+        "read_sections",
         "search_knowledge",
       ]);
       const vocab = (await c.client.callTool({

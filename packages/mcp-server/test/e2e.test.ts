@@ -29,19 +29,19 @@ function textOf(res: unknown): string {
 }
 
 describe("§9.4 MCP end-to-end", () => {
-  it("E-read: read_section returns body + effective state, text + structured", async () => {
-    const res = await client.callTool({
-      name: "read_section",
-      arguments: { file: FILE, section_id: "sec-b1e8d4" },
-    });
+  it("E-read: read_note returns body + effective state, text + structured", async () => {
+    const res = await client.callTool({ name: "read_note", arguments: { file: FILE } });
     const sc = structured<{
-      section: { id: string; title: string; body: string };
-      state: Record<string, unknown>;
-      derived: { trust: string; owner: string };
-    }>(res);
-    expect(sc.section.id).toBe("sec-b1e8d4");
-    expect(sc.section.title).toBe("Timeout configuration");
-    expect(sc.section.body).toContain("30 seconds");
+      sections: {
+        id: string;
+        title: string;
+        body: string;
+        state: Record<string, unknown>;
+        derived: { trust: string; owner: string };
+      }[];
+    }>(res).sections.find((s) => s.id === "sec-b1e8d4")!;
+    expect(sc.title).toBe("Timeout configuration");
+    expect(sc.body).toContain("30 seconds");
     // Trust is derived, never stored (E6); the owner falls back to the file
     // default (the one axis besides review_interval that still does).
     expect(sc.derived.trust).toBe("unconfirmed");
@@ -85,8 +85,8 @@ describe("§9.4 MCP end-to-end", () => {
       { name: "list_notes", arguments: {} },
       { name: "read_note", arguments: { file: FILE } },
       {
-        name: "read_section",
-        arguments: { file: FILE, section_id: "sec-a01f22" },
+        name: "read_sections",
+        arguments: { sections: [{ file: FILE, section_id: "sec-a01f22" }] },
       },
       {
         name: "write_section",
@@ -102,8 +102,8 @@ describe("§9.4 MCP end-to-end", () => {
 
   it("E-unknown-id: unknown section id returns typed error listing known ids", async () => {
     const res = await client.callTool({
-      name: "read_section",
-      arguments: { file: FILE, section_id: "sec-zzzzzz" },
+      name: "write_section",
+      arguments: { file: FILE, section_id: "sec-zzzzzz", body: "x" },
     });
     expect((res as { isError?: boolean }).isError).toBe(true);
     const sc = structured<{ error: { code: string } }>(res);
@@ -139,7 +139,7 @@ describe("§9.5 invariants & boundaries", () => {
       "promote_heading",
       "propose_vocabulary_term",
       "read_note",
-      "read_section",
+      "read_sections",
       "search_knowledge",
       "set_heading",
       "set_note_title",
@@ -159,8 +159,8 @@ describe("§9.5 invariants & boundaries", () => {
 
   it("I-path-confinement: a file escaping the bundle root is rejected", async () => {
     const res = await client.callTool({
-      name: "read_section",
-      arguments: { file: "../../etc/passwd", section_id: "sec-a01f22" },
+      name: "read_note",
+      arguments: { file: "../../etc/passwd" },
     });
     expect((res as { isError?: boolean }).isError).toBe(true);
     const sc = structured<{ error: { code: string } }>(res);
@@ -228,11 +228,8 @@ describe("§9.5 invariants & boundaries", () => {
     // The path does not exist and contains shell metacharacters; it must be
     // rejected as a normal not-found/confinement error, never executed.
     const res = await client.callTool({
-      name: "read_section",
-      arguments: {
-        file: "internal/guidelines/$(touch pwned).md",
-        section_id: "sec-a01f22",
-      },
+      name: "read_note",
+      arguments: { file: "internal/guidelines/$(touch pwned).md" },
     });
     expect((res as { isError?: boolean }).isError).toBe(true);
     // No file named "pwned" should have been created anywhere in the bundle.

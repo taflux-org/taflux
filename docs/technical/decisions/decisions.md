@@ -99,6 +99,7 @@ Words and meaning together.
 | [0009](../../adr/0009-suche-nur-in-lesbaren-bundles.md) | The search only looks into readable bundles. |
 | [0041](../../adr/0041-reranker-kopf-aus-beiden-armen.md) | What the reranker reads. |
 | [0045](../../adr/0045-reranker-4b-nur-fuer-agenten.md) | The reranker only for agents. |
+| [0130](../../adr/0130-agents-read-several-sections-with-their-edges-in-one-call-from-the-search-index.md) | Agents read several sections with their edges in one call. |
 | [0040](../../adr/0040-suche-nach-bedeutung-im-editor.md) | Search by meaning in the editor. |
 | [0069](../../adr/0069-treffer-einer-suche-mit-einer-abfrage-lesen.md) | All hits are read with one query. |
 | [0071](../../adr/0071-search-table-partitioned-by-reader-groups.md) | The search table is divided by reader groups. |

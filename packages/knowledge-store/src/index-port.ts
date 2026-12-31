@@ -187,6 +187,16 @@ export interface SectionLocation {
   trust: Trust;
 }
 
+/** A section as the index holds it, for reading it by its address (`read_sections`). */
+export interface StoredSection {
+  file: string;
+  section_id: string;
+  title: string;
+  depth: number;
+  body: string;
+  state: QueryHit["state"] & { type?: string };
+}
+
 /** A resolved neighbour, with enough state for the editor to render it. */
 export interface EdgeHit {
   file: string;
@@ -258,6 +268,16 @@ export interface IndexPort {
 
   /** Edges leaving (file, section_id), resolved against the index. */
   outlinks?(file: string, sectionId: string): Promise<EdgeHit[]>;
+
+  /**
+   * These sections with their text, as far as this index holds them and they
+   * lie in `bundles`; the others are missing, without a reason. Of every
+   * validity: whoever names a section wants that one.
+   */
+  readSections?(
+    sections: readonly { file: string; section_id: string }[],
+    bundles: ReadableBundles,
+  ): Promise<StoredSection[]>;
 
   /**
    * Where a section id lives now. Without it, the resolver reports references

@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted and decided by the user, 2026-12-27.
+Accepted and decided by the user, 2026-12-27. `read_section` was replaced by `read_sections`, which names
+the precedence as well ([ADR 0130](0130-agents-read-several-sections-with-their-edges-in-one-call-from-the-search-index.md)).
 
 ## Context
 

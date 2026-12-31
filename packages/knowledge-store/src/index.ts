@@ -100,6 +100,7 @@ export {
   reviewIntervalOf,
   type SectionDerivation,
   sectionAdmittedTo,
+  sectionChecksum,
   seenHash,
   trustAdmitsCloud,
   withoutLinkAddresses,
@@ -216,6 +217,7 @@ export type {
   QueryResult,
   RerankerPort,
   SectionLocation,
+  StoredSection,
   TocEntry,
   WithheldCount,
 } from "./index-port.js";

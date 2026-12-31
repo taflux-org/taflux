@@ -1,7 +1,7 @@
 # Suchen und Lesen für Agenten: weniger Runden, kleinere Antworten
 
-Stand: Entwurf, nicht gebaut. Die Richtung ist mit dem Nutzer besprochen. Was noch
-fehlt, steht unter [Offene Fragen](#offene-fragen).
+Stand: `read_sections` ist gebaut ([ADR 0130](../adr/0130-agents-read-several-sections-with-their-edges-in-one-call-from-the-search-index.md)). Die übrigen Punkte
+sind entschieden und noch nicht gebaut.
 
 ## Das Problem
 

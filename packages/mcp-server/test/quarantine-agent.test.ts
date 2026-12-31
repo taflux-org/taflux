@@ -48,7 +48,10 @@ const CALLS: Record<string, (id: string) => Record<string, unknown>[]> = {
   search_knowledge: () => [{ query: "QTEXT QHEADING QNOTETITLE" }],
   list_notes: () => [{}],
   read_note: () => [{ file: MIXED }, { file: WAITING }],
-  read_section: (id) => [{ file: MIXED, section_id: id }],
+  read_sections: (id) => [
+    { sections: [{ file: MIXED, section_id: id }] },
+    { sections: [{ file: MIXED, section_id: OPEN }] },
+  ],
   list_relations: (id) => [
     { file: MIXED, section_id: OPEN },
     { file: MIXED, section_id: LATER },
@@ -84,10 +87,7 @@ const CALLS: Record<string, (id: string) => Record<string, unknown>[]> = {
 /** What `args` itself says, taken out: an answer may repeat what the caller sent. */
 const withoutInput = (a: Answer, args: Record<string, unknown>): string => {
   let text = JSON.stringify({ c: a.content, s: a.structuredContent });
-  for (const v of Object.values(args)) {
-    const id = typeof v === "string" ? /sec-[0-9a-f]+$/.exec(v)?.[0] : undefined;
-    if (id) text = text.replaceAll(id, "");
-  }
+  for (const [id] of JSON.stringify(args).matchAll(/sec-[0-9a-f]+/g)) text = text.replaceAll(id, "");
   return text;
 };
 
@@ -146,14 +146,16 @@ describe("a section in quarantine does not exist for an agent", () => {
   it("every input that can name a section is known", async () => {
     // A new input that names a section has to go into SECTION_INPUTS
     // (quarantine-guard.ts) or be checked by its tool, as `target` and
-    // `superseded_by` are; only then does its name belong here.
-    const known = ["section_id", "after_section_id", "target", "surfaced", "superseded_by"];
+    // `superseded_by` are; only then does its name belong here. `sections`
+    // (read_sections) is read from the search index, which holds none.
+    const known = ["section_id", "after_section_id", "target", "surfaced", "superseded_by", "sections"];
     const named = new Set<string>();
     const walk = (schema: unknown): void => {
       if (schema === null || typeof schema !== "object") return;
       for (const [k, v] of Object.entries((schema as { properties?: Record<string, unknown> }).properties ?? {})) {
         if (/section|target$|surfaced|superseded/.test(k)) named.add(k);
         walk(v);
+        walk((v as { items?: unknown }).items);
       }
     };
     for (const t of (await agent.client.listTools()).tools) walk(t.inputSchema);
@@ -171,7 +173,9 @@ describe("a section in quarantine does not exist for an agent", () => {
         const other = calls(UNKNOWN)[i] as Record<string, unknown>;
         if (JSON.stringify(other) !== JSON.stringify(args)) {
           const b = await call(agent, name, other);
-          expect(a.isError, JSON.stringify(a)).toBe(true);
+          // read_sections names it among those not found; one missing
+          // section is no error there.
+          if (name !== "read_sections") expect(a.isError, JSON.stringify(a)).toBe(true);
           expect(said).toBe(withoutInput(b, other));
         }
       }
@@ -206,7 +210,6 @@ describe("a section in quarantine does not exist for an agent", () => {
     expect(JSON.stringify(await call(human, "list_relations", { file: MIXED, section_id: OPEN }))).toContain(
       "QHEADING",
     );
-    expect((await call(human, "read_section", { file: MIXED, section_id: HIDDEN })).isError).not.toBe(true);
     const gone = await call(human, "delete_section", { file: MIXED, section_id: HIDDEN });
     expect(gone.isError, JSON.stringify(gone)).not.toBe(true);
   });

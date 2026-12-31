@@ -101,7 +101,10 @@ returns these fields in `structuredContent`:
 
 Each hit can also have `precedence_not_here`: the rule has an exception (`has_exception`) or an open contradiction
 (`contradicts`) that this endpoint does not have, with the number of each. If the field is empty, there may be one. Show it
-next to the rule: **without it, a rule looks complete that is not.**
+next to the rule: **without it, a rule looks complete that is not.** The sections of `read_sections` have the same
+field.
+
+`read_sections` also names what is missing from its answer: `left_out` did not fit, `not_found` is not at this endpoint.
 
 Which of the first four fields and whether `precedence_not_here` appear depends on the
 [disclosure level](../glossary/disclosure-level.md).
