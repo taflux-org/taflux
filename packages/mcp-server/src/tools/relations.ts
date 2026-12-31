@@ -49,7 +49,7 @@ export function registerRelationTools(reg: RegisterTool, ctx: ToolContext): void
         const all = await listRelationsOp(
           ctx.fs,
           { file: args.file, section_id: args.section_id },
-          { index: await safeIndex(ctx) },
+          { index: await safeIndex(ctx), human: ctx.actor === "human" },
         );
         // The far end of an edge carries its title and, for an incoming
         // edge, the note its owner wrote: text of another bundle. An edge

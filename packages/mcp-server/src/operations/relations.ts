@@ -55,6 +55,7 @@ import {
 } from "@taflux/knowledge-store";
 import { verifierActor } from "../attribution.js";
 import { loadBundleMap } from "../bundle-registry.js";
+import { withoutQuarantine } from "../quarantine-guard.js";
 import { parseTargetRef, type ResolutionStage, resolveRef } from "../ref-resolver.js";
 import { NoteStore, reopenForEdge } from "../relations-sync.js";
 import { mark } from "../timing.js";
@@ -284,7 +285,9 @@ export async function planSetRelation(
 
   // An edge may point into any bundle (ADR 0017). Whoever sets it must read
   // both ends, checked against the reader groups before this runs (ADR 0010).
-  await assertTargetExists(fs, resolved, ref);
+  // For an agent, a target in quarantine does not exist (ADR 0128).
+  const target = actor !== "human" && resolved.quarantined ? { ref, stage: "dangling" as const } : resolved;
+  await assertTargetExists(fs, target, ref);
   mark("target-exists");
   if (targetFile) {
     await assertPairConsistent(
@@ -1011,16 +1014,20 @@ export interface RelationsView {
 export async function listRelationsOp(
   fs: FileSystemPort,
   args: { file: string; section_id: string },
-  ctx: { index?: IndexPort | undefined } = {},
+  /** `human`: sections in quarantine are shown too (ADR 0128). */
+  ctx: { index?: IndexPort | undefined; human?: boolean } = {},
 ): Promise<RelationsView> {
+  const human = ctx.human === true;
   const bundles = await loadBundleMap(fs);
   const md = await fs.readFile(args.file);
   if (md === null) {
     throw new SectionNotFoundError(args.file, args.section_id, []);
   }
-  const note = await readNote(fs, args.file);
+  const note = await readNote(fs, args.file, { human });
   // Read only: ids given here are never written, so no index is asked.
-  const doc = normalizeIds(parseForWrite(md, args.file), args.file).doc;
+  const all = normalizeIds(parseForWrite(md, args.file), args.file).doc;
+  // Neighbours in quarantine are no neighbours for an agent.
+  const doc = human ? all : withoutQuarantine(all).doc;
   const state = getSectionState(noteStateOf(doc), args.section_id);
   const edges = edgesOfSection(
     doc,
@@ -1054,7 +1061,7 @@ export async function listRelationsOp(
   // Resolve each far end once; a note is read at most once per call.
   const noteCache = new Map<string, NoteView | null>([[args.file, note]]);
   const read = async (file: string): Promise<NoteView | null> => {
-    if (!noteCache.has(file)) noteCache.set(file, await readNote(fs, file));
+    if (!noteCache.has(file)) noteCache.set(file, await readNote(fs, file, { human }));
     return noteCache.get(file) ?? null;
   };
 

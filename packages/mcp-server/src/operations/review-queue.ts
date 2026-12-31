@@ -14,8 +14,9 @@ import {
 import type { CatalogFindRow } from "@taflux/retrieval";
 import { loadBundleMap, titleOfMarkdown } from "../bundle-registry.js";
 import type { Directory } from "../directory.js";
+import { withoutQuarantine } from "../quarantine-guard.js";
 import { isInboxFile } from "./inbox.js";
-import { derivedOf, isKnowledgeFile, stateOrClosed } from "./notes.js";
+import { derivedOf, isKnowledgeFile, stateOrClosed, titleOf } from "./notes.js";
 
 export interface ReviewItem {
   file: string;
@@ -223,6 +224,12 @@ export async function listReviewQueueOp(
      * stays over `readable`.
      */
     readableItems?: string[];
+    /**
+     * An agent asks: an inbox note whose sections all wait in quarantine is
+     * left out, and a title comes from what the agent may see (ADR 0128).
+     * `items` never holds a section in quarantine, for anyone.
+     */
+    agent?: boolean;
   } = {},
   /**
    * Since Schritt 7: only the files with a section for the
@@ -322,11 +329,13 @@ export async function listReviewQueueOp(
     const md = await fs.readFile(rel);
     if (md === null) continue;
     // Every inbox: the general one and each bundle's own.
-    if (isInboxFile(rel, bundles)) {
-      const note = noteStateOf(parseDocument(md));
+    const parsed = isInboxFile(rel, bundles) ? parseDocument(md) : undefined;
+    const seen = parsed && args.agent ? withoutQuarantine(parsed) : undefined;
+    if (parsed && !seen?.empty) {
+      const note = noteStateOf(parsed);
       inbox.push({
         file: rel,
-        title: titleOfMarkdown(rel, md),
+        title: seen ? titleOf(rel, seen.doc) : titleOfMarkdown(rel, md),
         ...(note.proposed_location ? { proposed_location: note.proposed_location } : {}),
       });
     }

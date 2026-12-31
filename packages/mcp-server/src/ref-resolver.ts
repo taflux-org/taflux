@@ -45,6 +45,8 @@ export interface ResolvedRef {
   title?: string;
   validity?: Validity;
   trust?: Trust;
+  /** The section waits in quarantine; for an agent it does not exist (ADR 0128). */
+  quarantined?: true;
 }
 
 export interface ResolveContext {
@@ -58,7 +60,7 @@ async function sectionLivesIn(
   fs: FileSystemPort,
   file: string,
   sectionId: string,
-): Promise<{ title: string; validity?: Validity; trust?: Trust } | null> {
+): Promise<{ title: string; validity?: Validity; trust?: Trust; quarantined?: true } | null> {
   if (!file) return null;
   const md = await fs.readFile(file);
   if (md === null) return null;
@@ -72,6 +74,7 @@ async function sectionLivesIn(
       ? {
           validity: state.validity,
           trust: deriveSection(state, section.body).trust,
+          ...(state.quarantine !== undefined ? { quarantined: true as const } : {}),
         }
       : {}),
   };
@@ -105,6 +108,7 @@ export async function resolveRef(ctx: ResolveContext, ref: Ref): Promise<Resolve
       title: string;
       validity?: Validity;
       trust?: Trust;
+      quarantined?: true;
     },
   ): ResolvedRef => ({
     ref: { ...ref, file },
@@ -113,6 +117,7 @@ export async function resolveRef(ctx: ResolveContext, ref: Ref): Promise<Resolve
     title: info.title,
     ...(info.validity ? { validity: info.validity } : {}),
     ...(info.trust ? { trust: info.trust } : {}),
+    ...(info.quarantined ? { quarantined: true as const } : {}),
   });
 
   if (ref.file) {

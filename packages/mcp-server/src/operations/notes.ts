@@ -29,6 +29,7 @@ import {
   WriteRuleError,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
+import { headerWithoutQuarantine, withoutQuarantine } from "../quarantine-guard.js";
 
 /**
  * Read operations on notes: `list_notes`, `read_note`, `read_section`, and the
@@ -54,7 +55,8 @@ export interface NoteListing {
 
 /**
  * `list_notes`. Agents do not see files outside every bundle or without any
- * addressed section. Humans see every file, with those problems flagged.
+ * addressed section, nor one whose sections all wait in quarantine (ADR
+ * 0128). Humans see every file, with those problems flagged.
  */
 export async function listNotes(
   fs: FileSystemPort,
@@ -69,7 +71,10 @@ export async function listNotes(
     if (!isKnowledgeFile(rel)) continue;
     if (prefix && !rel.startsWith(prefix.replace(/\/+$/, ""))) continue;
     const text = await fs.readFile(rel);
-    const doc = text === null ? null : parseDocument(text);
+    const parsed = text === null ? null : parseDocument(text);
+    // The title too comes from what an agent may see: without a title of its
+    // own, a note is named after its first heading.
+    const doc = parsed && !opts.human ? withoutQuarantine(parsed).doc : parsed;
     const readable = doc ? addressableView(doc).sections.length : 0;
     const foreign = doc ? unaddressedSections(doc).length : 0;
     const outside = bundles.size > 0 && bundleTreeProblems(bundlePaths, [rel]).length > 0;
@@ -254,7 +259,8 @@ export function parseForWrite(markdown: string, file: string): ParsedDocument {
 /**
  * `read_note`: the addressed sections with their effective state. Sections
  * without a stored id are reported to humans only, as plain text without id
- * or state.
+ * or state. Sections in quarantine too are for humans only (ADR 0128); a note
+ * that holds nothing else is not there for an agent.
  */
 export async function readNote(
   fs: FileSystemPort,
@@ -264,7 +270,10 @@ export async function readNote(
   const md = await fs.readFile(file);
   if (md === null) return null;
 
-  const parsed = parseDocument(md);
+  const full = parseDocument(md);
+  const seen = opts.human ? undefined : withoutQuarantine(full);
+  if (seen?.empty) return null;
+  const parsed = seen?.doc ?? full;
   const doc = addressableView(parsed);
   const note = noteStateOf(parsed);
   const fileType = headerOf(parsed).type;
@@ -296,7 +305,7 @@ export async function readNote(
   return {
     file,
     ...(bundleId !== undefined ? { bundle_id: bundleId } : {}),
-    frontmatter: doc.frontmatter,
+    frontmatter: seen ? headerWithoutQuarantine(full, seen.hidden) : doc.frontmatter,
     sections,
     // For «changed in the meantime» when moving the note (ADR 0019).
     fingerprint: noteFingerprint(md),

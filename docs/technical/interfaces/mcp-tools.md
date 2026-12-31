@@ -8,6 +8,7 @@ generated: { by: "claude/opus-5.6", at: "2026-12-26T00:30:00Z" }
 x-doc-code:
   - packages/mcp-server/src/tool-registry.ts
   - packages/mcp-server/src/tools.ts
+  - packages/mcp-server/src/quarantine-guard.ts
   - packages/mcp-server/src/tools/notes.ts
   - packages/mcp-server/src/tools/sections.ts
   - packages/mcp-server/src/tools/result.ts
@@ -68,6 +69,9 @@ manage bundles.
 
 An offered tool can still be refused. For example, `write_section` changes a section only if
 its maintenance allows an agent to do so.
+
+A section in [quarantine](../glossary/quarantine.md) does not exist for an agent. Every tool answers as for an
+unknown ID (`section_not_found`), and `read_note` leaves it out.
 
 ## What a call looks like
 
@@ -138,6 +142,7 @@ Often it helps to react to these:
 - [ADR 0010](../../adr/0010-leserkreis-an-der-werkzeuggrenze.md): every tool names the inputs that lead to knowledge
 - [ADR 0014](../../adr/0014-rollen-je-bundle.md): which role a tool needs
 - [ADR 0063](../../adr/0063-regel-fuer-neue-namen.md): names of new files and folders
+- [ADR 0128](../../adr/0128-for-an-agent-a-section-in-quarantine-does-not-exist.md): an agent gets nothing from quarantine
 
 ## See also
 

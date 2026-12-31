@@ -64,6 +64,9 @@ const LEAK_FILES = [
   // The embedding model at a provider (ADR 0120): no text goes there without
   // the consent of the knowledge base, and «local» cannot be on the internet.
   "embedder-external",
+  // Quarantine (ADR 0128): no tool of an agent hands out its text, title or
+  // id, and none changes or deletes it.
+  "quarantine-agent",
 ];
 
 const pkg = join(dirname(fileURLToPath(import.meta.url)), "..");

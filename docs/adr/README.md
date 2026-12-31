@@ -218,6 +218,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0125](0125-to-review-holds-what-the-person-can-settle.md) | «To review» holds what the person can settle; a waiting section opens for whoever can settle it | Accepted |
 | [0126](0126-the-added-compose-files-stand-in-docker-compose.md) | The added Compose files stand in `docker/compose/`; `compose.yaml` stays at the top | Accepted |
 | [0127](0127-one-version-in-one-place-semantic-versioning-with-alpha-and-beta.md) | taflux has one version, in one place, after Semantic Versioning, with alpha and beta | Accepted |
+| [0128](0128-for-an-agent-a-section-in-quarantine-does-not-exist.md) | For an agent, a section in quarantine does not exist | Accepted |
 
 ## Quellen zur Form
 

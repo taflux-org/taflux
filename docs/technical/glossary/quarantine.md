@@ -9,13 +9,14 @@ x-doc-code:
   - packages/knowledge-store/src/types.ts
   - packages/knowledge-store/src/lifecycle.ts
   - packages/mcp-server/src/operations/quarantine-list.ts
+  - packages/mcp-server/src/quarantine-guard.ts
 ---
 
 # Quarantine
 
 A [section](section.md) is in quarantine if it came from a source nobody vouches for: from a cloud agent, from a program, or
-because someone wrote it into a file outside taflux. It is in no search index, so no agent can find it. People see it only
-in a list of its own, as plain text.
+because someone wrote it into a file outside taflux. It is in no search index, and every tool of an agent answers as if it
+did not exist. People see it only in a list of its own, as plain text.
 
 **Example:** A cloud agent writes a summary of a meeting. The text waits in quarantine. Laura reads it and releases it. From then
 on, it is an ordinary section that nobody has confirmed yet.
@@ -36,6 +37,7 @@ If nobody decides, taflux deletes the section, by default after 14 days.
 ## Decisions
 
 - [ADR 0031](../../adr/0031-cloud-endpunkt-ohne-geschlossenen-bestand.md): what the cloud endpoint writes waits in quarantine
+- [ADR 0128](../../adr/0128-for-an-agent-a-section-in-quarantine-does-not-exist.md): for an agent, it does not exist
 
 ## See also
 
