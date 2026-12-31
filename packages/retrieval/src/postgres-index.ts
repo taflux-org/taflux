@@ -19,7 +19,6 @@ import type {
   SectionLocation,
   StoredSection,
   Tier,
-  TocEntry,
   Trust,
   Validity,
   WithheldCount,
@@ -27,6 +26,7 @@ import type {
 import { CLASSIFICATION_ORDER, exceptionStatusIndexed } from "@taflux/knowledge-store";
 import pg from "pg";
 
+import { excerptOf, type Span, spansOfBeginnings, spansOfBytes } from "./excerpt.js";
 import { type RerankSettings, type RerankWhen, rerankHead, rerankWanted } from "./reranker.js";
 import { fuseAndRank } from "./rrf.js";
 import { coarseOf, isTwoPass, normalize, type VectorLayout, vectorLayout } from "./vectors.js";
@@ -1817,14 +1817,14 @@ export class PostgresVecIndex implements IndexPort {
     const readable = new Set(opts.bundles.ids);
     // Nothing readable: nothing to find (see SQLite twin).
     if (readable.size === 0) {
-      return { result: { hits: [], toc: [], trust_signal: "weak_match" } };
+      return { result: { hits: [], trust_signal: "weak_match" } };
     }
     const bundles = [...readable];
     // The partitions to read: the reader groups of the readable bundles (ADR 0071).
     // None: none of them holds a section yet.
     const scope: Scope = { bundles, readersKeys: await this.readersKeysOf(bundles) };
     if (scope.readersKeys.length === 0) {
-      return { result: { hits: [], toc: [], trust_signal: "weak_match" } };
+      return { result: { hits: [], trust_signal: "weak_match" } };
     }
 
     // Both arms keep to the readable bundles inside their SQL, before
@@ -1841,7 +1841,7 @@ export class PostgresVecIndex implements IndexPort {
     const only = opts.only;
     const paths = opts.paths;
     if ((only && only.length === 0) || (paths && paths.length === 0)) {
-      return { result: { hits: [], toc: [], trust_signal: "weak_match" } };
+      return { result: { hits: [], trust_signal: "weak_match" } };
     }
     const onlyKeys = only ? new Set(only.map((o) => keyOf(o.file, o.section_id))) : undefined;
     // A narrowing is resolved to section ids once, for both arms
@@ -1858,7 +1858,7 @@ export class PostgresVecIndex implements IndexPort {
           )
         : undefined;
     if (ids && ids.length === 0) {
-      return { result: { hits: [], toc: [], trust_signal: "weak_match" } };
+      return { result: { hits: [], trust_signal: "weak_match" } };
     }
     const report: { incomplete?: boolean } = {};
     const validity = opts.anyValidity ? "TRUE" : "validity = 'current'";
@@ -1932,6 +1932,7 @@ export class PostgresVecIndex implements IndexPort {
     const rerankScore = new Map<{ row: DocRow; score: number }, number>();
     const tRerank = performance.now();
     const rerank = this.rerank;
+    let reranked = false;
     const ordered = await rerankHead(
       q,
       candidates,
@@ -1943,21 +1944,21 @@ export class PostgresVecIndex implements IndexPort {
         fts: ftsKeys,
         vec: vecKeys,
       },
-      ex && settings && rerank
-        ? (o) => {
-            o.head.forEach((c, i) => {
-              // biome-ignore lint/style/noNonNullAssertion: scores holds one score per entry of head, in its order.
-              if (o.scores) rerankScore.set(c, o.scores[i]!);
-            });
-            ex.rerank = {
-              wanted: o.wanted,
-              wantedBySetting: rerankWanted(rerank.when, o.fts, o.vec),
-              read: o.scores !== undefined,
-              head: o.head.length,
-              ...(o.error !== undefined ? { error: (o.error as Error).message ?? String(o.error) } : {}),
-            };
-          }
-        : undefined,
+      (o) => {
+        reranked = o.scores !== undefined;
+        if (!ex || !rerank) return;
+        o.head.forEach((c, i) => {
+          // biome-ignore lint/style/noNonNullAssertion: scores holds one score per entry of head, in its order.
+          if (o.scores) rerankScore.set(c, o.scores[i]!);
+        });
+        ex.rerank = {
+          wanted: o.wanted,
+          wantedBySetting: rerankWanted(rerank.when, o.fts, o.vec),
+          read: o.scores !== undefined,
+          head: o.head.length,
+          ...(o.error !== undefined ? { error: (o.error as Error).message ?? String(o.error) } : {}),
+        };
+      },
     );
     const top = ordered.slice(0, limit);
     const trust_signal = top.length === 0 || bestScore < this.weakMatchThreshold ? ("weak_match" as const) : undefined;
@@ -1989,12 +1990,16 @@ export class PostgresVecIndex implements IndexPort {
       });
     }
 
-    const { hits, toc } = await this.stage(top);
+    // Without a reranker two arms that found different sections give their
+    // first ones the same score, and the tier or the alphabet decides: such a
+    // first place is no reason to send the whole text (ADR 0131).
+    const firstKey = top[0] ? keyOf(top[0].row.file, top[0].row.section_id) : undefined;
+    const reliable = !trust_signal && (reranked || (firstKey === ftsKeys[0] && firstKey === vecKeys[0]));
+    const hits = await this.withTexts(q, top, new Set(ftsKeys), reliable, opts.texts);
     if (ex) ex.ms.total = performance.now() - started;
     return {
       result: {
         hits,
-        toc,
         ...(trust_signal ? { trust_signal } : {}),
         ...(report.incomplete ? { vector_incomplete: true as const } : {}),
       },
@@ -2402,60 +2407,81 @@ export class PostgresVecIndex implements IndexPort {
   }
 
   /**
-   * Staged delivery (§5.6 step 5): full bodies for the best three hits, title
-   * lines for the rest, and each source document's table of contents once.
+   * The hits as a search delivers them (ADR 0131): an excerpt each, the
+   * whole text of the first one at most, and no text without `texts`.
    */
-  private async stage(ranked: { row: DocRow; score: number }[]): Promise<{
-    hits: QueryHit[];
-    toc: TocEntry[];
-  }> {
-    const fullTextCount = Math.min(ranked.length, 3);
+  private async withTexts(
+    q: string,
+    ranked: { row: DocRow; score: number }[],
+    foundByWord: ReadonlySet<string>,
+    /** Whether the first place means something (see the caller). */
+    reliable: boolean,
+    texts: QueryOptions["texts"],
+  ): Promise<QueryHit[]> {
+    const places = texts
+      ? await this.foundPlaces(
+          q,
+          ranked.map((c) => c.row).filter((r) => foundByWord.has(keyOf(r.file, r.section_id))),
+        )
+      : undefined;
+    return ranked.map(({ row, score }, i) => ({
+      file: row.file,
+      section_id: row.section_id,
+      title: row.title,
+      depth: row.depth,
+      summary: row.summary,
+      state: {
+        classification: row.classification as QueryHit["state"]["classification"],
+        validity: row.validity as QueryHit["state"]["validity"],
+        trust: row.trust as QueryHit["state"]["trust"],
+        ...(row.tier ? { tier: row.tier as Tier } : {}),
+      },
+      score: round(score),
+      length: row.body.length,
+      ...(!texts
+        ? {}
+        : i === 0 && reliable && row.body.length <= texts.whole
+          ? { body: row.body }
+          : { excerpt: excerptOf(row.body, texts.excerpt, places?.get(row) ?? []) }),
+    }));
+  }
 
-    const hits: QueryHit[] = ranked.map((c, i) => {
-      const hit: QueryHit = {
-        file: c.row.file,
-        section_id: c.row.section_id,
-        title: c.row.title,
-        depth: c.row.depth,
-        summary: c.row.summary,
-        state: {
-          classification: c.row.classification as QueryHit["state"]["classification"],
-          validity: c.row.validity as QueryHit["state"]["validity"],
-          trust: c.row.trust as QueryHit["state"]["trust"],
-          ...(c.row.tier ? { tier: c.row.tier as Tier } : {}),
-        },
-        score: round(c.score),
-      };
-      if (i < fullTextCount) hit.body = c.row.body;
-      return hit;
-    });
-
-    // One statement for the table of contents of every hit file, in the
-    // hits' bundles and reader groups only (ADR 0069, ADR 0071): a statement per
-    // file without the partition key searches every partition.
-    const files = [...new Set(ranked.map((c) => c.row.file))];
-    const sectionsOf = new Map<string, { section_id: string; title: string; depth: number }[]>(
-      files.map((f) => [f, []]),
+  /**
+   * Where the words of the request stand in these texts, by the word search's
+   * own reckoning: stems and stopwords as in the index. One statement for all, in
+   * their partitions only (ADR 0069, ADR 0071).
+   */
+  private async foundPlaces(q: string, rows: readonly DocRow[]): Promise<Map<DocRow, Span[]>> {
+    const text = await this.searchWords(withoutExtraStopwords(q, this.fts?.extraStopwords));
+    if (rows.length === 0 || !hasWord(text)) return new Map();
+    const res = await this.pool.query(
+      `SELECT file, section_id, pdb.snippet_positions(body) AS at FROM docs
+        WHERE body ||| $1::text
+          AND bundle_id = ANY($2::text[]) AND readers_key = ANY($3::text[])
+          AND id = ANY($4::bigint[])`,
+      [
+        text,
+        [...new Set(rows.map((r) => r.bundle_id ?? ""))],
+        [...new Set(rows.map((r) => r.readers_key))],
+        rows.map((r) => r.id),
+      ],
     );
-    if (files.length > 0) {
-      const res = await this.pool.query(
-        `SELECT file, section_id, title, depth FROM docs
-          WHERE bundle_id = ANY($1::text[]) AND readers_key = ANY($3::text[])
-            AND file = ANY($2::text[])
-          ORDER BY file, id`,
+    const bytes = new Map(
+      (res.rows as { file: string; section_id: string; at: [number, number][] | null }[]).map((r) => [
+        keyOf(r.file, r.section_id),
+        r.at ?? [],
+      ]),
+    );
+    const beginnings = wordBeginnings(text).split(" ").filter(Boolean).slice(0, MAX_BEGINNINGS);
+    return new Map(
+      rows.map((r) => [
+        r,
         [
-          [...new Set(ranked.map((c) => c.row.bundle_id ?? ""))],
-          files,
-          [...new Set(ranked.map((c) => c.row.readers_key))],
+          ...spansOfBytes(r.body, bytes.get(keyOf(r.file, r.section_id)) ?? []),
+          ...spansOfBeginnings(r.body, beginnings),
         ],
-      );
-      for (const r of res.rows as { file: string; section_id: string; title: string; depth: number }[]) {
-        sectionsOf.get(r.file)?.push({ section_id: r.section_id, title: r.title, depth: r.depth });
-      }
-    }
-    // biome-ignore lint/style/noNonNullAssertion: sectionsOf was built with an entry for every file.
-    const toc: TocEntry[] = files.map((file) => ({ file, sections: sectionsOf.get(file)! }));
-    return { hits, toc };
+      ]),
+    );
   }
 
   /**

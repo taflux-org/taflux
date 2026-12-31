@@ -86,17 +86,15 @@ function contract(name: string, make: () => IndexPort | Promise<IndexPort>) {
       await index.close?.();
     });
 
-    it("finds by keyword, filters superseded, and stages the delivery", async () => {
+    it("finds by keyword, filters superseded, and sends no text nobody asked for", async () => {
       const res = await index.query("train travel", { bundles: UNBUNDLED });
       const ids = res.hits.map((h) => h.section_id);
       expect(ids).toContain("sec-trains");
       // Superseded sections never leave the query path.
       expect(ids).not.toContain("sec-old-rule");
-      // Staged delivery: the best hits carry their bodies.
-      expect(res.hits[0]!.body).toBeTruthy();
-      // Each source file's table of contents appears once, in document order.
-      const tocA = res.toc.find((t) => t.file === "a.md");
-      expect(tocA?.sections.map((s) => s.section_id)).toEqual(["sec-trains", "sec-flights", "sec-old-rule"]);
+      // Text only with `texts` (excerpt.test.ts); its length always.
+      expect(res.hits.every((h) => h.body === undefined && h.excerpt === undefined)).toBe(true);
+      expect(res.hits.every((h) => h.length > 0)).toBe(true);
     });
 
     // Reader groups (Meilenstein 5). Two bundles: "open" readable by everyone,
@@ -149,7 +147,6 @@ function contract(name: string, make: () => IndexPort | Promise<IndexPort>) {
         // places go to the three readable sections, not to nobody.
         expect([...ids].sort()).toEqual(["sec-open-1", "sec-open-2", "sec-open-3"]);
         // The table of contents names no file of the curated bundle either.
-        expect(res.toc.filter((t) => t.file.startsWith("bundles/curated"))).toEqual([]);
       });
 
       it("the editor's human, a curator, finds both bundles", async () => {
@@ -183,7 +180,6 @@ function contract(name: string, make: () => IndexPort | Promise<IndexPort>) {
         expect(nobody.ids).toEqual([]);
         const res = await index.query("zebra", { bundles: nobody });
         expect(res.hits).toEqual([]);
-        expect(res.toc).toEqual([]);
         expect(res.trust_signal).toBe("weak_match");
       });
 

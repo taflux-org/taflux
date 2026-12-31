@@ -1,5 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { type IndexPort, type PrecedenceNotHere, TafluxError } from "@taflux/knowledge-store";
+import { type IndexPort, type PrecedenceNotHere, type QueryHit, TafluxError } from "@taflux/knowledge-store";
 import { z } from "zod";
 import {
   type PrecedenceEntry,
@@ -8,6 +8,7 @@ import {
   renderPrecedence,
   renderPrecedenceHidden,
 } from "../operations/precedence.js";
+import { stateLine } from "../operations/read-sections.js";
 import { type SectionView, VocabularyDecisionRequired } from "../operations.js";
 import type { ToolContext } from "./context.js";
 
@@ -147,22 +148,29 @@ export function quarantineFor(
   };
 }
 
+/** What an excerpt shows (ADR 0131), as the model reads it. */
+const EXCERPT_FROM: Record<NonNullable<QueryHit["excerpt"]>["from"], string> = {
+  match: "Excerpt where the words stand",
+  start: "Beginning, no word found in the text",
+  whole: "Whole text",
+};
+
 /** Render a search result as cited text naming each hit's (file, section_id). */
 export function renderSearch(result: {
   hits: {
     file: string;
     section_id: string;
     title: string;
-    summary: string;
+    length: number;
+    excerpt?: QueryHit["excerpt"];
     body?: string;
-    state: { validity: string; trust: string };
-    score: number;
+    checksum?: string;
+    state: QueryHit["state"];
     precedence?: PrecedenceEntry[];
     precedence_hidden?: PrecedenceHidden[];
     /** ADR 0114. */
     precedence_not_here?: PrecedenceNotHere;
   }[];
-  toc: { file: string; sections: { section_id: string; title: string }[] }[];
   trust_signal?: string;
   vector_incomplete?: true;
 }): string {
@@ -180,14 +188,20 @@ export function renderSearch(result: {
     lines.push("(weak match — no reliable rule found; treat with caution)\n");
   }
   for (const h of result.hits) {
-    lines.push(`- ${h.title} [${h.file}#${h.section_id}] (${h.state.validity}/${h.state.trust})`);
-    if (h.body) lines.push(`  ${h.body.replace(/\s+/g, " ").trim()}`);
-    else lines.push(`  ${h.summary}`);
+    lines.push(`- ${h.title} [${h.file}#${h.section_id}] (${stateLine(h.state)})`);
+    if (h.body !== undefined) {
+      lines.push(`  Whole text${h.checksum ? `, checksum ${h.checksum}` : ""}:`, `  ${h.body.trim()}`);
+    } else if (h.excerpt) {
+      lines.push(`  ${EXCERPT_FROM[h.excerpt.from]}, ${h.length} characters in all: ${h.excerpt.text}`);
+    }
     if (h.precedence?.length) lines.push(renderPrecedence(h.precedence));
     if (h.precedence_hidden?.length) {
       lines.push(renderPrecedenceHidden(h.precedence_hidden));
     }
     if (h.precedence_not_here) lines.push(renderNotHere(h.precedence_not_here));
+  }
+  if (result.hits.some((h) => h.excerpt && h.excerpt.from !== "whole")) {
+    lines.push("\nThese are excerpts. Read the sections you need with one call of read_sections before you answer.");
   }
   return lines.join("\n");
 }

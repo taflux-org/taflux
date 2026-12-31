@@ -8,10 +8,12 @@ generated: { by: "claude/opus-5.6", at: "2026-12-25T16:00:00Z" }
 x-doc-code:
   - packages/mcp-server/src/tools/notes.ts
   - packages/mcp-server/src/tools/delivery-finding.ts
+  - packages/mcp-server/src/agent-instructions.ts
   - packages/mcp-server/src/operations/read-sections.ts
   - packages/mcp-server/src/operations/search-index.ts
   - packages/mcp-server/src/operations/precedence.ts
   - packages/retrieval/src/postgres-index.ts
+  - packages/retrieval/src/excerpt.ts
   - packages/retrieval/src/rrf.ts
   - packages/retrieval/src/reranker.ts
   - compose.yaml
@@ -48,14 +50,24 @@ the notes nor the search index.
 | Part | Purpose |
 | --- | --- |
 | File and section ID | The agent can cite the section, and a person can open it. |
-| Title and summary | The agent can decide whether it needs the full text. |
-| Full text | Only for the three best hits. |
+| Title, excerpt and length | The agent can decide whether it needs the whole text. The excerpt shows the place where the words of the query stand. If the section was found without a word of its text, it shows the beginning. The hit says which (`excerpt.from`). |
+| Whole text | At most for the first hit, see below |
 | State | Classification, validity, bindingness, and whether a person confirmed the current text |
 | Precedence | Named if the section is an exception, contradicts another section, or refines it. At `taflux-cloud` also how many exceptions and contradictions are missing there, as far as the [disclosure level](../glossary/disclosure-level.md) allows |
 
-For every file with a hit, the answer also contains the table of contents.
+The first hit comes with its whole text instead of an excerpt if all three points hold:
+
+- The reranker has sorted the hits, or both searches found this section as the best one. Otherwise, the first
+  place may be chance.
+- The search does not say that no hit fits well.
+- The text has at most 1,500 characters.
+
+A simple question then often needs no second call. The [settings](../deployment/settings.md#values-without-docker-compose) change the sizes.
 
 ## After the search
+
+When an agent connects, the endpoint tells it how to proceed: search once, read what fits in one call, follow
+edges only if something is missing. The descriptions of the tools say the same.
 
 The agent reads the sections it needs with `read_sections`, up to 20 in one call. This tool
 reads the same database as the search, so `taflux-cloud` offers it too. Each section comes
@@ -86,6 +98,7 @@ Git, not the database. `taflux-cloud` does not offer it.
 - [ADR 0041](../../adr/0041-reranker-kopf-aus-beiden-armen.md): what the reranker reads
 - [ADR 0045](../../adr/0045-reranker-4b-nur-fuer-agenten.md): the reranker only for agents by default
 - [ADR 0130](../../adr/0130-agents-read-several-sections-with-their-edges-in-one-call-from-the-search-index.md): reading several sections in one call
+- [ADR 0131](../../adr/0131-a-search-returns-excerpts-and-at-most-one-whole-text.md): excerpts, and at most one whole text
 
 ## See also
 

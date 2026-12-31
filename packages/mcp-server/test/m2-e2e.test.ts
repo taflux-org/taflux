@@ -463,7 +463,7 @@ describe("O-split-is-only-promotion (M4)", () => {
 });
 
 describe("E-search-e2e (R-cited-provenance, staged, filtered)", () => {
-  it("search returns cited, state-filtered hits with a ToC", async () => {
+  it("search returns cited, state-filtered hits, each with its length", async () => {
     const { client, close } = await connectAs(bundle.root, "agent");
     const res = await client.callTool({
       name: "search_knowledge",
@@ -476,14 +476,15 @@ describe("E-search-e2e (R-cited-provenance, staged, filtered)", () => {
       section_id: string;
       title: string;
       state: unknown;
+      length: number;
     }[];
     expect(hits.length).toBeGreaterThan(0);
     for (const h of hits) {
       expect(h.file).toBeTruthy();
       expect(h.section_id).toBeTruthy();
       expect(h.state).toBeDefined();
+      expect(h.length).toBeGreaterThan(0);
     }
-    expect(Array.isArray(s.toc)).toBe(true);
     await close();
   });
 });

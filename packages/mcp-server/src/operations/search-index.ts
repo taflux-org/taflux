@@ -1,4 +1,4 @@
-import type { EmbedderPort, IndexPort, QueryResult } from "@taflux/knowledge-store";
+import type { EmbedderPort, IndexPort, QueryOptions, QueryResult } from "@taflux/knowledge-store";
 import {
   type BundleMap,
   type Classification,
@@ -52,12 +52,15 @@ export async function searchKnowledgeOp(
    * Only these folders (`folders` of `search_knowledge`, ADR 0072), and
    * whether to compare every section in them (`thorough`).
    */
-  narrow: { folders?: readonly string[]; thorough?: boolean } = {},
+  narrow: { folders?: readonly string[]; thorough?: boolean },
+  /** How much text comes with the hits (ADR 0131). */
+  texts: NonNullable<QueryOptions["texts"]>,
 ): Promise<QueryResult> {
   return index.query(query, {
     bundles,
     mode,
     limit,
+    texts,
     ...(narrow.folders ? { paths: folderPrefixes(narrow.folders) } : {}),
     ...(narrow.thorough ? { thorough: true } : {}),
   });

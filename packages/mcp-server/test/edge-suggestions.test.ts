@@ -96,11 +96,11 @@ function fakeIndex(
             title: h.title,
             depth: 2,
             summary: "",
+            length: 0,
             state: { classification: "internal", validity: "current", trust: "confirmed" },
             score: 1,
           }),
         ),
-      toc: [],
     }),
   };
 }

@@ -126,8 +126,8 @@ Every answer has two parts:
 - `content`: a text for the model.
 - `structuredContent`: the same result as data, for programs.
 
-The answer of a search contains the hits (`hits`), the table of contents of their files
-(`toc`) and a warning if no hit fits well (`trust_signal`). Other fields say that
+The answer of a search contains the hits (`hits`), each with an excerpt or its whole text,
+and a warning if no hit fits well (`trust_signal`). Other fields say that
 [something may be missing](../guides/connect-an-agent-app.md#show-what-is-missing). [One search, step by step](../runtime/search.md) explains a hit.
 
 The answer of `read_sections` contains:
@@ -172,6 +172,7 @@ Often it helps to react to these:
 - [ADR 0014](../../adr/0014-rollen-je-bundle.md): which role a tool needs
 - [ADR 0063](../../adr/0063-regel-fuer-neue-namen.md): names of new files and folders
 - [ADR 0130](../../adr/0130-agents-read-several-sections-with-their-edges-in-one-call-from-the-search-index.md): several sections in one call
+- [ADR 0131](../../adr/0131-a-search-returns-excerpts-and-at-most-one-whole-text.md): what a search returns
 - [ADR 0128](../../adr/0128-for-an-agent-a-section-in-quarantine-does-not-exist.md): an agent gets nothing from quarantine
 
 ## See also

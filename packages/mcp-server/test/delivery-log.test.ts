@@ -393,11 +393,14 @@ describe("every tool an agent may call", () => {
     for (const p of hit?.precedence ?? []) expect(line?.title).toContain(p.other.split(/[#/]/).at(-1));
   });
 
-  it("a search records the other titles of a note as titles", async () => {
-    const { line } = await run("search_knowledge", { query: "Kellerlicht Handauslösung Kurbel", limit: 1 });
+  it("a search records its hit, and says nothing of the other sections of the note", async () => {
+    const { line, res } = await run("search_knowledge", { query: "Kellerlicht Handauslösung Kurbel", limit: 1 });
     const all = [NESTED.parent, NESTED.child, NESTED.last];
     expect(line?.text).toHaveLength(1);
-    expect([...(line?.text ?? []), ...(line?.title ?? [])].sort()).toEqual(all.sort());
+    expect(all).toContain(line?.text[0]);
+    expect(line?.title).toEqual([]);
+    const others = all.filter((id) => id !== line?.text[0]);
+    for (const id of others) expect(JSON.stringify(res)).not.toContain(id);
   });
 
   it("reading records the sections read; a refusal and an answer without sections record nothing", async () => {

@@ -266,19 +266,23 @@ function edgesOf(
   };
 }
 
-/** One section as the model reads it. */
-function renderSection(s: ReadSection): string {
+/** Whether a section applies, how binding it is, and whether a person stands behind it. */
+export function stateLine(s: { validity: string; tier?: string; trust: string }): string {
   const trust =
-    s.state.trust === "confirmed"
+    s.trust === "confirmed"
       ? "confirmed by a person"
-      : s.state.trust === "confirmed_other_text"
+      : s.trust === "confirmed_other_text"
         ? "confirmed by a person, but the text has changed since"
         : "not confirmed by a person";
+  return `${s.validity}, ${s.tier ?? "informational"}, ${trust}`;
+}
+
+/** One section as the model reads it. */
+function renderSection(s: ReadSection): string {
   const list = (l: readonly { rel: string; count: number }[]) => l.map((x) => `${x.count} × ${x.rel}`).join(", ");
   const lines = [
     `## ${s.title}`,
-    `[${s.file}#${s.section_id}] ${s.state.validity}, ${s.state.tier ?? "informational"}, ${trust}` +
-      (s.checksum ? `, checksum ${s.checksum}` : ""),
+    `[${s.file}#${s.section_id}] ${stateLine(s.state)}${s.checksum ? `, checksum ${s.checksum}` : ""}`,
     "",
     s.body.trim(),
   ];

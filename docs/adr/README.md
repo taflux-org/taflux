@@ -221,6 +221,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0128](0128-for-an-agent-a-section-in-quarantine-does-not-exist.md) | For an agent, a section in quarantine does not exist | Accepted |
 | [0129](0129-the-directory-does-not-wait-for-the-vectors.md) | The directory does not wait for the vectors | Accepted |
 | [0130](0130-agents-read-several-sections-with-their-edges-in-one-call-from-the-search-index.md) | Agents read several sections with their edges in one call, from the search index | Accepted |
+| [0131](0131-a-search-returns-excerpts-and-at-most-one-whole-text.md) | A search returns excerpts and at most one whole text, and the server tells the agent how to go on | Accepted |
 
 ## Quellen zur Form
 

@@ -218,7 +218,6 @@ export type {
   RerankerPort,
   SectionLocation,
   StoredSection,
-  TocEntry,
   WithheldCount,
 } from "./index-port.js";
 export {

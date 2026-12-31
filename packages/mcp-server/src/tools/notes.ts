@@ -4,11 +4,13 @@ import {
   parseRepoConfig,
   REPO_CONFIG_PATH,
   readableBundlesFor,
+  sectionChecksum,
   TafluxError,
   termForRole,
   type Validity,
 } from "@taflux/knowledge-store";
 import { z } from "zod";
+import { agentLimits, SEARCH_HITS_MAX } from "../agent-limits.js";
 import { loadBundleMap } from "../bundle-registry.js";
 import { contradictionKindReader, sectionsBlockedByHidden } from "../operations/contradictions.js";
 import { committedPerDirectory, fileOfSection, noteContextOp } from "../operations/note-context.js";
@@ -363,24 +365,30 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
     },
   );
 
+  const limits = agentLimits();
   reg(
     "search_knowledge",
     {
       title: "Search knowledge",
       description:
-        "Search the knowledge base with hybrid retrieval (keyword + semantic). " +
-        "Results are state-filtered: superseded/retired sections are never " +
-        "returned as current, and quarantined sections are in no index. mode " +
-        "'strict' returns only sections a human confirmed in their current " +
-        "text; 'permissive' (default) returns all. Every hit is cited by (file, section_id, " +
-        "title, state) so answers can name their sources. A weak best match is " +
-        "flagged (trust_signal), never silently refused. A hit may carry " +
-        "`precedence`: for an exception, `wins` says which side applies where " +
-        "it is meant to; for an open contradiction (`wins: open`) name both " +
-        "sides and say that it is undecided — do not pick one. The other side " +
-        "is given by address and title; read it when it matters. For a " +
-        "refinement (`wins: both`) both apply: the more precise one where it " +
-        "is meant to, read together with the general one. " +
+        "Search the knowledge base once, by words and by meaning, and then " +
+        "read what fits: choose by title, state and excerpt, and get all the " +
+        "sections you need with ONE call of read_sections. Do not answer from " +
+        "an excerpt alone. Each hit has its address (file, section_id), " +
+        "title, state, the `length` of its text and an `excerpt`; " +
+        "`excerpt.from` says what it shows: `match` the place where the words " +
+        "stand, `start` the beginning, because the section was found without " +
+        "a word of its text, `whole` all of a short text. The first hit may " +
+        "bring its whole text (`body`) instead. Name the sections you used " +
+        "as your sources. Superseded and retired sections are never " +
+        "returned. mode 'strict' returns only sections a person confirmed in " +
+        "their current text; 'permissive' (default) returns all. " +
+        "`trust_signal: weak_match` says that nothing fits well: say so. A " +
+        "hit may carry `precedence`: for an exception, `wins` says which " +
+        "side applies where it is meant to; for an open contradiction " +
+        "(`wins: open`) name both sides and say that it is undecided — do " +
+        "not pick one; for a refinement (`wins: both`) both apply. Read the " +
+        "other side too, it is given by address and title. " +
         "`precedence_hidden` counts such edges whose other side lies in a " +
         "bundle you may not read: say that there is more, not what it is. " +
         "`precedence_not_here` says that this endpoint does not have an " +
@@ -398,7 +406,13 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
       inputSchema: {
         query: z.string(),
         mode: z.enum(["permissive", "strict"]).optional(),
-        limit: z.number().int().positive().max(50).optional(),
+        limit: z
+          .number()
+          .int()
+          .positive()
+          .max(SEARCH_HITS_MAX)
+          .optional()
+          .describe(`How many hits; ${limits.searchHits} if not given.`),
         folders: z
           .array(z.string().trim().min(1))
           .min(1)
@@ -434,16 +448,18 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
         // (ADR 0017), so there is no gap of that kind to name. Edges into
         // unreadable bundles are counted per hit instead
         // (`precedence_hidden`).
+        const limit = args.limit ?? limits.searchHits;
         const found = await searchKnowledgeOp(
           index,
           args.query,
           args.mode ?? "permissive",
-          args.limit ?? 10,
+          limit,
           readable,
           {
             ...(args.folders ? { folders: args.folders } : {}),
             ...(args.thorough ? { thorough: true } : {}),
           },
+          { excerpt: limits.searchExcerpt, whole: limits.searchWhole },
         );
         // Precedence from the own index only: it names nothing this space
         // does not admit (docs/entwurf/vorrang.md#tfx-b0d34e4).
@@ -466,12 +482,15 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
         const notHere = await notHereAt(ctx, index, found.hits);
         const result = {
           ...found,
-          hits: found.hits.map((h) => {
+          // `summary` is the beginning again, which the excerpt already shows.
+          hits: found.hits.map(({ summary: _summary, ...h }) => {
             const key = `${h.file}#${h.section_id}`;
             const p = precedence.get(key);
             const hidden = hiddenEdges.get(key);
             return {
               ...h,
+              // Only with the whole text, as in read_sections (ADR 0130).
+              ...(h.body !== undefined ? { checksum: sectionChecksum(h.title, h.body) } : {}),
               ...(p ? { precedence: p } : {}),
               ...(hidden ? { precedence_hidden: hidden } : {}),
               ...(notHere.has(key) ? { precedence_not_here: notHere.get(key) as PrecedenceNotHere } : {}),
@@ -480,10 +499,9 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
         };
         // Counted for every search, not only when it would be shown, so
         // timing reveals nothing.
-        const finding = await deliveryFinding(ctx, args.query, args.limit, args.mode ?? "permissive", readable);
+        const finding = await deliveryFinding(ctx, args.query, limit, args.mode ?? "permissive", readable);
         return ok(`${renderSearch(result)}\n\n${finding.text}`, {
           hits: result.hits,
-          toc: result.toc,
           ...(result.trust_signal ? { trust_signal: result.trust_signal } : {}),
           ...(result.vector_incomplete ? { vector_incomplete: true } : {}),
           ...finding.structured,

@@ -1,5 +1,5 @@
 /**
- * How much an agent gets at once (ADR 0130). What it may see is decided by
+ * How much an agent gets at once (ADR 0130, ADR 0131). What it may see is decided by
  * the endpoint; this only bounds the size of an answer, per endpoint, because
  * taflux does not reliably know which model asks.
  *
@@ -14,6 +14,12 @@ export interface AgentLimits {
   readCharsMax: number;
   /** TAFLUX_READ_EDGES: edges listed per section, exceptions and contradictions not counted. */
   readEdges: number;
+  /** TAFLUX_SEARCH_HITS: hits of a search, when the caller names no number. */
+  searchHits: number;
+  /** TAFLUX_SEARCH_EXCERPT: characters of the excerpt at each hit. */
+  searchExcerpt: number;
+  /** TAFLUX_SEARCH_WHOLE: the longest text the first hit brings along as a whole; 0: never. */
+  searchWhole: number;
 }
 
 export const DEFAULT_AGENT_LIMITS: AgentLimits = {
@@ -21,7 +27,13 @@ export const DEFAULT_AGENT_LIMITS: AgentLimits = {
   readChars: 12_000,
   readCharsMax: 40_000,
   readEdges: 10,
+  searchHits: 10,
+  searchExcerpt: 300,
+  searchWhole: 1500,
 };
+
+/** The most hits one search may ask for. */
+export const SEARCH_HITS_MAX = 50;
 
 /** Below this an answer could not hold a heading and a few sentences. */
 export const READ_CHARS_MIN = 500;
@@ -45,5 +57,9 @@ export function agentLimits(env: NodeJS.ProcessEnv = process.env): AgentLimits {
     // A lower maximum alone lowers the default too, instead of refusing to start.
     readChars: num("TAFLUX_READ_CHARS", Math.min(d.readChars, readCharsMax), READ_CHARS_MIN, readCharsMax),
     readEdges: num("TAFLUX_READ_EDGES", d.readEdges, 0, 200),
+    searchHits: num("TAFLUX_SEARCH_HITS", d.searchHits, 1, SEARCH_HITS_MAX),
+    // Below 50 an excerpt could not hold a found word and what stands around it.
+    searchExcerpt: num("TAFLUX_SEARCH_EXCERPT", d.searchExcerpt, 50, 2_000),
+    searchWhole: num("TAFLUX_SEARCH_WHOLE", d.searchWhole, 0, 40_000),
   };
 }

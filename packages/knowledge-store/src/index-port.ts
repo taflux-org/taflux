@@ -111,6 +111,13 @@ export interface QueryOptions {
    * it has one.
    */
   rerank?: boolean;
+  /**
+   * How much text comes with the hits (ADR 0131), in characters: `excerpt` for
+   * each, and the whole text of the first one if it has at most `whole` and
+   * its place is reliable. Absent: no text at all; who only needs to know
+   * which sections fit does not pay for it.
+   */
+  texts?: { excerpt: number; whole: number };
 }
 
 export interface QueryHit {
@@ -126,18 +133,20 @@ export interface QueryHit {
     tier?: Tier;
   };
   score: number;
-  /** Full body only for the top staged hits; undefined for title-only lines. */
+  /** Characters of the whole text. */
+  length: number;
+  /**
+   * With `texts`, at every hit without `body`: a part of the text. `match`: where the words of
+   * the request stand; `start`: the beginning, because no word was found in
+   * the text; `whole`: the text is no longer than an excerpt.
+   */
+  excerpt?: { from: "match" | "start" | "whole"; text: string };
+  /** With `texts`, at the first hit at most: the whole text. */
   body?: string;
-}
-
-export interface TocEntry {
-  file: string;
-  sections: { section_id: string; title: string; depth: number }[];
 }
 
 export interface QueryResult {
   hits: QueryHit[];
-  toc: TocEntry[];
   trust_signal?: "weak_match";
   /**
    * With `only` or `paths`: the vector search did not compare the request

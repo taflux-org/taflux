@@ -124,52 +124,6 @@ describe("value weighting (R-value-weighting)", () => {
   });
 });
 
-describe("staged delivery (R-staged-delivery)", () => {
-  it("<=3 hits all carry full body", async () => {
-    await index.upsert([
-      entry({
-        section_id: "s1",
-        title: "Alpha",
-        body: "alpha body about tokens",
-      }),
-      entry({
-        section_id: "s2",
-        title: "Beta",
-        body: "beta body about tokens",
-      }),
-    ]);
-    const res = await index.query("tokens", { bundles: UNBUNDLED, mode: "permissive" });
-    expect(res.hits.length).toBeGreaterThan(0);
-    expect(res.hits.every((h) => typeof h.body === "string")).toBe(true);
-  });
-
-  it(">5 candidates: full text for best 2-3 only, titles for the rest, ToC once per doc", async () => {
-    const many: IndexEntry[] = [];
-    for (let i = 0; i < 8; i++) {
-      many.push(
-        entry({
-          section_id: `sec-${i}`,
-          title: `Token topic ${i}`,
-          body: `Body number ${i} discussing tokens and sessions and identity`,
-        }),
-      );
-    }
-    await index.upsert(many);
-    const res = await index.query("tokens sessions identity", {
-      bundles: UNBUNDLED,
-      mode: "permissive",
-      limit: 8,
-    });
-    const withBody = res.hits.filter((h) => h.body !== undefined).length;
-    expect(withBody).toBeLessThanOrEqual(3);
-    expect(res.hits.length).toBeGreaterThan(3);
-    // ToC at most once per document
-    const tocFiles = res.toc.map((t) => t.file);
-    expect(new Set(tocFiles).size).toBe(tocFiles.length);
-    expect(tocFiles).toContain("auth.md");
-  });
-});
-
 describe("trust signal (R-trust-signal)", () => {
   it("returns weak_match on a weak best match without refusing", async () => {
     await index.upsert([

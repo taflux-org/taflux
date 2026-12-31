@@ -10,7 +10,7 @@
 
 /** Section ids of one answer; a section with its text is not listed under `title` again. */
 export interface DeliveredSections {
-  /** Their text, or a summary of it, was in the answer. */
+  /** Their text, or a part of it, was in the answer. */
   text: string[];
   /** Only their title was. */
   title: string[];
@@ -40,15 +40,12 @@ function sections(text: string[], title: string[]): DeliveredSections {
  */
 export const noSections: Delivers = () => ({ text: [], title: [] });
 
-/** `search_knowledge`: the hits; the other titles of their notes; the other side of an exception or contradiction. */
+/** `search_knowledge`: the hits, an excerpt counts as text; the other side of an exception or contradiction. */
 export const searchHits: Delivers = (s) => {
   const hits = items(s.hits);
   return sections(
     hits.flatMap((h) => idOf(h.section_id)),
-    [
-      ...items(s.toc).flatMap((n) => items(n.sections).flatMap((x) => idOf(x.section_id))),
-      ...hits.flatMap((h) => items(h.precedence).flatMap((p) => idOf(p.other))),
-    ],
+    hits.flatMap((h) => items(h.precedence).flatMap((p) => idOf(p.other))),
   );
 };
 

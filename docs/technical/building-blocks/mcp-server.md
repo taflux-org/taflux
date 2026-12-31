@@ -106,9 +106,9 @@ in the inbox repository and, if switched on, searches and reads the sections it 
 ### Search returns hits
 
 A hit is a section that matches the query. It contains the file, the section ID,
-the title, a summary and the state of the section, for example whether a person
-confirmed it. The three best hits also contain the full text. The agent uses the
-hits to answer a question, and it can cite each one by file and section ID.
+the title, an excerpt and the state of the section, for example whether a person
+confirmed it. At most the first hit contains the whole text. The agent chooses among the
+hits, reads those it needs with `read_sections`, and can cite each one by file and section ID.
 
 Hits come from the database, not from the file. See
 [One search, step by step](../runtime/search.md).
