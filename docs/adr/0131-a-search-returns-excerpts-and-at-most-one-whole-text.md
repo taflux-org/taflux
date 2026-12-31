@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted and decided by the user, 2026-12-31.
+Accepted and decided by the user, 2026-12-31. Point 3 now holds only for endpoints set to
+`excerpt`, see [ADR 0134](0134-a-search-follows-the-edges-of-its-first-hits-itself.md).
 
 ## Context
 

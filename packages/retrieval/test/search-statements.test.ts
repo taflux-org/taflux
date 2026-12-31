@@ -95,7 +95,13 @@ describe("a search reads its candidates with a fixed number of statements", () =
     const few = await indexWith(1); // 2 readable notes, 4 readable sections
     const many = await indexWith(12); // 24 readable notes, 48 readable sections
     const ask = (index: PostgresVecIndex) =>
-      index.query("zebra crossing", { bundles: AGENT, limit: 10, texts: { excerpt: 60, whole: 0 } });
+      index.query("zebra crossing", {
+        bundles: AGENT,
+        limit: 10,
+        texts: { excerpt: 60, whole: 0 },
+        context: true,
+        starts: 3,
+      });
 
     // Warm: the first call of an index creates its schema.
     await ask(few);

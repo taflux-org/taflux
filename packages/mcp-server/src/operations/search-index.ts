@@ -55,12 +55,16 @@ export async function searchKnowledgeOp(
   narrow: { folders?: readonly string[]; thorough?: boolean },
   /** How much text comes with the hits (ADR 0131). */
   texts: NonNullable<QueryOptions["texts"]>,
+  /** See QueryOptions.starts. */
+  starts = 0,
 ): Promise<QueryResult> {
   return index.query(query, {
     bundles,
     mode,
     limit,
     texts,
+    context: true,
+    ...(starts > 0 ? { starts } : {}),
     ...(narrow.folders ? { paths: folderPrefixes(narrow.folders) } : {}),
     ...(narrow.thorough ? { thorough: true } : {}),
   });

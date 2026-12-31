@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { type Person, resetRuntime } from "@taflux/knowledge-store";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, it, vi } from "vitest";
 import { auditPathFor } from "../src/audit.js";
 import { buildServer } from "../src/server.js";
 import { copyPreparedRepo, KGI_ALL, seenNow } from "./helpers.js";
@@ -662,6 +662,34 @@ describe("an edge into a bundle the asker may not read is counted, not named (AD
     expect(seen).not.toContain(DACH_ID);
     expect(seen).not.toContain("projekt-e");
     expect(seen).not.toContain("Shed-Dach");
+  });
+
+  it("a search that follows edges (ADR 0134): neither the text nor that something was left out", async () => {
+    vi.stubEnv("TAFLUX_SEARCH_DETAIL", "edges");
+    vi.stubEnv("TAFLUX_SEARCH_CHARS", "100000");
+    try {
+      const args = {
+        query: "Absturzsicherung Seitenschutz Auffangsicherung",
+        folders: ["arbeitssicherheit"],
+        limit: 20,
+      };
+      const shown = await call("agent", "search_knowledge", args);
+      const near = shown.structuredContent!.neighbours as { section_id: string; of: { section_id: string } }[];
+      expect(near.find((n) => n.section_id === DACH_ID)).toMatchObject({ of: { section_id: ABSTURZ_ID } });
+      const r = await call("agent", "search_knowledge", args, undefined, NOT_E);
+      const seen = JSON.stringify(r);
+      for (const s of [DACH_ID, "projekt-e", "Shed-Dach"]) expect(seen).not.toContain(s);
+      expect(r.structuredContent).not.toHaveProperty("left_out");
+
+      // At the cloud endpoint the confidential side of the open contradiction.
+      const rule = { query: "Länge der Fluchtwege", folders: ["brandschutz"], limit: 20 };
+      expect(JSON.stringify(await call("agent", "search_knowledge", rule))).toContain(INTERN_ID);
+      const cloud = await call("agent", "search_knowledge", rule, "cloud");
+      expect(cloud.isError).toBeFalsy();
+      expect(JSON.stringify(cloud)).not.toContain(INTERN_ID);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("read_note: counted per section on request, for the editor's result list", async () => {

@@ -118,6 +118,18 @@ export interface QueryOptions {
    * which sections fit does not pay for it.
    */
   texts?: { excerpt: number; whole: number };
+  /**
+   * What an agent needs to judge the hits as a whole (ADR 0134): the headings
+   * above each hit (`under`), and which words were found nowhere
+   * (`words_nowhere`).
+   */
+  context?: true;
+  /**
+   * The first sections of the word search and of the vector search, this many
+   * of each, are among the hits and marked `start` (ADR 0134), also where the
+   * two together put others first. They count into `limit`.
+   */
+  starts?: number;
 }
 
 export interface QueryHit {
@@ -133,6 +145,10 @@ export interface QueryHit {
     tier?: Tier;
   };
   score: number;
+  /** With `context`: the headings above it, outermost first; absent when there is none. */
+  under?: string[];
+  /** With `starts`: one of the first of the word search or of the vector search. */
+  start?: true;
   /** Characters of the whole text. */
   length: number;
   /**
@@ -147,6 +163,8 @@ export interface QueryHit {
 
 export interface QueryResult {
   hits: QueryHit[];
+  /** With `context`: words of the request that stand in no section searched, in no form. */
+  words_nowhere?: string[];
   trust_signal?: "weak_match";
   /**
    * With `only` or `paths`: the vector search did not compare the request

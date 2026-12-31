@@ -7,7 +7,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { parseDocument, resetRuntime } from "@taflux/knowledge-store";
 import { Decrypter, generateX25519Identity, identityToRecipient } from "age-encryption";
-import { afterAll, afterEach, beforeAll, describe, expect, inject, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, inject, it, vi } from "vitest";
 import {
   assertDeliveryLogFolder,
   type DeliveryEntry,
@@ -305,6 +305,9 @@ describe("every tool an agent may call", () => {
         if (s.id) known.set(s.id, { title: plain(s.title), body: plain(s.body) });
       }
     }
+    ({ client, close } = await connect());
+  }, 120_000);
+  async function connect(): Promise<{ client: Client; close: () => Promise<void> }> {
     const server = buildServer({
       bundleRoot: root,
       author: { name: "agent", email: "agent@taflux.test" },
@@ -317,14 +320,17 @@ describe("every tool an agent may call", () => {
       },
     });
     const [a, b] = InMemoryTransport.createLinkedPair();
-    client = new Client({ name: "the-program", version: "1" });
-    await Promise.all([server.connect(b), client.connect(a)]);
-    hasJustRead(client, root);
-    close = async () => {
-      await client.close();
-      await server.close();
+    const c = new Client({ name: "the-program", version: "1" });
+    await Promise.all([server.connect(b), c.connect(a)]);
+    hasJustRead(c, root);
+    return {
+      client: c,
+      close: async () => {
+        await c.close();
+        await server.close();
+      },
     };
-  }, 120_000);
+  }
   afterAll(async () => {
     await close?.();
     resetRuntime();
@@ -374,7 +380,10 @@ describe("every tool an agent may call", () => {
     const { res, line } = await run("search_knowledge", { query: QUERY, limit: 10 });
     const hits = (res.structuredContent?.hits as { section_id: string; precedence?: { other: string }[] }[]) ?? [];
     expect(hits.length).toBeGreaterThan(1);
-    expect(line?.text.toSorted()).toEqual([...new Set(hits.map((h) => h.section_id))].sort());
+    // What came along because of an edge went out as text too (ADR 0134).
+    const near = (res.structuredContent?.neighbours as { section_id: string }[]) ?? [];
+    expect(near.length).toBeGreaterThan(0);
+    expect(line?.text.toSorted()).toEqual([...new Set([...hits, ...near].map((h) => h.section_id))].sort());
     for (const id of line?.title ?? []) expect(line?.text).not.toContain(id);
     // The other side of a contradiction is named with its title.
     expect(hits.some((h) => h.precedence?.length)).toBe(true);
@@ -386,22 +395,47 @@ describe("every tool an agent may call", () => {
     expect(JSON.stringify(line)).not.toMatch(/Fluchtweg|Tiefgarage|brandschutz/i);
   });
 
-  it("a search with one hit records the titles beside it, and the other side of a contradiction", async () => {
-    const { res, line } = await run("search_knowledge", { query: QUERY, limit: 1 });
-    const hit = (res.structuredContent?.hits as { section_id: string; precedence?: { other: string }[] }[])[0];
-    expect(line?.text).toEqual([hit?.section_id]);
-    expect(hit?.precedence?.length).toBeGreaterThan(0);
-    for (const p of hit?.precedence ?? []) expect(line?.title).toContain(p.other.split(/[#/]/).at(-1));
+  /** One search at an endpoint of its own with this setting; recorded and checked like every call. */
+  async function searchWith(detail: string, args: Record<string, unknown>) {
+    const before = client;
+    vi.stubEnv("TAFLUX_SEARCH_DETAIL", detail);
+    const own = await connect();
+    try {
+      client = own.client;
+      return await run("search_knowledge", args);
+    } finally {
+      client = before;
+      vi.unstubAllEnvs();
+      await own.close();
+    }
+  }
+
+  it("a search with one hit records the other side of a contradiction: its title, or its text if that came along", async () => {
+    type Found = { section_id: string; precedence?: { other: string }[] };
+    for (const [detail, where] of [
+      ["excerpt", "title"],
+      ["edges", "text"],
+    ] as const) {
+      const { res, line } = await searchWith(detail, { query: QUERY, limit: 1 });
+      const hit = (res.structuredContent?.hits as Found[])[0];
+      expect(line?.text).toContain(hit?.section_id);
+      if (detail === "excerpt") expect(line?.text).toHaveLength(1);
+      expect(hit?.precedence?.length).toBeGreaterThan(0);
+      for (const p of hit?.precedence ?? []) expect(line?.[where], detail).toContain(p.other.split(/[#/]/).at(-1));
+    }
   });
 
-  it("a search records its hit, and says nothing of the other sections of the note", async () => {
-    const { line, res } = await run("search_knowledge", { query: "Kellerlicht Handauslösung Kurbel", limit: 1 });
+  it("the other sections of the note: recorded as text if they came along, otherwise not named at all", async () => {
     const all = [NESTED.parent, NESTED.child, NESTED.last];
+    const args = { query: "Kellerlicht Handauslösung Kurbel", limit: 1 };
+    const { line, res } = await searchWith("excerpt", args);
     expect(line?.text).toHaveLength(1);
     expect(all).toContain(line?.text[0]);
     expect(line?.title).toEqual([]);
-    const others = all.filter((id) => id !== line?.text[0]);
-    for (const id of others) expect(JSON.stringify(res)).not.toContain(id);
+    for (const id of all.filter((x) => x !== line?.text[0])) expect(JSON.stringify(res)).not.toContain(id);
+    const edges = await searchWith("edges", args);
+    expect(edges.line?.text.length).toBeGreaterThan(1);
+    expect(edges.line?.title).toEqual([]);
   });
 
   it("reading records the sections read; a refusal and an answer without sections record nothing", async () => {

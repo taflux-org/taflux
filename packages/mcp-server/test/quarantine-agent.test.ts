@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { PROFILES, toolsFor } from "../src/tool-registry.js";
 import { type Bundle, CONFIRMER, connectAs, makeBundle, noteText } from "./helpers.js";
 
@@ -88,6 +88,14 @@ const CALLS: Record<string, (id: string) => Record<string, unknown>[]> = {
 const withoutInput = (a: Answer, args: Record<string, unknown>): string => {
   let text = JSON.stringify({ c: a.content, s: a.structuredContent });
   for (const [id] of JSON.stringify(args).matchAll(/sec-[0-9a-f]+/g)) text = text.replaceAll(id, "");
+  // A search repeats the words it found nowhere (ADR 0134): the caller's own, and only here.
+  const nowhere = (a.structuredContent as { words_nowhere?: string[] }).words_nowhere;
+  if (nowhere) {
+    for (const w of nowhere) expect(String(args.query).split(/\s+/)).toContain(w);
+    text = text
+      .replace(`,"words_nowhere":${JSON.stringify(nowhere)}`, "")
+      .replace(`in no form: ${nowhere.map((w) => `«${w}»`).join(", ")}.`, "");
+  }
   return text;
 };
 
@@ -182,6 +190,29 @@ describe("a section in quarantine does not exist for an agent", () => {
       expect([await bundle.read(MIXED), await bundle.read(WAITING)]).toEqual(before);
     });
   }
+
+  it("a word that only a section in quarantine has stands nowhere, like one made up", async () => {
+    const ask = async (query: string) =>
+      (await call(agent, "search_knowledge", { query })).structuredContent as Record<string, unknown>;
+    expect((await ask("QTEXT")).words_nowhere).toEqual(["QTEXT"]);
+    expect((await ask("Gibtesnicht")).words_nowhere).toEqual(["Gibtesnicht"]);
+  });
+
+  it("a search that follows edges brings along nothing in quarantine, and does not say that there is more", async () => {
+    vi.stubEnv("TAFLUX_SEARCH_DETAIL", "edges");
+    const c = await connectAs(bundle.root, "agent");
+    try {
+      const a = await call(c, "search_knowledge", { query: "Later text", limit: 1 });
+      expect(a.structuredContent.hits).toMatchObject([{ section_id: LATER }]);
+      expect(a.structuredContent.neighbours).toMatchObject([{ section_id: OPEN, body: "Open text." }]);
+      expect(a.structuredContent).not.toHaveProperty("left_out");
+      const b = await call(c, "search_knowledge", { query: "Open text", limit: 10 });
+      for (const s of [...SECRETS, HIDDEN]) expect(JSON.stringify([a, b])).not.toContain(s);
+    } finally {
+      await c.close();
+      vi.unstubAllEnvs();
+    }
+  });
 
   it("a note with nothing else in it is not there; the others keep what is open", async () => {
     const listed = (await call(agent, "list_notes", {})).structuredContent.notes as { file: string }[];

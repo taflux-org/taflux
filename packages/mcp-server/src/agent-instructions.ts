@@ -15,9 +15,11 @@ export function agentInstructions(shape: EndpointShape): string | undefined {
   return (
     "How to answer a question from this knowledge base: " +
     "1. Search once with search_knowledge. " +
-    "2. Choose by title, state and excerpt, and read all the sections that fit with one call of read_sections. " +
+    "2. If it did not bring the whole text of what you need, choose by title, state and excerpt, " +
+    "and read all the sections that fit with one call of read_sections. " +
     "3. Only if something is still missing, follow the edges that matter and read their targets, again in one call. " +
     "4. Answer, and name the sections you used. " +
-    "Name exceptions and open contradictions, and say so if something is not here or not confirmed."
+    "Name exceptions and open contradictions, and say so if something is not here or not confirmed. " +
+    "Do not search again with similar words: they find the same sections."
   );
 }

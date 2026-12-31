@@ -270,13 +270,15 @@ A higher `TAFLUX_VECTOR_OVERSAMPLE` makes the search more accurate, but slower.
 
 **What an agent gets at once**
 
-taflux does not know which model asks. A small model may need smaller answers. The defaults have not been measured.
+taflux does not know which model asks. A small model may need smaller answers. The defaults suit a small local model and short sections; long notes have not been measured.
 
 | Value | Effect | Default |
 | --- | --- | --- |
 | `TAFLUX_SEARCH_HITS` | how many hits a search returns if the agent does not say, 1 to 50 | 10 |
 | `TAFLUX_SEARCH_EXCERPT` | how many characters the excerpt of a hit has, 50 to 2,000 | 300 |
-| `TAFLUX_SEARCH_WHOLE` | how long a text may be so that the first hit brings it along as a whole; `0`: never | 1,500 |
+| `TAFLUX_SEARCH_DETAIL` | which whole texts a search brings along: `edges` (the first hits and what is connected to them), `text` (only the first hits) or `excerpt` (at most the first hit) | `edges` |
+| `TAFLUX_SEARCH_CHARS` | with `edges` and `text`: how many characters these texts have together at most, 500 to 100,000 | 10,000 |
+| `TAFLUX_SEARCH_WHOLE` | with `excerpt`: how long a text may be so that the first hit brings it along as a whole; `0`: never | 1,500 |
 | `TAFLUX_READ_SECTIONS` | how many sections one call of `read_sections` may name, 1 to 100 | 20 |
 | `TAFLUX_READ_CHARS` | how many characters its answer has at most if the agent does not say | 12,000 |
 | `TAFLUX_READ_CHARS_MAX` | how many it may ask for | 40,000 |

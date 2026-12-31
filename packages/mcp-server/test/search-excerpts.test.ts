@@ -84,6 +84,7 @@ afterAll(async () => {
 
 describe("what a search answers", () => {
   it("a long text as an excerpt around the found word, with its length and no checksum", async () => {
+    vi.stubEnv("TAFLUX_SEARCH_DETAIL", "excerpt");
     const { text, structured } = await call(await connect(), "search_knowledge", { query: "scaffold released" });
     const hit = (structured.hits as Hit[]).find((h) => h.section_id === "sec-aa0002");
     expect(hit).toMatchObject({ length: LONG.length, excerpt: { from: "match" } });
@@ -93,12 +94,12 @@ describe("what a search answers", () => {
     expect(text).toContain("scaffold is released by the site manager");
     expect(text).not.toContain(LONG);
     expect(text).toContain(`${LONG.length} characters in all`);
-    expect(text).toContain("one call of read_sections before you answer");
-    // The titles of the other sections of a note are not sent any more.
-    expect(structured).not.toHaveProperty("toc");
+    expect(text).toContain("Next step: ONE call of read_sections");
+    expect(text).not.toContain("Do not search with similar words");
   });
 
   it("a short first hit whole, with the checksum read_sections gives", async () => {
+    vi.stubEnv("TAFLUX_SEARCH_DETAIL", "excerpt");
     const c = await connect();
     const { text, structured } = await call(c, "search_knowledge", { query: "ladder checked every year" });
     const [first, ...rest] = structured.hits as Hit[];
@@ -110,7 +111,47 @@ describe("what a search answers", () => {
     expect(text).toContain(`checksum ${section?.checksum}`);
   });
 
+  it("says which words stand nowhere, and what to do then", async () => {
+    const c = await connect();
+    const { text, structured } = await call(c, "search_knowledge", { query: "scaffold roaming", limit: 1 });
+    expect(structured.words_nowhere).toEqual(["roaming"]);
+    expect(text).toContain("In no section searched, in no form: «roaming»");
+    expect(text).toContain("say that there is nothing about it here");
+    const both = await call(c, "search_knowledge", { query: "scaffold ladder" });
+    expect(both.structured).not.toHaveProperty("words_nowhere");
+  });
+
+  it("with detail `text` the first hits whole, with `edges`, the default, also what is connected", async () => {
+    vi.stubEnv("TAFLUX_SEARCH_DETAIL", "text");
+    const text = await call(await connect(), "search_knowledge", { query: "scaffold released", limit: 1 });
+    expect(text.structured.hits).toMatchObject([{ section_id: "sec-aa0002", body: LONG }]);
+    expect(text.structured).not.toHaveProperty("neighbours");
+    expect((text.structured.hits as Hit[])[0]).not.toHaveProperty("excerpt");
+    expect(JSON.stringify(text.structured)).not.toContain('"start":true');
+
+    vi.unstubAllEnvs();
+    const c = await connect();
+    const edges = await call(c, "search_knowledge", { query: "scaffold released", limit: 1 });
+    expect(edges.structured.neighbours).toMatchObject([
+      { section_id: "sec-aa0001", body: SHORT, rel: "prev", of: { section_id: "sec-aa0002" } },
+    ]);
+    expect(edges.text).toContain("prev of «Scaffold»");
+    expect(edges.text).toContain(SHORT);
+    // The checksum read_sections gives: an agent may write with it.
+    const read = await call(c, "read_sections", { sections: [{ file: FILE, section_id: "sec-aa0001" }] });
+    const [section] = read.structured.sections as { checksum: string }[];
+    expect((edges.structured.neighbours as Hit[])[0]?.checksum).toBe(section?.checksum);
+
+    // No room for the long one: named or shown as an excerpt, never cut.
+    vi.stubEnv("TAFLUX_SEARCH_CHARS", "500");
+    const small = await call(await connect(), "search_knowledge", { query: "ladder checked", limit: 1 });
+    expect(small.structured.hits).toMatchObject([{ section_id: "sec-aa0001", body: SHORT }]);
+    expect(small.structured.left_out).toMatchObject([{ section_id: "sec-aa0002" }]);
+    expect(small.text).toContain("no room here: Scaffold [internal/site.md#sec-aa0002]");
+  });
+
   it("the settings of the endpoint decide how many and how much; the caller only how many", async () => {
+    vi.stubEnv("TAFLUX_SEARCH_DETAIL", "excerpt");
     vi.stubEnv("TAFLUX_SEARCH_HITS", "1");
     vi.stubEnv("TAFLUX_SEARCH_EXCERPT", "60");
     vi.stubEnv("TAFLUX_SEARCH_WHOLE", "0");
@@ -127,6 +168,8 @@ describe("what a search answers", () => {
       ["TAFLUX_SEARCH_HITS", "51"],
       ["TAFLUX_SEARCH_EXCERPT", "10"],
       ["TAFLUX_SEARCH_WHOLE", "-1"],
+      ["TAFLUX_SEARCH_DETAIL", "all"],
+      ["TAFLUX_SEARCH_CHARS", "10"],
     ] as const) {
       expect(() => agentLimits({ [key]: bad }), key).toThrow(new RegExp(key));
     }

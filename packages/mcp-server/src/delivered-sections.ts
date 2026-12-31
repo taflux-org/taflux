@@ -40,12 +40,17 @@ function sections(text: string[], title: string[]): DeliveredSections {
  */
 export const noSections: Delivers = () => ({ text: [], title: [] });
 
-/** `search_knowledge`: the hits, an excerpt counts as text; the other side of an exception or contradiction. */
+/** `search_knowledge`: the hits, an excerpt counts as text; the other side of an exception or contradiction, and
+ * the connected sections that had no room, as titles. */
 export const searchHits: Delivers = (s) => {
   const hits = items(s.hits);
+  const connected = items(s.neighbours);
   return sections(
-    hits.flatMap((h) => idOf(h.section_id)),
-    hits.flatMap((h) => items(h.precedence).flatMap((p) => idOf(p.other))),
+    [...hits, ...connected].flatMap((h) => idOf(h.section_id)),
+    [
+      ...[...hits, ...connected].flatMap((h) => items(h.precedence).flatMap((p) => idOf(p.other))),
+      ...items(s.left_out).flatMap((x) => idOf(x.section_id)),
+    ],
   );
 };
 

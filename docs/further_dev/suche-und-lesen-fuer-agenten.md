@@ -1,16 +1,19 @@
 # Suchen und Lesen für Agenten: weniger Runden, kleinere Antworten
 
-Stand: Alles ist gebaut. Offen ist nur noch das [Messen](#messen); erst danach stehen die
-Obergrenzen fest.
+Stand: Alles ist gebaut und mit zwei lokalen Modellen gemessen. Die Messung hat einen
+Entscheid geändert: taflux folgt den Kanten der ersten Treffer jetzt selbst.
 
 | Was | Entscheid |
 | --- | --- |
 | `read_sections`: mehrere Abschnitte mit Kanten in einem Aufruf | [ADR 0130](../adr/0130-agents-read-several-sections-with-their-edges-in-one-call-from-the-search-index.md) |
+| Die Suche folgt den Kanten ihrer ersten Treffer und nennt Wörter, die nirgends vorkommen | [ADR 0134](../adr/0134-a-search-follows-the-edges-of-its-first-hits-itself.md) |
 | Suche mit Auszügen, Anleitung für den Agenten; ohne Inhaltsverzeichnis | [ADR 0131](../adr/0131-a-search-returns-excerpts-and-at-most-one-whole-text.md) |
 | Prüfsumme beim Ändern | [ADR 0132](../adr/0132-an-agent-changes-a-section-only-with-the-checksum-of-the-text-it-read.md) |
 | `read_note`, `list_notes`, `list_relations` aus der Datenbank | [ADR 0133](../adr/0133-agents-learn-about-notes-and-edges-from-the-database.md) |
 
-Der Text unten ist der Entwurf, wie er vor dem Bauen war.
+Der Text unten ist der Entwurf, wie er vor dem Bauen war. Zwei Punkte gelten so nicht
+mehr: «Höchstens ein Treffer kommt mit ganzem Text» und das Verworfene «taflux folgt den
+Kanten selbst».
 
 ## Das Problem
 

@@ -1,9 +1,17 @@
 /**
- * How much an agent gets at once (ADR 0130, ADR 0131). What it may see is decided by
+ * `excerpt`: the place where the words stand, and one whole text at most; for
+ * models that read on by themselves. `text`: the sections found first as whole
+ * texts. `edges`: those, and what is connected to them.
+ */
+export const SEARCH_DETAILS = ["excerpt", "text", "edges"] as const;
+export type SearchDetail = (typeof SEARCH_DETAILS)[number];
+
+/**
+ * How much an agent gets at once (ADR 0130, ADR 0131, ADR 0134). What it may see is decided by
  * the endpoint; this only bounds the size of an answer, per endpoint, because
  * taflux does not reliably know which model asks.
  *
- * The defaults are starting values, not measured ones.
+ * `searchDetail` was chosen by measuring (ADR 0134); the sizes are starting values.
  */
 export interface AgentLimits {
   /** TAFLUX_READ_SECTIONS: sections one call of `read_sections` may name. */
@@ -18,8 +26,12 @@ export interface AgentLimits {
   searchHits: number;
   /** TAFLUX_SEARCH_EXCERPT: characters of the excerpt at each hit. */
   searchExcerpt: number;
-  /** TAFLUX_SEARCH_WHOLE: the longest text the first hit brings along as a whole; 0: never. */
+  /** TAFLUX_SEARCH_WHOLE: with `excerpt`, the longest text the first hit brings along as a whole; 0: never. */
   searchWhole: number;
+  /** TAFLUX_SEARCH_DETAIL: how much a search brings along (ADR 0134). */
+  searchDetail: SearchDetail;
+  /** TAFLUX_SEARCH_CHARS: with `text` and `edges`, characters of whole texts in one answer. */
+  searchChars: number;
 }
 
 export const DEFAULT_AGENT_LIMITS: AgentLimits = {
@@ -30,13 +42,26 @@ export const DEFAULT_AGENT_LIMITS: AgentLimits = {
   searchHits: 10,
   searchExcerpt: 300,
   searchWhole: 1500,
+  searchDetail: "edges",
+  searchChars: 10_000,
 };
+
+/** Sections of the word search, and as many of the vector search, whose whole text comes along. */
+export const SEARCH_STARTS = 3;
 
 /** The most hits one search may ask for. */
 export const SEARCH_HITS_MAX = 50;
 
 /** Below this an answer could not hold a heading and a few sentences. */
 export const READ_CHARS_MIN = 500;
+
+function detail(env: NodeJS.ProcessEnv): SearchDetail {
+  const raw = env.TAFLUX_SEARCH_DETAIL?.trim();
+  if (raw === undefined || raw === "") return DEFAULT_AGENT_LIMITS.searchDetail;
+  const known = SEARCH_DETAILS.find((d) => d === raw);
+  if (!known) throw new Error(`TAFLUX_SEARCH_DETAIL must be one of ${SEARCH_DETAILS.join(", ")} (got "${raw}")`);
+  return known;
+}
 
 /** Read at the start; a value that makes no sense stops it, as every other setting does. */
 export function agentLimits(env: NodeJS.ProcessEnv = process.env): AgentLimits {
@@ -61,5 +86,7 @@ export function agentLimits(env: NodeJS.ProcessEnv = process.env): AgentLimits {
     // Below 50 an excerpt could not hold a found word and what stands around it.
     searchExcerpt: num("TAFLUX_SEARCH_EXCERPT", d.searchExcerpt, 50, 2_000),
     searchWhole: num("TAFLUX_SEARCH_WHOLE", d.searchWhole, 0, 40_000),
+    searchDetail: detail(env),
+    searchChars: num("TAFLUX_SEARCH_CHARS", d.searchChars, READ_CHARS_MIN, 100_000),
   };
 }

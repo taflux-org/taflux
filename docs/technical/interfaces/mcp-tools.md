@@ -86,7 +86,7 @@ An agent searches in one folder:
 }
 ```
 
-Then it reads the sections it needs, all in one call:
+If something is still missing, it reads those sections, all in one call:
 
 ```json
 {
@@ -144,9 +144,18 @@ Every answer has two parts:
 - `content`: a text for the model.
 - `structuredContent`: the same result as data, for programs.
 
-The answer of a search contains the hits (`hits`), each with an excerpt or its whole text,
-and a warning if no hit fits well (`trust_signal`). Other fields say that
-[something may be missing](../guides/connect-an-agent-app.md#show-what-is-missing). [One search, step by step](../runtime/search.md) explains a hit.
+The answer of a search contains:
+
+| Field | Content |
+| --- | --- |
+| `hits` | the sections found, each with its whole text (`body`) or an excerpt |
+| `neighbours` | whole texts of sections connected to the first hits; `rel` and `of` say how, and to which hit |
+| `left_out` | connected sections that did not fit into the answer |
+| `words_nowhere` | words of the query that stand in no section searched |
+| `trust_signal` | a warning if no hit fits well |
+
+Other fields say that [something may be missing](../guides/connect-an-agent-app.md#show-what-is-missing).
+[One search, step by step](../runtime/search.md) explains a hit and which texts come along.
 
 The answer of `read_sections` contains:
 
@@ -193,6 +202,7 @@ Often it helps to react to these:
 - [ADR 0131](../../adr/0131-a-search-returns-excerpts-and-at-most-one-whole-text.md): what a search returns
 - [ADR 0132](../../adr/0132-an-agent-changes-a-section-only-with-the-checksum-of-the-text-it-read.md): the checksum when changing a section
 - [ADR 0133](../../adr/0133-agents-learn-about-notes-and-edges-from-the-database.md): what an agent learns about notes and edges
+- [ADR 0134](../../adr/0134-a-search-follows-the-edges-of-its-first-hits-itself.md): the search follows the edges of its first hits
 - [ADR 0128](../../adr/0128-for-an-agent-a-section-in-quarantine-does-not-exist.md): an agent gets nothing from quarantine
 
 ## See also

@@ -1,6 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { type IndexPort, type PrecedenceNotHere, type QueryHit, TafluxError } from "@taflux/knowledge-store";
 import { z } from "zod";
+import type { SearchDetail } from "../agent-limits.js";
 import {
   type PrecedenceEntry,
   type PrecedenceHidden,
@@ -153,6 +154,9 @@ export function quarantineFor(
   };
 }
 
+/** Titles named of the connected sections that had no room. */
+const LEFT_OUT_NAMED = 12;
+
 /** What an excerpt shows (ADR 0131), as the model reads it. */
 const EXCERPT_FROM: Record<NonNullable<QueryHit["excerpt"]>["from"], string> = {
   match: "Excerpt where the words stand",
@@ -160,25 +164,69 @@ const EXCERPT_FROM: Record<NonNullable<QueryHit["excerpt"]>["from"], string> = {
   whole: "Whole text",
 };
 
+/**
+ * What to do with this result (ADR 0134). It stands at the end of the answer and
+ * fits it, because small models follow that, and not the general instructions
+ * they got when they connected.
+ */
+function nextStep(
+  result: Pick<Parameters<typeof renderSearch>[0], "hits" | "left_out" | "words_nowhere">,
+  detail: SearchDetail,
+): string {
+  const cut = result.hits.some((h) => h.excerpt && h.excerpt.from !== "whole");
+  const whole = result.hits.some((h) => h.body !== undefined || h.excerpt?.from === "whole");
+  const steps: string[] = [];
+  if (detail === "excerpt" && cut) {
+    steps.push(
+      "Next step: ONE call of read_sections with every section above that belongs to the question." +
+        `${whole ? " What is marked «Whole text» you already have." : ""} Then answer.`,
+    );
+  } else if (whole && (cut || result.left_out?.length)) {
+    steps.push(
+      "Next step: answer from the whole texts above, with everything in them that belongs to the question. " +
+        "Only if something is still missing: ONE call of read_sections with the other sections that fit.",
+    );
+  } else if (cut) {
+    steps.push("Next step: ONE call of read_sections with every section above that belongs to the question.");
+  } else {
+    steps.push("Next step: answer. You have the whole texts.");
+  }
+  if (result.words_nowhere?.length) {
+    steps.push(
+      "If no text fits, say that there is nothing about it here. Do not search with similar words: " +
+        "this search went by meaning too.",
+    );
+  }
+  return steps.join(" ");
+}
+
+/** A section of a search result, whether found or connected to one that was. */
+interface SearchedSection {
+  file: string;
+  section_id: string;
+  title: string;
+  body?: string;
+  checksum?: string;
+  state: QueryHit["state"];
+  precedence?: PrecedenceEntry[];
+  precedence_hidden?: PrecedenceHidden[];
+  /** ADR 0114. */
+  precedence_not_here?: PrecedenceNotHere;
+}
+
 /** Render a search result as cited text naming each hit's (file, section_id). */
-export function renderSearch(result: {
-  hits: {
-    file: string;
-    section_id: string;
-    title: string;
-    length: number;
-    excerpt?: QueryHit["excerpt"];
-    body?: string;
-    checksum?: string;
-    state: QueryHit["state"];
-    precedence?: PrecedenceEntry[];
-    precedence_hidden?: PrecedenceHidden[];
-    /** ADR 0114. */
-    precedence_not_here?: PrecedenceNotHere;
-  }[];
-  trust_signal?: string;
-  vector_incomplete?: true;
-}): string {
+export function renderSearch(
+  result: {
+    hits: (SearchedSection & { under?: string[]; length: number; excerpt?: QueryHit["excerpt"] })[];
+    /** Whole texts that came along because of an edge (ADR 0134). */
+    neighbours?: (SearchedSection & { of: { title: string }; rel: string })[];
+    left_out?: { file: string; section_id: string; title: string }[];
+    words_nowhere?: string[];
+    trust_signal?: string;
+    vector_incomplete?: true;
+  },
+  detail: SearchDetail = "excerpt",
+): string {
   // ADR 0072: said also with no hit, where it matters most.
   const incomplete = result.vector_incomplete
     ? "(search by meaning did not compare every section in the folders; " +
@@ -192,22 +240,48 @@ export function renderSearch(result: {
   if (result.trust_signal === "weak_match") {
     lines.push("(weak match — no reliable rule found; treat with caution)\n");
   }
-  for (const h of result.hits) {
-    lines.push(`- ${h.title} [${h.file}#${h.section_id}] (${stateLine(h.state)})`);
-    if (h.body !== undefined) {
-      lines.push(`  Whole text${h.checksum ? `, checksum ${h.checksum}` : ""}:`, `  ${h.body.trim()}`);
-    } else if (h.excerpt) {
-      lines.push(`  ${EXCERPT_FROM[h.excerpt.from]}, ${h.length} characters in all: ${h.excerpt.text}`);
-    }
+  if (result.words_nowhere?.length) {
+    lines.push(`(In no section searched, in no form: ${result.words_nowhere.map((w) => `«${w}»`).join(", ")}.)\n`);
+  }
+  const push = (h: SearchedSection, title: string, text: string[], why = ""): void => {
+    lines.push(`- ${title} [${h.file}#${h.section_id}] (${stateLine(h.state)})${why}`, ...text);
     if (h.precedence?.length) lines.push(renderPrecedence(h.precedence));
-    if (h.precedence_hidden?.length) {
-      lines.push(renderPrecedenceHidden(h.precedence_hidden));
-    }
+    if (h.precedence_hidden?.length) lines.push(renderPrecedenceHidden(h.precedence_hidden));
     if (h.precedence_not_here) lines.push(renderNotHere(h.precedence_not_here));
+  };
+  const whole = (h: SearchedSection): string[] => [
+    `  Whole text${h.checksum ? `, checksum ${h.checksum}` : ""}:`,
+    `  ${(h.body ?? "").trim()}`,
+  ];
+  const pushHit = (h: (typeof result.hits)[number]): void => {
+    const excerpt = h.excerpt
+      ? [`  ${EXCERPT_FROM[h.excerpt.from]}, ${h.length} characters in all: ${h.excerpt.text}`]
+      : [];
+    push(h, [...(h.under ?? []), h.title].join(" > "), h.body !== undefined ? whole(h) : excerpt);
+  };
+  if (detail === "excerpt") {
+    for (const h of result.hits) pushHit(h);
+  } else {
+    // The whole texts together, so that a model that stops reading early has them.
+    const cut = result.hits.filter((h) => h.body === undefined);
+    for (const h of result.hits) if (h.body !== undefined) pushHit(h);
+    if (result.neighbours?.length) {
+      lines.push("\nConnected to these:");
+      for (const n of result.neighbours) {
+        push(n, n.title, whole(n), `, ${n.rel.replace(/_/g, " ")} of «${n.of.title}»`);
+      }
+    }
+    if (result.left_out?.length) {
+      const names = result.left_out.slice(0, LEFT_OUT_NAMED).map((s) => `${s.title} [${s.file}#${s.section_id}]`);
+      const more = result.left_out.length - names.length;
+      lines.push(`\nConnected too, no room here: ${names.join(" · ")}${more > 0 ? ` · and ${more} more` : ""}`);
+    }
+    if (cut.length) {
+      lines.push("\nFound further down:");
+      for (const h of cut) pushHit(h);
+    }
   }
-  if (result.hits.some((h) => h.excerpt && h.excerpt.from !== "whole")) {
-    lines.push("\nThese are excerpts. Read the sections you need with one call of read_sections before you answer.");
-  }
+  lines.push(`\n${nextStep(result, detail)}`);
   return lines.join("\n");
 }
 

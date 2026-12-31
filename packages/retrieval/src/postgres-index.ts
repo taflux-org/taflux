@@ -1960,7 +1960,12 @@ export class PostgresVecIndex implements IndexPort {
         };
       },
     );
-    const top = ordered.slice(0, limit);
+    const starts = new Set(
+      opts.starts
+        ? [...ftsKeys.slice(0, opts.starts), ...vecKeys.slice(0, opts.starts)].filter((k) => rows.has(k))
+        : [],
+    );
+    const top = withStarts(ordered, (c) => starts.has(keyOf(c.row.file, c.row.section_id)), limit);
     const trust_signal = top.length === 0 || bestScore < this.weakMatchThreshold ? ("weak_match" as const) : undefined;
 
     if (ex) {
@@ -1996,10 +2001,21 @@ export class PostgresVecIndex implements IndexPort {
     const firstKey = top[0] ? keyOf(top[0].row.file, top[0].row.section_id) : undefined;
     const reliable = !trust_signal && (reranked || (firstKey === ftsKeys[0] && firstKey === vecKeys[0]));
     const hits = await this.withTexts(q, top, new Set(ftsKeys), reliable, opts.texts);
+    const condition = `${validity} AND ${trustCondition(mode)}`;
+    const [under, words_nowhere] = opts.context
+      ? await Promise.all([this.headingsAbove(top.map((c) => c.row)), this.wordsNowhere(q, condition, scope, ids)])
+      : [undefined, []];
+    for (const h of hits) {
+      const key = keyOf(h.file, h.section_id);
+      const path = under?.get(key);
+      if (path?.length) h.under = path;
+      if (starts.has(key)) h.start = true;
+    }
     if (ex) ex.ms.total = performance.now() - started;
     return {
       result: {
         hits,
+        ...(words_nowhere.length ? { words_nowhere } : {}),
         ...(trust_signal ? { trust_signal } : {}),
         ...(report.incomplete ? { vector_incomplete: true as const } : {}),
       },
@@ -2032,7 +2048,11 @@ export class PostgresVecIndex implements IndexPort {
    * own tokenizer already drops them, and nothing is done here.
    */
   private async searchWords(text: string): Promise<string> {
-    if (!this.fts?.stemmer || !this.fts.stopwords?.length || !hasWord(text)) return text;
+    return this.fts?.stemmer ? this.withoutStopwords(text) : text;
+  }
+
+  private async withoutStopwords(text: string): Promise<string> {
+    if (!this.fts?.stopwords?.length || !hasWord(text)) return text;
     const res = await this.pool.query(
       `SELECT array_to_string($1::text::pdb.simple('stopwords_language=${this.fts.stopwords.join(",")}')::text[], ' ') AS t`,
       [text],
@@ -2444,6 +2464,99 @@ export class PostgresVecIndex implements IndexPort {
           ? { body: row.body }
           : { excerpt: excerptOf(row.body, texts.excerpt, places?.get(row) ?? []) }),
     }));
+  }
+
+  /**
+   * The headings above each hit. From this index only, so nothing in
+   * quarantine and nothing this space does not admit is named; in the hits'
+   * partitions only (ADR 0069, ADR 0071).
+   */
+  private async headingsAbove(hits: readonly DocRow[]): Promise<Map<string, string[]>> {
+    const under = new Map<string, string[]>();
+    if (hits.length === 0) return under;
+    const files = [...new Set(hits.map((r) => r.file))];
+    const [sections, parents] = await Promise.all([
+      this.pool.query(
+        `SELECT file, section_id, title FROM docs
+          WHERE bundle_id = ANY($1::text[]) AND file = ANY($2::text[]) AND readers_key = ANY($3::text[])`,
+        [[...new Set(hits.map((r) => r.bundle_id ?? ""))], files, [...new Set(hits.map((r) => r.readers_key))]],
+      ),
+      this.pool.query(
+        "SELECT src_file, src_id, dst_id FROM edges WHERE src_file = ANY($1::text[]) AND rel = 'parent' AND origin = 'structure'",
+        [files],
+      ),
+    ]);
+    const all = sections.rows as { file: string; section_id: string; title: string }[];
+    const titleOf = new Map(all.map((s) => [keyOf(s.file, s.section_id), s.title]));
+    const parentOf = new Map(
+      (parents.rows as { src_file: string; src_id: string; dst_id: string }[]).map((e) => [
+        keyOf(e.src_file, e.src_id),
+        keyOf(e.src_file, e.dst_id),
+      ]),
+    );
+    for (const r of hits) {
+      const path: string[] = [];
+      const seen = new Set<string>();
+      let at = parentOf.get(keyOf(r.file, r.section_id));
+      while (at !== undefined && !seen.has(at)) {
+        seen.add(at);
+        // A heading this index does not hold is passed over, not named.
+        const title = titleOf.get(at);
+        if (title !== undefined) path.unshift(title);
+        at = parentOf.get(at);
+      }
+      under.set(keyOf(r.file, r.section_id), path);
+    }
+    return under;
+  }
+
+  /**
+   * The words of the request that no section searched contains, as the word
+   * search reckons: stems, stopwords and word beginnings as in `bm25Keys`. The
+   * search always finds something by meaning; without this a model cannot tell
+   * «nothing about it» from «badly asked», and asks again and again (ADR 0134).
+   * Only sections the person may read count, so it says nothing about others.
+   */
+  private async wordsNowhere(
+    q: string,
+    condition: string,
+    scope: Scope,
+    ids: readonly string[] | undefined,
+  ): Promise<string[]> {
+    // Without a stemmer too: a stopword stands nowhere in the index.
+    const text = await this.withoutStopwords(withoutExtraStopwords(q, this.fts?.extraStopwords));
+    const words = [
+      ...new Map(
+        text
+          .split(/[^\p{L}\p{N}]+/u)
+          .filter((w) => [...w].length >= 3)
+          .map((w) => [w.toLowerCase(), w] as const),
+      ).values(),
+    ].slice(0, MAX_BEGINNINGS);
+    if (words.length === 0) return [];
+    const params: unknown[] = [[...scope.bundles], [...scope.readersKeys]];
+    if (ids) params.push([...ids]);
+    const narrowSql = ids ? "AND id = ANY($3::bigint[])" : "";
+    const parts = words.map((word, i) => {
+      params.push(word);
+      const w = `$${params.length}::text`;
+      let match = `title ||| ${w} OR note_title ||| ${w} OR body ||| ${w}`;
+      const beginning = wordBeginnings(word);
+      if (beginning) {
+        params.push(`${beginning}.*`);
+        const p = `pdb.regex($${params.length}::text)`;
+        match += ` OR title @@@ ${p} OR note_title @@@ ${p} OR body @@@ ${p}`;
+      }
+      return `(SELECT ${i} AS i FROM docs
+                WHERE (${match}) AND ${condition}
+                  AND bundle_id = ANY($1::text[]) AND readers_key = ANY($2::text[]) ${narrowSql}
+                LIMIT 1)`;
+    });
+    const res = await this.pool.query(parts.join(" UNION ALL "), params);
+    const found = new Set((res.rows as { i: number }[]).map((r) => Number(r.i)));
+    // As the person wrote them: taking out the stopwords made them lower case.
+    const written = new Map(q.split(/[^\p{L}\p{N}]+/u).map((w) => [w.toLowerCase(), w]));
+    return words.filter((_, i) => !found.has(i)).map((w) => written.get(w.toLowerCase()) ?? w);
   }
 
   /**
@@ -3041,6 +3154,12 @@ function pgString(v: string): string {
 
 /** At most so many words of a request count as word beginnings (ADR 0076). */
 const MAX_BEGINNINGS = 8;
+
+/** The first `limit` in their order; those that `must` be there take the place of the last others. */
+function withStarts<T>(ordered: readonly T[], must: (c: T) => boolean, limit: number): T[] {
+  let room = limit - ordered.filter(must).length;
+  return ordered.filter((c) => must(c) || room-- > 0).slice(0, limit);
+}
 
 /**
  * The words of a request that also count as word beginnings (ADR 0076):

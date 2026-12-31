@@ -1,6 +1,7 @@
 # Change log
 
 ## 2026-12-31
+* **Update**: A search brings the whole texts of its first hits and of what is connected to them, and names words that stand nowhere. The pages about the search, the tools, the mcp-server and the settings describe it.
 * **Update**: Corrected: the picture on the page about the mcp-server showed every endpoint with access to the Git repository. `taflux-cloud` has none and now has a picture of its own.
 * **Update**: For agents, `read_note`, `list_notes` and `list_relations` answer from the database, and `read_note` returns no texts any more. The pages about the search, the tools, the mcp-server and the database describe it.
 * **Update**: An agent changes a section only with the checksum of the text it read. The page about the tools describes it.

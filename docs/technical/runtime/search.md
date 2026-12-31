@@ -11,6 +11,8 @@ x-doc-code:
   - packages/mcp-server/src/agent-instructions.ts
   - packages/mcp-server/src/operations/read-sections.ts
   - packages/mcp-server/src/operations/search-index.ts
+  - packages/mcp-server/src/operations/search-texts.ts
+  - packages/mcp-server/src/agent-limits.ts
   - packages/mcp-server/src/operations/precedence.ts
   - packages/retrieval/src/postgres-index.ts
   - packages/retrieval/src/excerpt.ts
@@ -50,29 +52,35 @@ the notes nor the search index.
 | Part | Purpose |
 | --- | --- |
 | File and section ID | The agent can cite the section, and a person can open it. |
-| Title, excerpt and length | The agent can decide whether it needs the whole text. The excerpt shows the place where the words of the query stand. If the section was found without a word of its text, it shows the beginning. The hit says which (`excerpt.from`). |
-| Whole text | At most for the first hit, see below |
+| Title and length | The headings above it are named too (`under`). |
+| Whole text or excerpt | An excerpt shows the place where the words of the query stand. If the section was found without a word of its text, it shows the beginning. The hit says which (`excerpt.from`). |
 | State | Classification, validity, bindingness, and whether a person confirmed the current text |
 | Precedence | Named if the section is an exception, contradicts another section, or refines it. At `taflux-cloud` also how many exceptions and contradictions are missing there, as far as the [disclosure level](../glossary/disclosure-level.md) allows |
 
-The first hit comes with its whole text instead of an excerpt if all three points hold:
+## Which whole texts come along
 
-- The reranker has sorted the hits, or both searches found this section as the best one. Otherwise, the first
-  place may be chance.
-- The search does not say that no hit fits well.
-- The text has at most 1,500 characters.
+The endpoint follows the edges of the first hits itself, one step far, so that the agent can usually answer
+after one call. It collects whole texts in this order:
 
-A simple question then often needs no second call. The [settings](../deployment/settings.md#values-without-docker-compose) change the sizes.
+1. the first three sections of the word search and the first three of the search by meaning
+2. their exceptions, contradictions and refinements, also in other notes
+3. the parent, the children and the neighbours in the same note
+4. the other edges; suggestions and mere mentions last
+
+It stops at 10,000 characters. A text is never cut: one that does not fit is named with its title (`left_out`).
+What came along because of an edge is in `neighbours`, with the hit it belongs to.
+
+`TAFLUX_SEARCH_DETAIL` changes this for an endpoint: `edges` is the default, `text` leaves out the connected
+sections, and `excerpt` brings at most one whole text. Then the first hit comes whole if the search is sure of the first
+place, does not warn, and the text has at most 1,500 characters. The [settings](../deployment/settings.md#values-without-docker-compose)
+list all sizes.
 
 ## After the search
 
-When an agent connects, the endpoint tells it how to proceed: search once, read what fits in one call, follow
-edges only if something is missing. The descriptions of the tools say the same.
-
-The agent reads the sections it needs with `read_sections`, up to 20 in one call. This tool
+Each answer ends with the next step that fits it. When an agent connects, the endpoint also tells it how to
+proceed. If something is still missing, the agent reads up to 20 sections in one call with `read_sections`. This tool
 reads the same database as the search, so `taflux-cloud` offers it too. Each section comes
-with its exceptions, contradictions and refinements, and with its other edges. If something is still
-missing, the agent follows an edge and reads the other side in the same way.
+with its exceptions, contradictions and refinements, and with its other edges.
 
 What the endpoint does not have is «not here», without a reason. An agent can therefore not find out by
 trying which confidential sections exist.
@@ -86,6 +94,9 @@ which `taflux-cloud` does not have; so that endpoint does not offer the tool.
 - With `mode: strict`, the search returns only sections whose current text a person
   confirmed.
 - If no hit fits well, the answer says so (`weak_match`).
+- The answer names the words of the query that stand in no section searched (`words_nowhere`). The agent then
+  knows that searching with similar words does not help. A word that stands only in a section the person may not
+  read is reported like one that does not exist.
 - At `taflux-cloud`, the search leaves out all sections that the [trust space](../glossary/trust-space.md) does
   not admit. The index service counts them afterwards. The settings of the trust
   space decide what the agent learns about this.
@@ -101,6 +112,7 @@ which `taflux-cloud` does not have; so that endpoint does not offer the tool.
 - [ADR 0130](../../adr/0130-agents-read-several-sections-with-their-edges-in-one-call-from-the-search-index.md): reading several sections in one call
 - [ADR 0131](../../adr/0131-a-search-returns-excerpts-and-at-most-one-whole-text.md): excerpts, and at most one whole text
 - [ADR 0133](../../adr/0133-agents-learn-about-notes-and-edges-from-the-database.md): what an agent learns about a whole note
+- [ADR 0134](../../adr/0134-a-search-follows-the-edges-of-its-first-hits-itself.md): the search follows the edges of its first hits
 
 ## See also
 

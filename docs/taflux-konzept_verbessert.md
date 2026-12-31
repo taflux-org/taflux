@@ -183,7 +183,7 @@ Das Feld «Markdown + Git + MCP + Supersession» ist 2026 dicht besetzt. Eine Re
 
 Zwei Konsequenzen, und beide sind gut. Erstens: Was hier commoditisiert wird, ist Souveränität als **Ort**. Unbesetzt bleibt Souveränität als **Eigenschaft des einzelnen Abschnitts** — die Stufe entscheidet über den Vertrauensraum, und dass ein Kunde drei Räume statt zwei führt, ist eine Konfigurationszeile. Zweitens: Wenn Modelle austauschbar und billig werden, wandert der Wert in den Kontext. Das ist genau die These dieses Produkts, und der Markt bestätigt sie, statt sie zu untergraben.
 
-Daraus folgt auch die Antwort auf den Kosteneinwand «lange Kontexte sind lokal zu teuer». Sie stimmt — und trifft das Gegenteil dessen, was dieses System tut: Abschnittsgranulares, kuratiertes Retrieval mit Auszügen für die Breite und Volltext für die Tiefe ist die Gegenmassnahme gegen aufgeblähten Input, nicht sein Beispiel. Dazu die Mengenrechnung, die ins Verkaufsgespräch gehört: Läuft der lokale Raum nur für das strengste Material, bearbeitet er einen kleinen Bruchteil der Anfragen. Das ist eine Workstation, kein Rechenzentrum.
+Daraus folgt auch die Antwort auf den Kosteneinwand «lange Kontexte sind lokal zu teuer». Sie stimmt — und trifft das Gegenteil dessen, was dieses System tut: Abschnittsgranulares, kuratiertes Retrieval mit Volltext für die besten Treffer und ihre Nachbarn und Auszügen für den Rest ist die Gegenmassnahme gegen aufgeblähten Input, nicht sein Beispiel. Dazu die Mengenrechnung, die ins Verkaufsgespräch gehört: Läuft der lokale Raum nur für das strengste Material, bearbeitet er einen kleinen Bruchteil der Anfragen. Das ist eine Workstation, kein Rechenzentrum.
 
 **Das Datenmodell ist Commodity — und das ist eine gute Nachricht.** Dass mehrere unabhängige Projekte auf dieselbe Lösung gekommen sind (Markdown im Git, abgeleiteter Index, Supersession statt Überschreiben, Statusfelder pro Einheit), validiert den Entwurf. Es heisst zugleich: «Git ist die Wahrheit», «Aktualitätsstatus», «lokal und quelloffen» taugen nicht als Verkaufsargument. Wer damit verkauft, verkauft gegen ein halbes Dutzend Apache-/MIT-lizenzierter Projekte, die es schon können.
 
@@ -1234,13 +1234,22 @@ Ergänzend zwei Hebel:
 
 Weil die Abrufeinheit der Abschnitt ist und nicht das Dokument, ist das Retrieval hier von Haus aus sparsam: Verbreitete Systeme erweitern vom Treffer auf das **Elterndokument**, weil ein Ausschnitt ohne Kontext oft unverständlich ist — bei zwei Dokumenten mit je fünf Abschnitten gehen dann zehn Abschnitte raus statt der drei getroffenen. Diese Kosten entstehen hier gar nicht erst, weil Abschnitte für sich stehen und über ihre ID auffindbar sind.
 
-**Die Suche lässt wählen, das Lesen liefert** ([ADR 0131](adr/0131-a-search-returns-excerpts-and-at-most-one-whole-text.md)). Jeder Treffer kommt mit Titel, Adresse, Zustand, Länge und einem Auszug von rund 300 Zeichen. Steht ein gesuchtes Wort im Text, zeigt der Auszug diese Stelle, sonst den Anfang; der Treffer sagt, welches von beiden. Ein ganzer Text kommt höchstens beim ersten Treffer mit, und nur, wenn auf den ersten Platz Verlass ist und der Text kurz ist. Alles Weitere holt der Agent mit einem einzigen Aufruf von `read_sections` ([Lese-Tools](#lese-tools)).
+**Die Suche folgt den Kanten ihrer ersten Treffer selbst** ([ADR 0134](adr/0134-a-search-follows-the-edges-of-its-first-hits-itself.md)). Jeder Treffer kommt mit Titel, Adresse, Zustand und Länge. Ganze Texte liefert taflux in dieser Reihenfolge mit, bis zusammen 10'000 Zeichen erreicht sind:
 
-Der Grund ist eine simple Asymmetrie: Ein Auszug kostet rund 80 Tokens, ein ganzer Abschnitt rund 250 und oft viel mehr. Also kauft man Breite grosszügig und Tiefe gezielt. Drei ganze Texte ungefragt mitzuschicken füllt den Kontext, bevor der Agent gewählt hat; nur die Titel zu schicken zwingt ihn zum Raten.
+1. die ersten drei Abschnitte der Wortsuche und die ersten drei der Suche nach Bedeutung,
+2. deren Ausnahmen, Widersprüche und Verfeinerungen, auch in anderen Notizen,
+3. den übergeordneten Abschnitt, die Unterabschnitte und die Nachbarn derselben Notiz,
+4. die übrigen Kanten.
 
-**Das Inhaltsverzeichnis der Herkunftsnotiz kommt nicht mit.** Es machte einen grossen Teil der Antwort aus. Wo ein Treffer steht, sagt sein Pfad; den Aufbau einer Notiz zeigt `read_note`.
+Kein Text wird abgeschnitten; was nicht mehr passt, nennt die Antwort mit Titel. Die weiteren Treffer kommen mit einem Auszug von rund 300 Zeichen ([ADR 0131](adr/0131-a-search-returns-excerpts-and-at-most-one-whole-text.md)): der Stelle, an der ein gesuchtes Wort steht, sonst dem Anfang. Was dann noch fehlt, holt der Agent mit einem Aufruf von `read_sections` ([Lese-Tools](#lese-tools)).
 
-**taflux sagt dem Agenten, wie er vorgeht:** einmal suchen, alles Passende in einem Aufruf lesen, Kanten nur folgen, wenn etwas fehlt, dann antworten. Das steht in der Anleitung beim Verbinden und in den Beschreibungen der Werkzeuge, weil nicht jeder Client die Anleitung an das Modell weitergibt.
+Der Grund ist gemessen: Ein kleines lokales Modell liest oft nicht nach, auch wenn man es ihm sagt. Es antwortet aus den Auszügen und übersieht Ausnahmen. Die Kanten kennt taflux, also folgt taflux ihnen. Weil Abschnitte kurz sind, kostet das wenig: In der Demo haben die meisten samt allen Nachbarn weniger als 1'000 Zeichen. Starke Modelle, die von sich aus nachlesen, kommen mit Auszügen aus; darum ist der Umfang je Endpunkt einstellbar.
+
+**Die Suche sagt, was es nicht gibt.** Eine Suche nach Bedeutung findet immer etwas. Kommt ein gesuchtes Wort in keinem lesbaren Abschnitt vor, nennt die Antwort es. Sonst sucht ein Modell mit immer neuen Wörtern weiter.
+
+**Ein Inhaltsverzeichnis der Notiz kommt nicht mit.** Nachbarn und Unterabschnitte sind über die Kanten schon dabei, und eine Ausnahme in einer anderen Notiz zeigt es nicht. Den Aufbau einer Notiz zeigt `read_note`.
+
+**taflux sagt dem Agenten, wie er vorgeht:** in der Anleitung beim Verbinden, in den Beschreibungen der Werkzeuge und am Ende jeder Suchantwort mit dem nächsten Schritt.
 
 ### Filter vor der Relevanz
 
@@ -2714,7 +2723,7 @@ Faustregel: Je mehr eine Aufgabe «Standard-Glue-Code» ist, desto stärker der 
 - Alle sechs Achsen im OKF-Header (Profil `taflux-okf/2`), eine Zeile je Abschnitt; Vertrauen abgeleitet aus `verified` je Abschnitt; `tier` mit Vorgabewerten je `type`; Vorgaben werden beim Anlegen übernommen, nicht vererbt; `review_interval` und `owner` im Schema (die Zyklus-Logik darauf folgt in Meilenstein 3).
 - **`taflux demo`:** erzeugt aus einer Fixture-Beschreibung über die regulären Schreibpfade ein vollständiges Demo-Repository; dieselbe Ausgabe ist das Golden-Fixture der CI.
 - MCP-Tools `set_section_state` (mit Übergangsvalidierung), `delete_section`, `create_section`, `split_section`.
-- Retrieval: lokaler Embedder (Ollama) + `sqlite-vec` + FTS5 + RRF; Gültigkeitsfilter; Strict-/Permissiv-Schalter, an die menschliche Sitzungseinstellung gebunden; Auszüge je Treffer und höchstens ein ganzer Text; Wertgewichtung nach `type` und `tier`.
+- Retrieval: lokaler Embedder (Ollama) + `sqlite-vec` + FTS5 + RRF; Gültigkeitsfilter; Strict-/Permissiv-Schalter, an die menschliche Sitzungseinstellung gebunden; ganze Texte der ersten Treffer und ihrer Nachbarn, sonst Auszüge; Wertgewichtung nach `type` und `tier`.
 - **Belegte Antworten:** Herkunft im Rückgabeformat, Zitieranweisung im Agenten-Skill, Sprungmarke in den Editor.
 - **Commit-Gate mit CI-geprüfter OKF-Interoperabilität:** OKF-Validator plus Vokabular-Prüfung (mit Ausnahme der Pfade `_views/` und `schema/`), und ein CI-Lauf, der einen Beispiel-Bundle lintet, indiziert und abfragt und ihn durch einen unabhängigen OKF-Consumer prüft, geschrieben gegen den angepinnten Spezifikationstext ([`okf/okf-v0.3.md`](okf/okf-v0.3.md)). Dazu die Prüfung, dass die abgeleiteten Felder im Header der Zusammenfassung der Abschnitte entsprechen, wie sie [Die OKF-Abbildung](#die-okf-abbildung) beschreibt — sie werden bei jedem Schreibvorgang im selben Commit neu gerechnet und dürfen nie davon abweichen. Bewusst früh, weil ein später entdeckter Konformitätsbruch jedes bereits geschriebene Bundle beträfe.
 - **Konsultation sicherstellen:** Skill-Anweisung für beliebige Agenten, feste Konsultation in der Referenz-Integration, Hook-Rezepte als Dokumentation.
