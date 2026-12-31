@@ -146,7 +146,8 @@ describe("reading by path keeps to the reader groups", () => {
     expect(JSON.stringify(refused)).not.toContain("for people only");
     const open = await call("agent", "read_note", { file: "open/zebra.md" });
     expect(open.isError).not.toBe(true);
-    expect(JSON.stringify(open)).toContain("for everyone");
+    // How it is built, not its text (ADR 0133).
+    expect(JSON.stringify(open)).toContain("sec-0a0b02");
   });
 
   it("read_sections: the same per section, and the readable one still comes", async () => {

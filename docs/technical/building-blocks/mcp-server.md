@@ -70,7 +70,18 @@ the address of `taflux_cloud` (`TAFLUX_CLOUD_PG_URL`).
 
 ## What happens to a tool call
 
-![A tool call passes the connection and the checks; then search and reading sections use the search index, lists read the directory, reading a note reads the Git repository, and a write commits to it](../diagrams/svg/mcp-server-components.svg)
+At every endpoint, a call first passes the connection and the checks. What comes after that differs.
+
+`taflux-editor` and `taflux-local` have the main repository and the database `taflux_closed`:
+
+![taflux-editor and taflux-local: search and reading sections use the search index, lists read the directory, reading a whole note for people reads its file in the main repository, and a write commits to it](../diagrams/svg/mcp-server-components.svg)
+
+`taflux-cloud` has **no access to the main repository** and no directory. It has a database with admitted sections only, and
+an inbox repository of its own for new notes and proposals:
+
+![taflux-cloud: search and reading sections use the database taflux_cloud, new notes and proposals go to the inbox repository; there is no way to the main repository](../diagrams/svg/cloud-endpoint-components.svg)
+
+`taflux-editor` fetches what waits in that inbox.
 
 ### Checks before every tool
 
@@ -90,14 +101,15 @@ with the tool and the reason, but without any text of a note.
 ### Operations
 
 An operation is the function that does the work of a tool. The operations are in
-the folder `operations/`. They read and write in different places:
+the folder `operations/`. They read and write in different places. The table shows `taflux-editor` and `taflux-local`:
 
 | Operation | Example | Reads | Writes |
 | --- | --- | --- | --- |
 | **Search** for an answer | `search_knowledge` | the search index in PostgreSQL | nothing |
 | **List** sections in the editor | `find_sections` | the directory in PostgreSQL, a table of all notes and sections; for a search by meaning also the search index | nothing |
 | **Read** sections, for agents | `read_sections` | the search index in PostgreSQL | nothing |
-| **Read** one note | `read_note` | the file in the main repository | nothing |
+| **See** how a note is built, for agents | `read_note` | the directory in PostgreSQL | nothing |
+| **Read** one note, for people | `read_note` | the file in the main repository | nothing |
 | **Write** a section | `create_section`, `write_section` | the file, its bundle and the vocabulary | files, then one Git commit |
 
 `taflux-cloud` offers only a small part of this: it creates notes and proposals
@@ -115,7 +127,7 @@ Hits come from the database, not from the file. See
 
 ### A write takes a different path
 
-A write does not start from hits. The endpoint reads the current file from the
+This holds for `taflux-editor` and `taflux-local`. A write does not start from hits. The endpoint reads the current file from the
 repository, so that it never changes an outdated copy. The new version must pass
 the commit gate, a fixed set of rules in the package
 [knowledge-store](knowledge-store.md). Then the

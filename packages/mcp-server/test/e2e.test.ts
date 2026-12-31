@@ -29,25 +29,18 @@ function textOf(res: unknown): string {
 }
 
 describe("§9.4 MCP end-to-end", () => {
-  it("E-read: read_note returns body + effective state, text + structured", async () => {
-    const res = await client.callTool({ name: "read_note", arguments: { file: FILE } });
-    const sc = structured<{
-      sections: {
-        id: string;
-        title: string;
-        body: string;
-        state: Record<string, unknown>;
-        derived: { trust: string; owner: string };
-      }[];
-    }>(res).sections.find((s) => s.id === "sec-b1e8d4")!;
-    expect(sc.title).toBe("Timeout configuration");
-    expect(sc.body).toContain("30 seconds");
-    // Trust is derived, never stored (E6); the owner falls back to the file
-    // default (the one axis besides review_interval that still does).
-    expect(sc.derived.trust).toBe("unconfirmed");
-    expect(sc.derived.owner).toBe("team-platform");
-    expect(sc.state.trust).toBeUndefined();
-    expect(sc.state.owner).toBeUndefined();
+  it("E-read: read_sections returns text and state, text + structured", async () => {
+    const res = await client.callTool({
+      name: "read_sections",
+      arguments: { sections: [{ file: FILE, section_id: "sec-b1e8d4" }] },
+    });
+    const [section] = structured<{ sections: { title: string; body: string; state: Record<string, unknown> }[] }>(
+      res,
+    ).sections;
+    expect(section?.title).toBe("Timeout configuration");
+    expect(section?.body).toContain("30 seconds");
+    // Trust is derived, never stored (E6).
+    expect(section?.state.trust).toBe("unconfirmed");
     // dual return
     expect(textOf(res)).toContain("30 seconds");
   });
@@ -158,13 +151,17 @@ describe("§9.5 invariants & boundaries", () => {
   });
 
   it("I-path-confinement: a file escaping the bundle root is rejected", async () => {
-    const res = await client.callTool({
-      name: "read_note",
-      arguments: { file: "../../etc/passwd" },
+    const outside = { file: "../../etc/passwd" };
+    const write = await client.callTool({
+      name: "write_section",
+      arguments: { ...outside, section_id: "sec-b1e8d4", body: "x" },
     });
-    expect((res as { isError?: boolean }).isError).toBe(true);
-    const sc = structured<{ error: { code: string } }>(res);
-    expect(sc.error.code).toBe("path_confinement");
+    expect((write as { isError?: boolean }).isError).toBe(true);
+    expect(structured<{ error: { code: string } }>(write).error.code).toBe("path_confinement");
+    // Reading asks the database, which knows no such note (ADR 0133).
+    const read = await client.callTool({ name: "read_note", arguments: outside });
+    expect((read as { isError?: boolean }).isError).toBe(true);
+    expect(structured<{ error: { code: string } }>(read).error.code).toBe("not_found");
   });
 
   it("I-write-body-only: an agent write touches no judgement axis", async () => {
@@ -279,13 +276,14 @@ describe("§9.5 invariants & boundaries", () => {
 
     const read = async () =>
       structured<{
-        sections: { id: string; title: string }[];
+        sections: { section_id: string; title: string }[];
         unaddressed?: unknown;
       }>(await client.callTool({ name: "read_note", arguments: { file: FILE } }));
     const a = await read();
     const b = await read();
     expect(a.sections.map((s) => s.title)).not.toContain("Rotation policy");
-    expect(a.sections.map((s) => s.id)).toEqual(b.sections.map((s) => s.id));
+    expect(a.sections.length).toBeGreaterThan(0);
+    expect(a.sections.map((s) => s.section_id)).toEqual(b.sections.map((s) => s.section_id));
     // This client is an agent: it is not even told the text is there.
     expect(a.unaddressed).toBeUndefined();
   });

@@ -12,6 +12,7 @@ import {
 import { z } from "zod";
 import { agentLimits, SEARCH_HITS_MAX } from "../agent-limits.js";
 import { loadBundleMap } from "../bundle-registry.js";
+import { agentNotesOp, noteOutlineOp, renderOutline } from "../operations/agent-notes.js";
 import { contradictionKindReader, sectionsBlockedByHidden } from "../operations/contradictions.js";
 import { committedPerDirectory, fileOfSection, noteContextOp } from "../operations/note-context.js";
 import { hiddenFromDirectory, type PrecedenceHidden, precedenceFor } from "../operations/precedence.js";
@@ -37,8 +38,57 @@ import {
   WRITE_RULES_NOTE,
 } from "./result.js";
 
-/** Reading and writing notes and sections, and searching knowledge. */
-export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
+/** `list_notes` and `read_note` for an agent: from the directory, never from a file. */
+function registerNotesForAgents(reg: RegisterTool, ctx: ToolContext): void {
+  const readable = async () => readableBundlesFor(await loadBundleMap(ctx.fs), askerOf(ctx));
+  reg(
+    "list_notes",
+    {
+      title: "List knowledge notes",
+      description:
+        "List the notes you may read, each with its path and title. Give a " +
+        "folder as `prefix` to narrow the list. To find something, use " +
+        "search_knowledge instead. Read-only.",
+      inputSchema: { prefix: z.string().optional() },
+    },
+    async (args) => {
+      try {
+        const notes = await agentNotesOp(ctx.directory, await readable(), args.prefix);
+        const text = notes.length
+          ? notes.map((n) => `- ${n.file} — ${n.title}`).join("\n")
+          : "(no knowledge notes found)";
+        return ok(text, { notes });
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
+
+  reg(
+    "read_note",
+    {
+      title: "See how a note is built",
+      description:
+        "How one note is built: its sections in order with address, title, " +
+        "level, state and length, its sources, and its fingerprint for " +
+        "set_source. No texts: read those you need with one call of " +
+        "read_sections. Read-only.",
+      inputSchema: { file: z.string() },
+    },
+    async (args) => {
+      try {
+        const note = await noteOutlineOp(ctx.directory, await readable(), args.file);
+        if (!note) return fail(new TafluxError("not_found", `note not found: ${args.file}`));
+        return ok(renderOutline(note), { ...note });
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
+}
+
+/** The same two for a person's editor: the whole note, as the file has it. */
+function registerNotesForPeople(reg: RegisterTool, ctx: ToolContext): void {
   reg(
     "list_notes",
     {
@@ -46,9 +96,7 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
       description:
         "List knowledge files (Markdown notes) in the bundle, excluding reserved " +
         "paths (index.md, schema/**, _views/**). Optionally scope by directory " +
-        "prefix. Returns { file, title } for each note. A file outside every " +
-        "bundle, or one with no section carrying a stored id, is not listed " +
-        "for an agent. Read-only.",
+        "prefix. Returns { file, title } for each note. Read-only.",
       inputSchema: { prefix: z.string().optional() },
     },
     async (args) => {
@@ -146,6 +194,14 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
       }
     },
   );
+}
+
+/** Reading and writing notes and sections, and searching knowledge. */
+export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
+  // Two answers under one name: an agent gets an overview from the database
+  // (ADR 0133), a person's editor the notes themselves, from the files.
+  if (ctx.actor === "human") registerNotesForPeople(reg, ctx);
+  else registerNotesForAgents(reg, ctx);
 
   reg(
     "note_context",

@@ -102,6 +102,7 @@ Words and meaning together.
 | [0130](../../adr/0130-agents-read-several-sections-with-their-edges-in-one-call-from-the-search-index.md) | Agents read several sections with their edges in one call. |
 | [0131](../../adr/0131-a-search-returns-excerpts-and-at-most-one-whole-text.md) | A search returns excerpts and at most one whole text. |
 | [0132](../../adr/0132-an-agent-changes-a-section-only-with-the-checksum-of-the-text-it-read.md) | An agent changes a section only with the checksum of the text it read. |
+| [0133](../../adr/0133-agents-learn-about-notes-and-edges-from-the-database.md) | Agents learn about notes and edges from the database. |
 | [0040](../../adr/0040-suche-nach-bedeutung-im-editor.md) | Search by meaning in the editor. |
 | [0069](../../adr/0069-treffer-einer-suche-mit-einer-abfrage-lesen.md) | All hits are read with one query. |
 | [0071](../../adr/0071-search-table-partitioned-by-reader-groups.md) | The search table is divided by reader groups. |

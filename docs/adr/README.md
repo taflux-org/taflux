@@ -223,6 +223,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0130](0130-agents-read-several-sections-with-their-edges-in-one-call-from-the-search-index.md) | Agents read several sections with their edges in one call, from the search index | Accepted |
 | [0131](0131-a-search-returns-excerpts-and-at-most-one-whole-text.md) | A search returns excerpts and at most one whole text, and the server tells the agent how to go on | Accepted |
 | [0132](0132-an-agent-changes-a-section-only-with-the-checksum-of-the-text-it-read.md) | An agent changes a section only with the checksum of the text it read | Accepted |
+| [0133](0133-agents-learn-about-notes-and-edges-from-the-database.md) | Agents learn about notes and edges from the database | Accepted |
 
 ## Quellen zur Form
 

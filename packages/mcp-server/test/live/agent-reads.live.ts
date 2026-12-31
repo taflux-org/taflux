@@ -121,9 +121,9 @@ describe("an agent at taflux-local", () => {
       expect(read[0]?.section_id).toBe(first.section_id);
       say(`read_sections, one line, text of: ${read.map((s) => s.section_id).join(" ")}`);
 
-      const { sections } = await call<{ sections: { id: string }[] }>("read_note", { file: NOTE });
+      const { sections } = await call<{ sections: { section_id: string }[] }>("read_note", { file: NOTE });
       expect(sections.length).toBeGreaterThan(0);
-      say(`read_note, one line, text of: ${sections.map((s) => s.id).join(" ")}`);
+      say(`read_note, one line, titles of: ${sections.map((s) => s.section_id).join(" ")}`);
 
       const { notes } = await call<{ notes: unknown[] }>("list_notes", { prefix: "brandschutz" });
       expect(notes.length).toBeGreaterThan(0);

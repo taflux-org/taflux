@@ -35,13 +35,13 @@ export const CATALOG_REPO_MAIN = "main";
  * approval as `indexedApproval` stores it, ADR 0047; 9:
  * `scope` is the bundle's only, a section's own no longer counts, ADR 0049;
  * 10: the header under `x-taflux-state` and ids from 4 digits, ADR 0097 and
- * ADR 0099).
+ * ADR 0099; 11: `notes.fingerprint` and `notes.agent_sources`, ADR 0133).
  *
  * Also when only the reading of a note changes: the comparison with git sees
  * the same files, so rows an older code wrote without the sections it could
  * not read would stay (`mcp-server/test/index-format.test.ts`).
  */
-export const CATALOG_LAYOUT = 10;
+export const CATALOG_LAYOUT = 11;
 
 /** Marks the waiting condition among the WHERE clauses (findSections). */
 const WAITING_HEAD = "/* waiting */";
@@ -281,6 +281,11 @@ ALTER TABLE catalog.notes ADD COLUMN IF NOT EXISTS own_title boolean NOT NULL DE
 -- Since Schritt 10: how many sections of the note have no stored id (text
 -- written outside taflux); the quarantine view lists such notes for a person.
 ALTER TABLE catalog.notes ADD COLUMN IF NOT EXISTS unaddressed integer NOT NULL DEFAULT 0;
+-- Since layout 11 (ADR 0133): what read_note gives an agent beside the
+-- sections, so it needs no file. The sources are stored as an agent may see
+-- them: which section names which source is in the text, not in a column.
+ALTER TABLE catalog.notes ADD COLUMN IF NOT EXISTS fingerprint text NOT NULL DEFAULT '';
+ALTER TABLE catalog.notes ADD COLUMN IF NOT EXISTS agent_sources jsonb NOT NULL DEFAULT '[]'::jsonb;
 -- Since Schritt 10: the latest human confirmation exactly as derive.ts
 -- gives it (last_reviewed), as text, so the editor shows the same
 -- instant it showed before. verified_at holds the same instant as a
@@ -468,9 +473,37 @@ export interface CatalogNote {
   type: string | null;
   proposal_for: string | null;
   blob: string;
+  /** `noteFingerprint` of the file, the base for `set_source`. */
+  fingerprint: string;
+  /** The sources an agent may see: without those only sections in quarantine name (ADR 0128). */
+  agent_sources: OutlineSource[];
   sections: CatalogSection[];
   links: CatalogLink[];
   terms: CatalogTerm[];
+}
+
+/** One entry of a note's `sources`, as an agent gets it. */
+export interface OutlineSource {
+  id: string;
+  title?: string;
+  resource?: string;
+}
+
+/** How a note is built, for an agent (ADR 0133): no text, and nothing in quarantine. */
+export interface NoteOutline {
+  file: string;
+  title: string;
+  type?: string;
+  fingerprint: string;
+  sources: OutlineSource[];
+  sections: {
+    section_id: string;
+    title: string;
+    depth: number;
+    /** Characters of the text. */
+    length: number;
+    state: { classification: string; validity: string; tier: string; trust: string; type?: string };
+  }[];
 }
 
 export interface CatalogChange {
@@ -1389,6 +1422,79 @@ export class PostgresCatalog {
     return res.rows;
   }
 
+  /**
+   * The notes of the readable bundles with at least one section outside
+   * quarantine, for an agent. A note without a title of its own is named after
+   * its first h1, as `list_notes` does, but never after one in quarantine.
+   */
+  async agentNotes(readable: readonly string[], prefix?: string): Promise<{ file: string; title: string }[]> {
+    if (readable.length === 0) return [];
+    const res = await this.pool.query<{ file: string; title: string }>(
+      `SELECT n.path AS file, CASE WHEN n.own_title THEN n.title ELSE COALESCE(h.title, n.path) END AS title
+         FROM catalog.notes n
+         LEFT JOIN LATERAL (SELECT s.title FROM catalog.sections s
+                             WHERE s.note_id = n.note_id AND s.depth = 1 AND s.quarantine_by IS NULL
+                             ORDER BY s.position LIMIT 1) h ON true
+        WHERE n.repo_id = $1 AND n.bundle_id = ANY($2)
+          AND ($3::text IS NULL OR starts_with(n.path, $3))
+          AND EXISTS (SELECT 1 FROM catalog.sections s
+                       WHERE s.note_id = n.note_id AND s.quarantine_by IS NULL)`,
+      [CATALOG_REPO_MAIN, [...readable], prefix || null],
+    );
+    return res.rows;
+  }
+
+  /** One of these notes, how it is built (`NoteOutline`); in one statement, so all of it is of one pass. */
+  async noteOutline(path: string, readable: readonly string[]): Promise<NoteOutline | undefined> {
+    if (readable.length === 0) return undefined;
+    const res = await this.pool.query<{
+      title: string;
+      own_title: boolean;
+      type: string | null;
+      fingerprint: string;
+      agent_sources: OutlineSource[];
+      section_id: string;
+      heading: string;
+      depth: number;
+      length: number;
+      classification: string;
+      validity: string;
+      tier: string;
+      trust: string;
+      section_type: string | null;
+    }>(
+      `SELECT n.title, n.own_title, n.type, n.fingerprint, n.agent_sources, s.section_id, s.title AS heading,
+              s.depth, char_length(s.body) AS length, s.classification, s.validity, s.tier, s.trust,
+              s.type AS section_type
+         FROM catalog.notes n JOIN catalog.sections s USING (note_id)
+        WHERE n.repo_id = $1 AND n.path = $2 AND n.bundle_id = ANY($3) AND s.quarantine_by IS NULL
+        ORDER BY s.position`,
+      [CATALOG_REPO_MAIN, path, [...readable]],
+    );
+    const [n] = res.rows;
+    if (!n) return undefined;
+    return {
+      file: path,
+      title: n.own_title ? n.title : (res.rows.find((s) => s.depth === 1)?.heading ?? path),
+      ...(n.type ? { type: n.type } : {}),
+      fingerprint: n.fingerprint,
+      sources: n.agent_sources,
+      sections: res.rows.map((s) => ({
+        section_id: s.section_id,
+        title: s.heading,
+        depth: s.depth,
+        length: s.length,
+        state: {
+          classification: s.classification,
+          validity: s.validity,
+          tier: s.tier,
+          trust: s.trust,
+          ...(s.section_type ? { type: s.section_type } : {}),
+        },
+      })),
+    };
+  }
+
   /** Sections in quarantine, among the readable bundles. */
   async quarantined(readable: readonly string[]): Promise<CatalogSectionRow[]> {
     if (readable.length === 0) return [];
@@ -1509,7 +1615,8 @@ export class PostgresCatalog {
       await insertNotes(client, notes, commit, "pg_temp");
       const cmp = (sel: (schema: string) => string): string =>
         `(${sel("catalog")} EXCEPT ${sel("pg_temp")}) UNION (${sel("pg_temp")} EXCEPT ${sel("catalog")})`;
-      const noteCols = "n.path, n.bundle_id, n.title, n.own_title, n.unaddressed, n.type, n.proposal_for, n.blob";
+      const noteCols =
+        "n.path, n.bundle_id, n.title, n.own_title, n.unaddressed, n.type, n.proposal_for, n.blob, n.fingerprint, n.agent_sources";
       const sectionCols = ["bundle_id", ...SECTION_COLS].map((c) => `s.${c}`).join(", ");
       // Plain templates (no template inside a template), so the
       // tripwire test reads each of them.
@@ -1558,7 +1665,8 @@ export class PostgresCatalog {
       // (bundle-filter-tripwire.test.ts) reads every query by itself.
       const cmp = (sel: (schema: string) => string): string =>
         `(${sel("catalog")} EXCEPT ${sel("pg_temp")}) UNION (${sel("pg_temp")} EXCEPT ${sel("catalog")})`;
-      const noteCols = "n.path, n.bundle_id, n.title, n.own_title, n.unaddressed, n.type, n.proposal_for, n.blob";
+      const noteCols =
+        "n.path, n.bundle_id, n.title, n.own_title, n.unaddressed, n.type, n.proposal_for, n.blob, n.fingerprint, n.agent_sources";
       const sectionCols = ["bundle_id", ...SECTION_COLS].map((c) => `s.${c}`).join(", ");
       const notesOf = (x: string): string =>
         `SELECT ${noteCols} FROM ${x}.notes n WHERE n.repo_id = '${CATALOG_REPO_MAIN}' AND (n.bundle_id = ANY($1) OR n.path = ANY($2) OR ($3::text[] IS NOT NULL AND NOT (n.bundle_id = ANY($3))))`;
@@ -2277,7 +2385,20 @@ async function insertNotes(
   const ids = await insertRows(
     client,
     `${schema}.notes`,
-    ["repo_id", "path", "bundle_id", "title", "own_title", "unaddressed", "type", "proposal_for", "blob", "commit"],
+    [
+      "repo_id",
+      "path",
+      "bundle_id",
+      "title",
+      "own_title",
+      "unaddressed",
+      "type",
+      "proposal_for",
+      "blob",
+      "fingerprint",
+      "agent_sources",
+      "commit",
+    ],
     notes.map((n) => [
       CATALOG_REPO_MAIN,
       n.path,
@@ -2288,6 +2409,8 @@ async function insertNotes(
       n.type,
       n.proposal_for,
       n.blob,
+      n.fingerprint,
+      JSON.stringify(n.agent_sources),
       commit,
     ]),
     ["note_id", "path"],

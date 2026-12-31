@@ -8,6 +8,7 @@ import {
   isDerivedRelation,
   isHumanActor,
   listSections,
+  noteFingerprint,
   noteStateOf,
   type ParsedDocument,
   parseDocument,
@@ -18,6 +19,7 @@ import {
 import type { CatalogLink, CatalogNote, CatalogSection, CatalogTerm } from "@taflux/retrieval";
 import { type readView, titleOf } from "../operations/notes.js";
 import { reviewFactsOfParsed } from "../operations/review-queue.js";
+import { headerWithoutQuarantine, withoutQuarantine } from "../quarantine-guard.js";
 
 /**
  * One note as the directory holds it (Teil C, §9.2/§9.5; Schritt 6):
@@ -146,10 +148,29 @@ export function catalogNoteFor(
     type: fileType,
     proposal_for: note.proposal_for ?? null,
     blob,
+    fingerprint: noteFingerprint(md),
+    agent_sources: agentSourcesOf(parsed),
     sections,
     links,
     terms,
   };
+}
+
+/** The entries of `sources` an agent may see, without anything but what it needs to cite them. */
+function agentSourcesOf(parsed: ParsedDocument): CatalogNote["agent_sources"] {
+  const { hidden } = withoutQuarantine(parsed);
+  const listed = headerWithoutQuarantine(parsed, hidden).sources;
+  return (Array.isArray(listed) ? listed : []).flatMap((x: unknown) => {
+    const s = x as { id?: unknown; title?: unknown; resource?: unknown } | null;
+    if (typeof s?.id !== "string") return [];
+    return [
+      {
+        id: s.id,
+        ...(typeof s.title === "string" ? { title: s.title } : {}),
+        ...(typeof s.resource === "string" ? { resource: s.resource } : {}),
+      },
+    ];
+  });
 }
 
 /**

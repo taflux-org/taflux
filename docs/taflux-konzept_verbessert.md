@@ -2127,6 +2127,8 @@ Die drei heiklen Operationen — Löschen, Neu-Erstellen, Teilen — dürfen **n
 
 **`read_sections` liest mehrere Abschnitte in einem Aufruf** ([ADR 0130](adr/0130-agents-read-several-sections-with-their-edges-in-one-call-from-the-search-index.md)), an jedem lesenden Endpunkt und nur aus dessen eigener Datenbank. Zu jedem Abschnitt kommen seine Kanten mit: Ausnahmen, Widersprüche und Verfeinerungen vollständig, die übrigen bis zu einer Obergrenze. Was der Endpunkt nicht hat, heisst «nicht hier», ohne Grund. Die Antwort hat eine Höchstlänge; was nicht hineinpasst, wird genannt, nie still gekürzt.
 
+**Agenten erhalten alles aus der Datenbank, nie aus den Dateien** ([ADR 0133](adr/0133-agents-learn-about-notes-and-edges-from-the-database.md)). `read_note` zeigt ihnen den Aufbau einer Notiz: Abschnitte mit Zustand und Länge, Quellen und Prüfsumme, keine Texte. Was in Quarantäne liegt, lässt schon die Abfrage weg. Der Editor erhält weiterhin die ganze Notiz aus der Datei.
+
 *Nur für Menschen, für den Editor:* `find_sections`, `directory_overview`, `note_context` (aus dem Abschnittsverzeichnis, ADR 0024), `list_inbox` (die Notizen im Eingang; Agenten erfahren den Eingang weiter über `list_review_queue`) und `check_consistency` (vergleicht Suchindex und Abschnittsverzeichnis mit git, meldet nur Zahlen, ADR 0027).
 
 ### Schreib-Tools

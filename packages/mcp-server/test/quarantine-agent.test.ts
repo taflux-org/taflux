@@ -189,7 +189,7 @@ describe("a section in quarantine does not exist for an agent", () => {
     expect(listed.map((n) => n.file)).not.toContain(WAITING);
     expect((await call(agent, "read_note", { file: WAITING })).structuredContent.error?.code).toBe("not_found");
     const note = (await call(agent, "read_note", { file: MIXED })).structuredContent;
-    expect((note.sections as { id: string }[]).map((s) => s.id)).toEqual([OPEN, LATER]);
+    expect((note.sections as { section_id: string }[]).map((s) => s.section_id)).toEqual([OPEN, LATER]);
     const queue = (await call(agent, "list_review_queue", {})).structuredContent;
     expect((queue.inbox as { file: string }[]).map((n) => n.file)).not.toContain(INBOX);
   });

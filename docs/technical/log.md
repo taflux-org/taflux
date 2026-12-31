@@ -1,6 +1,8 @@
 # Change log
 
 ## 2026-12-31
+* **Update**: Corrected: the picture on the page about the mcp-server showed every endpoint with access to the Git repository. `taflux-cloud` has none and now has a picture of its own.
+* **Update**: For agents, `read_note`, `list_notes` and `list_relations` answer from the database, and `read_note` returns no texts any more. The pages about the search, the tools, the mcp-server and the database describe it.
 * **Update**: An agent changes a section only with the checksum of the text it read. The page about the tools describes it.
 * **Update**: A search returns excerpts and at most one whole text, and no headings of the notes any more. The endpoint tells an agent how to proceed. The pages about the search, the tools, the mcp-server and the settings describe it.
 * **Update**: Agents read several sections with their edges in one call, also at the cloud endpoint. `read_sections` replaces `read_section`. The pages about the tools, the search, the mcp-server and the settings describe it.

@@ -1,6 +1,10 @@
-import { TafluxError } from "@taflux/knowledge-store";
+import { readableBundlesFor, TafluxError } from "@taflux/knowledge-store";
 import { z } from "zod";
+import { loadBundleMap } from "../bundle-registry.js";
 import { operationalNoticesFor } from "../operational-notices.js";
+import { type AgentRelation, agentRelationsOp } from "../operations/agent-notes.js";
+import type { RelationView } from "../operations/relations.js";
+import { loadVocabulary } from "../operations/write-path.js";
 import {
   deleteRelationOp,
   listRelationsOp,
@@ -46,11 +50,23 @@ export function registerRelationTools(reg: RegisterTool, ctx: ToolContext): void
     },
     async (args) => {
       try {
-        const all = await listRelationsOp(
-          ctx.fs,
-          { file: args.file, section_id: args.section_id },
-          { index: await safeIndex(ctx), human: ctx.actor === "human" },
-        );
+        const at = { file: args.file, section_id: args.section_id };
+        // An agent: from its index alone (ADR 0133). A person: from the note,
+        // with what only the note says (a lapsed confirmation, why an exception
+        // was rejected, what resolving a contradiction could look like).
+        const bundles = await loadBundleMap(ctx.fs);
+        const all: { relations: (RelationView | AgentRelation)[]; pending: (RelationView | AgentRelation)[] } =
+          ctx.actor === "human"
+            ? await listRelationsOp(ctx.fs, at, { index: await safeIndex(ctx), human: true })
+            : await agentRelationsOp(
+                {
+                  index: await ctx.getIndex(),
+                  bundles,
+                  readable: readableBundlesFor(bundles, askerOf(ctx)),
+                  vocab: await loadVocabulary(ctx.fs),
+                },
+                at,
+              );
         // The far end of an edge carries its title and, for an incoming
         // edge, the note its owner wrote: text of another bundle. An edge
         // whose far end lies in a bundle the asker may not read is left out
@@ -67,7 +83,7 @@ export function registerRelationTools(reg: RegisterTool, ctx: ToolContext): void
         }
         const notReadable = [...left].sort(([a], [b]) => a.localeCompare(b)).map(([rel, count]) => ({ rel, count }));
         const view = {
-          ...all,
+          ...at,
           relations: all.relations.filter(visible),
           pending: all.pending.filter(visible),
           ...(notReadable.length ? { not_readable: notReadable } : {}),

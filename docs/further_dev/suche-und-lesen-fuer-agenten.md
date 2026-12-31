@@ -1,10 +1,16 @@
 # Suchen und Lesen für Agenten: weniger Runden, kleinere Antworten
 
-Stand: `read_sections` ist gebaut ([ADR 0130](../adr/0130-agents-read-several-sections-with-their-edges-in-one-call-from-the-search-index.md)). Die Suche mit
-Auszügen und die Anleitung für den Agenten auch ([ADR 0131](../adr/0131-a-search-returns-excerpts-and-at-most-one-whole-text.md)), ohne das
-Inhaltsverzeichnis bei den Treffern. Die Prüfsumme ist für Agenten
-Pflicht ([ADR 0132](../adr/0132-an-agent-changes-a-section-only-with-the-checksum-of-the-text-it-read.md)).
-Noch nicht gebaut: `read_note`, `list_notes` und `list_relations` für Agenten aus der Datenbank.
+Stand: Alles ist gebaut. Offen ist nur noch das [Messen](#messen); erst danach stehen die
+Obergrenzen fest.
+
+| Was | Entscheid |
+| --- | --- |
+| `read_sections`: mehrere Abschnitte mit Kanten in einem Aufruf | [ADR 0130](../adr/0130-agents-read-several-sections-with-their-edges-in-one-call-from-the-search-index.md) |
+| Suche mit Auszügen, Anleitung für den Agenten; ohne Inhaltsverzeichnis | [ADR 0131](../adr/0131-a-search-returns-excerpts-and-at-most-one-whole-text.md) |
+| Prüfsumme beim Ändern | [ADR 0132](../adr/0132-an-agent-changes-a-section-only-with-the-checksum-of-the-text-it-read.md) |
+| `read_note`, `list_notes`, `list_relations` aus der Datenbank | [ADR 0133](../adr/0133-agents-learn-about-notes-and-edges-from-the-database.md) |
+
+Der Text unten ist der Entwurf, wie er vor dem Bauen war.
 
 ## Das Problem
 

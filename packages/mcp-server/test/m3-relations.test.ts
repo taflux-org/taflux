@@ -595,20 +595,18 @@ describe("M3 — who may rewrite a body, and what that costs", () => {
     // The human entry is untouched — it now names an older text.
     expect(s.state!.verified).toHaveLength(1);
     expect(s.trust).toBe("confirmed_other_text");
-    const sections = structured(await client.callTool({ name: "read_note", arguments: { file: AUTH } })).sections as {
-      id: string;
-      derived: { trust: string };
-      previous_body?: string;
-    }[];
-    const view = sections.find((x) => x.id === "sec-b1e8d4")!;
-    expect(view.derived.trust).toBe("confirmed_other_text");
-    expect(JSON.stringify(sections)).not.toContain("30 seconds");
-    expect(view).not.toHaveProperty("previous_body");
+    // The agent is told the state, and never the replaced text.
+    const outline = structured(await client.callTool({ name: "read_note", arguments: { file: AUTH } }));
+    const view = (outline.sections as { section_id: string; state: { trust: string } }[]).find(
+      (x) => x.section_id === "sec-b1e8d4",
+    );
+    expect(view?.state.trust).toBe("confirmed_other_text");
+    expect(JSON.stringify(outline)).not.toContain("30 seconds");
     await close();
 
     const editor = await connectAs(bundle.root, "human", { person: CONFIRMER });
     const forPerson = structured(await editor.client.callTool({ name: "read_note", arguments: { file: AUTH } }))
-      .sections as typeof sections;
+      .sections as { id: string; previous_body?: string }[];
     expect(forPerson.find((x) => x.id === "sec-b1e8d4")!.previous_body).toContain("30 seconds");
     await editor.close();
   });

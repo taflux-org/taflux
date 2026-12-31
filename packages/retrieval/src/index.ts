@@ -20,6 +20,8 @@ export {
   type CatalogTerm,
   foldName,
   foldWord,
+  type NoteOutline,
+  type OutlineSource,
   PostgresCatalog,
   type PrecedenceEdgeRow,
   type Settler,

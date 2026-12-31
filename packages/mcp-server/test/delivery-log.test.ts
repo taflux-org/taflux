@@ -406,7 +406,9 @@ describe("every tool an agent may call", () => {
 
   it("reading records the sections read; a refusal and an answer without sections record nothing", async () => {
     const note = await run("read_note", { file: RULE });
-    expect(note.line?.text).toContain(RULE_ID);
+    // How a note is built: titles only (ADR 0133).
+    expect(note.line?.text).toEqual([]);
+    expect(note.line?.title).toContain(RULE_ID);
     const one = await run("read_sections", { sections: [{ file: RULE, section_id: RULE_ID }] });
     expect(one.line?.text).toEqual([RULE_ID]);
     // Whatever stands at the other end of its edges went out as a title.

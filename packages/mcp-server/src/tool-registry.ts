@@ -4,12 +4,12 @@ import {
   type Delivers,
   movedHeadings,
   noSections,
+  noteOutline,
   readSections,
   relationEnds,
   reviewItems,
   searchHits,
   similarSection,
-  wholeNote,
 } from "./delivered-sections.js";
 
 /**
@@ -223,7 +223,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
   cap(
     "read_note",
     { args: [{ name: "file", kind: "file" }], output: "addressed" },
-    { reads: true, worktree: true, delivers: wholeNote },
+    { reads: true, worktree: true, delivers: noteOutline },
   ),
   cap(
     "list_relations",

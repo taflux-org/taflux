@@ -52,7 +52,7 @@ manage bundles.
 | `search_knowledge` | searches by words and by meaning |
 | `list_notes` | lists notes with file and title |
 | `read_sections` | reads up to 20 sections with their edges in one call |
-| `read_note` | reads one note |
+| `read_note` | shows how a note is built: sections with state and length, sources, fingerprint; no texts |
 | `list_relations` | shows the edges of a section |
 | `list_review_queue` | shows what waits for a person |
 | `list_bundles`, `list_vocabulary` | show the bundles, and the allowed types, tags and kinds of edges |
@@ -192,6 +192,7 @@ Often it helps to react to these:
 - [ADR 0130](../../adr/0130-agents-read-several-sections-with-their-edges-in-one-call-from-the-search-index.md): several sections in one call
 - [ADR 0131](../../adr/0131-a-search-returns-excerpts-and-at-most-one-whole-text.md): what a search returns
 - [ADR 0132](../../adr/0132-an-agent-changes-a-section-only-with-the-checksum-of-the-text-it-read.md): the checksum when changing a section
+- [ADR 0133](../../adr/0133-agents-learn-about-notes-and-edges-from-the-database.md): what an agent learns about notes and edges
 - [ADR 0128](../../adr/0128-for-an-agent-a-section-in-quarantine-does-not-exist.md): an agent gets nothing from quarantine
 
 ## See also

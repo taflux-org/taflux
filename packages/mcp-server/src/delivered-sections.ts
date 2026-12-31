@@ -49,11 +49,11 @@ export const searchHits: Delivers = (s) => {
   );
 };
 
-/** `read_note`. */
-export const wholeNote: Delivers = (s) =>
+/** `read_note`: how the note is built, no text (ADR 0133). */
+export const noteOutline: Delivers = (s) =>
   sections(
-    items(s.sections).flatMap((x) => idOf(x.id)),
     [],
+    items(s.sections).flatMap((x) => idOf(x.section_id)),
   );
 
 /** `read_sections`: the texts, also of one only begun; the titles at its edges, and of those that did not fit. */

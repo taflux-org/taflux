@@ -67,6 +67,9 @@ const LEAK_FILES = [
   // Quarantine (ADR 0128): no tool of an agent hands out its text, title or
   // id, and none changes or deletes it.
   "quarantine-agent",
+  // What an agent learns of whole notes and edges (ADR 0133): nothing that
+  // waits in quarantine, nothing of a bundle the person may not read.
+  "agent-notes",
   // Reading sections by address (ADR 0130): at the cloud endpoint only from
   // its own database; not admitted and not existing look the same.
   "read-sections",

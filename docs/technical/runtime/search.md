@@ -77,8 +77,9 @@ missing, the agent follows an edge and reads the other side in the same way.
 What the endpoint does not have is «not here», without a reason. An agent can therefore not find out by
 trying which confidential sections exist.
 
-At `taflux-local`, the agent can also read a whole note with `read_note`. This tool reads the file in
-Git, not the database. `taflux-cloud` does not offer it.
+At `taflux-local`, the agent can also see with `read_note` how a note is built: its sections with state and
+length, and its sources. It gets no texts there. The answer comes from the [directory](../interfaces/database.md#directory),
+which `taflux-cloud` does not have; so that endpoint does not offer the tool.
 
 ## Good to know
 
@@ -99,6 +100,7 @@ Git, not the database. `taflux-cloud` does not offer it.
 - [ADR 0045](../../adr/0045-reranker-4b-nur-fuer-agenten.md): the reranker only for agents by default
 - [ADR 0130](../../adr/0130-agents-read-several-sections-with-their-edges-in-one-call-from-the-search-index.md): reading several sections in one call
 - [ADR 0131](../../adr/0131-a-search-returns-excerpts-and-at-most-one-whole-text.md): excerpts, and at most one whole text
+- [ADR 0133](../../adr/0133-agents-learn-about-notes-and-edges-from-the-database.md): what an agent learns about a whole note
 
 ## See also
 
