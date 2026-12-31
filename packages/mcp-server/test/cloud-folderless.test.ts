@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import type { FileSystemPort } from "@taflux/knowledge-store";
+import { type FileSystemPort, sectionChecksum } from "@taflux/knowledge-store";
 import { HashingEmbedder } from "@taflux/retrieval";
 import { freshTestDatabase, type TestDatabase } from "@taflux/retrieval/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -418,6 +418,46 @@ describe("read_write", () => {
       })) as { isError?: boolean; structuredContent?: { file?: string } };
       expect(res.isError, JSON.stringify(res)).not.toBe(true);
       expect(await bundle.git(["rev-parse", "HEAD"])).toBe(before);
+    } finally {
+      await c.close();
+    }
+  });
+
+  it("a proposal needs the checksum of the text it read here; what is not here looks like what does not exist", async () => {
+    const c = await connect("read-write", { TAFLUX_PG_URL: cloud.url });
+    type Res = {
+      isError?: boolean;
+      content: { text: string }[];
+      structuredContent?: { error?: { reason?: string; code?: string }; sections?: { checksum: string }[] };
+    };
+    const call = async (name: string, args: Record<string, unknown>) =>
+      (await c.client.callTool({ name, arguments: args })) as Res;
+    const propose = (section_id: string, more: Record<string, unknown>) =>
+      call("propose_change", { file: "richtlinien/spesen.md", section_id, body: "Neuer Text.", ...more });
+    try {
+      const read = await call("read_sections", {
+        sections: [{ file: "richtlinien/spesen.md", section_id: "sec-a10001" }],
+      });
+      const checksum = read.structuredContent?.sections?.[0]?.checksum as string;
+      expect(checksum).toBe(sectionChecksum("Regel", OPEN_TEXT));
+
+      const missing = await propose("sec-a10001", { base_body: OPEN_TEXT });
+      expect(missing.isError).toBe(true);
+      expect(missing.content[0]?.text).toContain("checksum is missing");
+      const stale = await propose("sec-a10001", { checksum: sectionChecksum("Regel", "Ein alter Text.") });
+      expect(stale.structuredContent?.error?.reason).toBe("section_changed");
+
+      // Confidential and unknown: the same answer but for the id itself, even
+      // to somebody who knows the text.
+      const secret = await propose("sec-b20002", { checksum: sectionChecksum("Pauschale", SECRET_TEXT) });
+      const unknown = await propose("sec-ffffff", { checksum });
+      expect(secret.isError).toBe(true);
+      expect(JSON.stringify(secret).replaceAll("sec-b20002", "ID")).toBe(
+        JSON.stringify(unknown).replaceAll("sec-ffffff", "ID"),
+      );
+
+      const taken = await propose("sec-a10001", { checksum: checksum.toUpperCase() });
+      expect(taken.isError, JSON.stringify(taken)).not.toBe(true);
     } finally {
       await c.close();
     }

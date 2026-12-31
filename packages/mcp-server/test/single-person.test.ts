@@ -5,7 +5,7 @@ import type { Person } from "@taflux/knowledge-store";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createHttpApp } from "../src/http.js";
 import { assertKnownPerson, readConfig, readSignIn } from "../src/server.js";
-import { type Bundle, makeBundle, noteText, seenNow } from "./helpers.js";
+import { type Bundle, hasJustRead, makeBundle, noteText, seenNow } from "./helpers.js";
 
 /**
  * Single-person mode (ADR 0016): one person runs taflux
@@ -261,7 +261,7 @@ describe("an agent endpoint in single-person mode acts on her behalf (ADR 0051)"
   // and confirms nothing, even where she may.
   it("reads what she reads, is refused where she lacks the role, and never confirms", async () => {
     const transport = new StreamableHTTPClientTransport(new URL(`${base}/mcp`));
-    const client = new Client({ name: "single-agent-test", version: "0" });
+    const client = hasJustRead(new Client({ name: "single-agent-test", version: "0" }), bundle.root);
     await client.connect(transport);
     try {
       const read = (await client.callTool({

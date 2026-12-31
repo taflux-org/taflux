@@ -13,16 +13,15 @@ import {
   noteStateOf,
   parseDocument,
   promoteHeadings,
-  SectionChangedError,
   SectionNotFoundError,
   type SectionState,
-  sameSectionText,
+  sectionChecksum,
   upsertSectionState,
   WriteRuleError,
-  withoutLinkAddresses,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
 import { actingRights } from "./acting-rights.js";
+import { type AsRead, assertAsRead } from "./as-read.js";
 import { parseForWrite } from "./notes.js";
 import { citeAcrossHeadings, withCitedLine } from "./sources.js";
 import { withUniqueIds } from "./unique-ids.js";
@@ -32,8 +31,10 @@ export interface PromoteHeadingResult {
   file: string;
   section_id: string;
   commit: string;
-  promoted: { section_id: string; title: string; level: number }[];
+  /** Each `checksum` is for the next change to that section (ADR 0132). */
+  promoted: { section_id: string; title: string; level: number; checksum: string }[];
   body: string;
+  checksum: string;
   /** Links taflux wrote in the unambiguous form (`normalizeLinks`). */
   rewritten_links: RewrittenLink[];
 }
@@ -54,9 +55,7 @@ export async function promoteHeadingsOp(
     file: string;
     section_id: string;
     body: string;
-    /** The parent's body as the caller read it (ADR 0019); see write_section. */
-    base_body?: string;
-  },
+  } & AsRead,
 ): Promise<PromoteHeadingResult> {
   const vocab = await loadVocabulary(fs);
   const bundles = await loadBundleMap(fs);
@@ -65,7 +64,8 @@ export async function promoteHeadingsOp(
     throw new SectionNotFoundError(args.file, args.section_id, []);
   }
   const { doc } = await withUniqueIds(fs, (ids) => normalizeIds(parseForWrite(md, args.file), args.file, ids));
-  if (!getSection(doc, args.section_id)) {
+  const stored = getSection(doc, args.section_id);
+  if (!stored) {
     throw new SectionNotFoundError(
       args.file,
       args.section_id,
@@ -75,13 +75,7 @@ export async function promoteHeadingsOp(
   // «Changed in the meantime» (ADR 0019), as in write_section: promoting
   // truncates the parent body, so a save from an outdated text would drop
   // what someone else wrote there.
-  if (
-    args.base_body !== undefined &&
-    // biome-ignore lint/style/noNonNullAssertion: the section was found in doc above.
-    !sameSectionText(withoutLinkAddresses(args.base_body), withoutLinkAddresses(getSection(doc, args.section_id)!.body))
-  ) {
-    throw new SectionChangedError(args.file, args.section_id);
-  }
+  assertAsRead(args.file, stored, args);
 
   const headings = findHeadingsInBody(args.body);
   if (headings.length === 0) {
@@ -143,6 +137,11 @@ export async function promoteHeadingsOp(
     { actor, previous: note },
   );
 
+  const written = parseDocument(markdown);
+  const checksumOf = (id: string): string => {
+    const s = getSection(written, id);
+    return sectionChecksum(s?.title ?? "", s?.body ?? "");
+  };
   return {
     file: args.file,
     section_id: args.section_id,
@@ -151,8 +150,10 @@ export async function promoteHeadingsOp(
       section_id: p.id,
       title: p.title,
       level: p.depth,
+      checksum: checksumOf(p.id),
     })),
-    body: getSection(parseDocument(markdown), args.section_id)?.body ?? "",
+    body: getSection(written, args.section_id)?.body ?? "",
+    checksum: checksumOf(args.section_id),
     rewritten_links: linked.rewritten,
   };
 }

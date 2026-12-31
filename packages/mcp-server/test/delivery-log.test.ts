@@ -17,7 +17,7 @@ import {
 } from "../src/delivery-log.js";
 import { buildServer, openDeliveryLog, readConfig } from "../src/server.js";
 import { offers, PROFILES, TOOL_CAPABILITIES } from "../src/tool-registry.js";
-import { connectAs, KGI_ALL, noteText, STARTER } from "./helpers.js";
+import { connectAs, hasJustRead, KGI_ALL, noteText, STARTER } from "./helpers.js";
 
 /**
  * The encrypted log of the sections an agent received (ADR 0113). Both sides
@@ -319,6 +319,7 @@ describe("every tool an agent may call", () => {
     const [a, b] = InMemoryTransport.createLinkedPair();
     client = new Client({ name: "the-program", version: "1" });
     await Promise.all([server.connect(b), client.connect(a)]);
+    hasJustRead(client, root);
     close = async () => {
       await client.close();
       await server.close();

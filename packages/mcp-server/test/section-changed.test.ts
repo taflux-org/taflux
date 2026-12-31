@@ -12,7 +12,7 @@ import { type Bundle, connectAs, makeBundle, noteText } from "./helpers.js";
  * has just stored. Branches would show this as a merge conflict; with
  * one branch, the save itself has to notice.
  *
- * The rule: `write_section` takes the text the writer started from
+ * The rule for people: `write_section` takes the text the writer started from
  * (`base_body`). If the stored section no longer matches it, nothing is
  * written and the reason is `section_changed`.
  *
@@ -86,13 +86,6 @@ describe("a save from an outdated text is refused", () => {
     expect(await commits()).toBe(before);
   });
 
-  it("the same holds for an agent that passes what it read", async () => {
-    await write("human", TIMEOUT, "Timeout: 45 seconds.", START);
-    const agent = await write("agent", TIMEOUT, "Timeout: 90 s.", START);
-    expect(reason(agent)).toBe("section_changed");
-    expect(await bundle.read(FILE)).toContain("Timeout: 45 seconds.");
-  });
-
   it("is checked before the other write rules: a refused stale save does not depend on its new text", async () => {
     await write("human", TIMEOUT, "Timeout: 45 seconds.", START);
     // The new text holds a heading, which write_section refuses on its own
@@ -158,11 +151,10 @@ describe("what does not count as a change", () => {
   });
 });
 
-describe("without base_body (optional)", () => {
-  it("the last save wins, as before — agents and scripts written earlier keep working", async () => {
-    // Optional on purpose (ADR 0019): a required field would break every
-    // agent client at once. The editor always sends it. Should this become
-    // required, rewrite this test to say so, and why.
+describe("without base_body (optional for a person's client)", () => {
+  it("the last save wins — the editor always sends it, a script of a person need not", async () => {
+    // An agent must say what it read, by a checksum (ADR 0132,
+    // section-checksum.test.ts).
     await write("human", TIMEOUT, "Timeout: 45 seconds.");
     const r = await write("human", TIMEOUT, "Timeout: 60 seconds.");
     expect(r.isError, JSON.stringify(r)).toBeFalsy();

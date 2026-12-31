@@ -13,6 +13,7 @@ import {
   parseDocument,
   personForActor,
   type SectionState,
+  sectionChecksum,
   seenHash,
 } from "@taflux/knowledge-store";
 import { inject } from "vitest";
@@ -95,6 +96,7 @@ export async function connect(root: string): Promise<{
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: "test-client", version: "0.0.0" });
   await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+  hasJustRead(client, root);
   return {
     client,
     close: async () => {
@@ -131,6 +133,7 @@ export async function connectAs(
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: "test-client", version: "0.0.0" });
   await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+  if (actor === "agent") hasJustRead(client, root);
   return {
     client,
     close: async () => {
@@ -138,6 +141,29 @@ export async function connectAs(
       await server.close();
     },
   };
+}
+
+const NEEDS_CHECKSUM = new Set(["write_section", "promote_heading", "set_heading", "delete_section"]);
+
+/**
+ * An agent's client that sends the checksum of the section as it is on disk
+ * with every change that names none, as if it had read it just before (ADR
+ * 0132). Most tests are about something else; that a change without a checksum or with
+ * an old one is refused is tested in section-checksum.test.ts.
+ */
+export function hasJustRead(client: Client, root: string): Client {
+  const callTool = client.callTool.bind(client);
+  client.callTool = (async (call: Parameters<Client["callTool"]>[0], ...rest: []) => {
+    const args = (call.arguments ?? {}) as { file?: string; section_id?: string; checksum?: string };
+    if (!NEEDS_CHECKSUM.has(call.name) || args.checksum !== undefined || !args.file || !args.section_id) {
+      return callTool(call, ...rest);
+    }
+    const md = await readFile(join(root, args.file), "utf8").catch(() => "");
+    const s = getSection(parseDocument(md), args.section_id);
+    const checksum = s ? sectionChecksum(s.title, s.body) : "000000000000";
+    return callTool({ ...call, arguments: { ...args, checksum } }, ...rest);
+  }) as Client["callTool"];
+  return client;
 }
 
 /**

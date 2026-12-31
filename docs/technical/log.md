@@ -1,6 +1,7 @@
 # Change log
 
 ## 2026-12-31
+* **Update**: An agent changes a section only with the checksum of the text it read. The page about the tools describes it.
 * **Update**: A search returns excerpts and at most one whole text, and no headings of the notes any more. The endpoint tells an agent how to proceed. The pages about the search, the tools, the mcp-server and the settings describe it.
 * **Update**: Agents read several sections with their edges in one call, also at the cloud endpoint. `read_sections` replaces `read_section`. The pages about the tools, the search, the mcp-server and the settings describe it.
 * **Update**: Corrected: the number of tools.

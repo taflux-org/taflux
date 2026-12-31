@@ -19,10 +19,12 @@ import { type ReviewItem, reviewFactsOfFile, reviewItemOf } from "../operations/
 import { loadVocabulary } from "../operations/write-path.js";
 import { listNotes, readNote, searchKnowledgeOp, withPreviousBodies, writeSection } from "../operations.js";
 import { notReadableError, readerView } from "../reader-groups.js";
+import { baseBodyInput, checksumInput } from "./as-read-input.js";
 import { askerOf, type ToolContext } from "./context.js";
 import { deliveryFinding, notHereAt } from "./delivery-finding.js";
 import { registerReadSections } from "./read-sections.js";
 import {
+  checksumLine,
   fail,
   footnotesLine,
   ok,
@@ -294,21 +296,14 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
         "Replace the body of one section, addressed by (file, section_id), and " +
         "commit the change to Git as a single atomic commit. Body-only: this tool " +
         "never changes any governance axis (classification, validity, retention, " +
-        "tier, curation). " +
+        "tier, curation). Read the section first: the call needs its checksum. " +
         WRITE_RULES_NOTE,
       inputSchema: {
         file: z.string(),
         section_id: z.string(),
         body: z.string(),
-        base_body: z
-          .string()
-          .optional()
-          .describe(
-            "The section body as you read it, before your change. If given " +
-              "and the stored body differs (someone saved in between), " +
-              "nothing is written and the error is section_changed: read " +
-              "again and redo your change on the new text.",
-          ),
+        checksum: checksumInput(ctx),
+        ...baseBodyInput(ctx),
         confirm: z
           .boolean()
           .optional()
@@ -330,7 +325,7 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
           args.body,
           ctx.actor,
           args.confirm === true,
-          args.base_body,
+          { base_body: args.base_body, checksum: args.checksum },
           await safeIndex(ctx),
           args.sources,
         );
@@ -344,12 +339,14 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
               `counts as unconfirmed; the commit holding the replaced text is ` +
               `kept for the reviewer.`
             : "") +
+          checksumLine(result.checksum) +
           `\n\nNew body:\n${result.body}`;
         return ok(text, {
           file: result.file,
           section_id: result.section_id,
           commit: result.commit,
           body: result.body,
+          checksum: result.checksum,
           assigned_ids: result.assigned_ids,
           rewritten_links: result.rewritten_links,
           ...(result.footnotes ? { footnotes: result.footnotes } : {}),

@@ -198,13 +198,22 @@ export class SectionChangedError extends TafluxError {
   constructor(
     public readonly file: string,
     public readonly sectionId: string,
+    /** What the writer sent to say what it had read (ADR 0132). */
+    sent: "base_body" | "checksum" = "base_body",
   ) {
     super(
       "section_changed",
-      `section "${sectionId}" in ${file} was changed by someone else after ` +
-        `you read it, so nothing was written: saving would have overwritten ` +
-        `that change. Read the section again, take the other change into ` +
-        `account, and save with the new text as base_body.`,
+      sent === "checksum"
+        ? `the checksum does not fit section "${sectionId}" in ${file}, so ` +
+            `nothing was written: the section was changed after you read it, ` +
+            `or the checksum was not copied exactly. Read it again with ` +
+            `read_sections, take the other change into account, and send the ` +
+            `new checksum. If you get the old text once more, wait a few ` +
+            `seconds: a text just saved takes a moment to arrive there.`
+        : `section "${sectionId}" in ${file} was changed by someone else after ` +
+            `you read it, so nothing was written: saving would have overwritten ` +
+            `that change. Read the section again, take the other change into ` +
+            `account, and save with the new text as base_body.`,
       { reason: "section_changed", params: { section: sectionId, file } },
     );
     this.name = "SectionChangedError";

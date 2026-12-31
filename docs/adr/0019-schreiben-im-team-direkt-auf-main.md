@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted, 2026-11-18.
+Accepted, 2026-11-18. Für Agenten geändert durch [ADR 0132](0132-an-agent-changes-a-section-only-with-the-checksum-of-the-text-it-read.md):
+Sie müssen eine Prüfsumme des gelesenen Texts mitschicken.
 
 ## Context
 

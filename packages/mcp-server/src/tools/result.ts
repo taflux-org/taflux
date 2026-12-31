@@ -97,6 +97,11 @@ export function rewrittenLinksLine(links: readonly { from: string; to: string }[
     : ` Rewrote ${links.length} link(s): ${links.map((l) => `${l.from} → ${l.to}`).join(", ")}.`;
 }
 
+/** The new checksum after a change (ADR 0132), so the next one needs no reading in between. */
+export function checksumLine(checksum: string | undefined): string {
+  return checksum ? ` New checksum: ${checksum}.` : "";
+}
+
 /** One sentence on the footnote definitions a write wrote (ADR 0100), or "". */
 export function footnotesLine(
   f: { inserted: string[]; replaced: string[]; removed: string[] } | undefined,

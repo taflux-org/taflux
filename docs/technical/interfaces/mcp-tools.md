@@ -100,6 +100,24 @@ Then it reads the sections it needs, all in one call:
 }
 ```
 
+To change a section, the agent sends back the checksum that came with its text:
+
+```json
+{
+  "name": "write_section",
+  "arguments": {
+    "file": "brandschutz/fluchtwege.md",
+    "section_id": "sec-4f2a",
+    "body": "An escape route is at most 35 metres long.",
+    "checksum": "9c41e07ab2d5"
+  }
+}
+```
+
+If someone has changed the section since, nothing is written. The same holds for `promote_heading`, `set_heading`,
+`delete_section` and `propose_change`. Every change returns the new checksum. An endpoint that only writes has no
+checksums; there, `propose_change` takes the old text (`base_body`).
+
 An agent writes down a result as a new note:
 
 ```json
@@ -161,7 +179,7 @@ Often it helps to react to these:
 
 | `reason` | What to do |
 | --- | --- |
-| `section_changed` | Someone else has saved the section. Read it again and repeat the change. |
+| `section_changed` | Someone else has saved the section, or the checksum was copied wrong. Read the section again and repeat the change. If the old text comes back, wait a few seconds. |
 | `file_name_invalid` | Use the name in `params.suggestion`. |
 | `quarantine_quota` | Too many texts of this program are waiting. A person has to decide first. |
 | `write_busy` | Another write takes too long. Try again later. |
@@ -173,6 +191,7 @@ Often it helps to react to these:
 - [ADR 0063](../../adr/0063-regel-fuer-neue-namen.md): names of new files and folders
 - [ADR 0130](../../adr/0130-agents-read-several-sections-with-their-edges-in-one-call-from-the-search-index.md): several sections in one call
 - [ADR 0131](../../adr/0131-a-search-returns-excerpts-and-at-most-one-whole-text.md): what a search returns
+- [ADR 0132](../../adr/0132-an-agent-changes-a-section-only-with-the-checksum-of-the-text-it-read.md): the checksum when changing a section
 - [ADR 0128](../../adr/0128-for-an-agent-a-section-in-quarantine-does-not-exist.md): an agent gets nothing from quarantine
 
 ## See also

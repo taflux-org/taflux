@@ -2131,7 +2131,7 @@ Die drei heiklen Operationen — Löschen, Neu-Erstellen, Teilen — dürfen **n
 
 ### Schreib-Tools
 
-**`write_section`** — der Alltagsfall. Ersetzt den Body eines Abschnitts; ID bleibt.
+**`write_section`** — der Alltagsfall. Ersetzt den Body eines Abschnitts; ID bleibt. Ein Agent schickt die Prüfsumme des Texts mit, den er gelesen hat; hat ihn inzwischen jemand geändert, schreibt taflux nichts ([ADR 0132](adr/0132-an-agent-changes-a-section-only-with-the-checksum-of-the-text-it-read.md)). Dasselbe gilt beim Löschen, beim Ändern einer Überschrift und für Vorschläge. Der Editor schickt stattdessen den alten Text.
 
 **`set_section_state`** — setzt eine oder mehrere der sechs Achsen. Validiert die erlaubten Übergänge (siehe Tabellen oben) und verweigert unzulässige Wechsel mit Begründung. Herabstufungen der Klassifizierung werden zusätzlich protokolliert — auch dann, wenn sie nur relativ zur Datei-Vorgabe erfolgen.
 
