@@ -131,6 +131,22 @@ export async function createOidc(cfg: OidcConfig): Promise<OidcRuntime> {
       // are refreshed every 10 minutes (personFor).
       expiresIn: 60 * 60 * 12,
       updateAge: 60 * 60,
+      // Which sign-in at the IdP this browser belongs to, for «Sign out». The
+      // account row holds one ID token per person, that of the latest sign-in
+      // in any browser. Never goes out to the browser.
+      additionalFields: {
+        signInIdToken: { type: "string", required: false, input: false, returned: false },
+      },
+    },
+    databaseHooks: {
+      session: {
+        create: {
+          // The account row was written just before, with the new ID token.
+          before: async (session) => ({
+            data: { ...session, signInIdToken: (await accountOf(session.userId))?.idToken ?? null },
+          }),
+        },
+      },
     },
     plugins: [
       genericOAuth({
@@ -232,7 +248,14 @@ export async function createOidc(cfg: OidcConfig): Promise<OidcRuntime> {
       // hint (RP-Initiated Logout §2).
       const session = await auth.api.getSession({ headers });
       const account = session ? await accountOf(session.user.id) : null;
-      const idToken = account?.idToken ?? undefined;
+      const own = session
+        ? await ctx.adapter.findOne<{ signInIdToken?: string | null }>({
+            model: "session",
+            where: [{ field: "token", value: session.session.token }],
+          })
+        : null;
+      // Sessions from before this field: the one of the person, as it was.
+      const idToken = own?.signInIdToken ?? account?.idToken ?? undefined;
       const out = await auth.api.signOut({ headers, returnHeaders: true });
       const setCookies = out.headers.getSetCookie();
       let url: string | null = null;
