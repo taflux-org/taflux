@@ -104,6 +104,7 @@ Words and meaning together.
 | [0132](../../adr/0132-an-agent-changes-a-section-only-with-the-checksum-of-the-text-it-read.md) | An agent changes a section only with the checksum of the text it read. |
 | [0133](../../adr/0133-agents-learn-about-notes-and-edges-from-the-database.md) | Agents learn about notes and edges from the database. |
 | [0134](../../adr/0134-a-search-follows-the-edges-of-its-first-hits-itself.md) | A search follows the edges of its first hits itself. |
+| [0135](../../adr/0135-every-section-an-agent-gets-has-a-link-into-the-editor.md) | Every section an agent gets has a link into the editor. |
 | [0040](../../adr/0040-suche-nach-bedeutung-im-editor.md) | Search by meaning in the editor. |
 | [0069](../../adr/0069-treffer-einer-suche-mit-einer-abfrage-lesen.md) | All hits are read with one query. |
 | [0071](../../adr/0071-search-table-partitioned-by-reader-groups.md) | The search table is divided by reader groups. |

@@ -27,6 +27,8 @@ services:
   taflux-cloud:
     environment:
       TAFLUX_PROFILE: read-write
+      # The editor is on the inside server: links only if its address is named.
+      TAFLUX_EDITOR_BASE_URL: ${TAFLUX_EDITOR_PUBLIC_URL:-}
       TAFLUX_INDEX: postgres
       TAFLUX_PG_URL: postgres://taflux_cloud:${TAFLUX_PG_CLOUD_PASSWORD:?set it in .env}@${TAFLUX_HTTPS_HOST}:5432/taflux_cloud?sslmode=verify-full
       NODE_EXTRA_CA_CERTS: /https-ca/ca.pem

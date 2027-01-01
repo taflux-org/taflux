@@ -61,6 +61,7 @@ export function registerReadSections(reg: RegisterTool, ctx: ToolContext): void 
             readable: readableBundlesFor(bundles, askerOf(ctx)),
             vocab: await loadVocabulary(ctx.fs),
             notHere: (sections) => notHereAt(ctx, index, sections),
+            ...(ctx.editorBaseUrl ? { editorBaseUrl: ctx.editorBaseUrl } : {}),
           },
           args.sections,
           { chars: args.max_chars ?? limits.readChars, edges: limits.readEdges },

@@ -10,6 +10,7 @@ import {
   renderPrecedenceHidden,
 } from "../operations/precedence.js";
 import { stateLine } from "../operations/read-sections.js";
+import { CITE_AS_LINK, linkedTitle } from "../operations/section-link.js";
 import { type SectionView, VocabularyDecisionRequired } from "../operations.js";
 import type { ToolContext } from "./context.js";
 
@@ -205,6 +206,8 @@ interface SearchedSection {
   file: string;
   section_id: string;
   title: string;
+  /** Where a person opens it in the editor (ADR 0135). */
+  url?: string;
   body?: string;
   checksum?: string;
   state: QueryHit["state"];
@@ -244,7 +247,7 @@ export function renderSearch(
     lines.push(`(In no section searched, in no form: ${result.words_nowhere.map((w) => `«${w}»`).join(", ")}.)\n`);
   }
   const push = (h: SearchedSection, title: string, text: string[], why = ""): void => {
-    lines.push(`- ${title} [${h.file}#${h.section_id}] (${stateLine(h.state)})${why}`, ...text);
+    lines.push(`- ${linkedTitle(title, h.url)} [${h.file}#${h.section_id}] (${stateLine(h.state)})${why}`, ...text);
     if (h.precedence?.length) lines.push(renderPrecedence(h.precedence));
     if (h.precedence_hidden?.length) lines.push(renderPrecedenceHidden(h.precedence_hidden));
     if (h.precedence_not_here) lines.push(renderNotHere(h.precedence_not_here));
@@ -281,7 +284,7 @@ export function renderSearch(
       for (const h of cut) pushHit(h);
     }
   }
-  lines.push(`\n${nextStep(result, detail)}`);
+  lines.push(`\n${nextStep(result, detail)}${result.hits.some((h) => h.url) ? ` ${CITE_AS_LINK}` : ""}`);
   return lines.join("\n");
 }
 

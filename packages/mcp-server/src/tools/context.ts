@@ -89,8 +89,10 @@ export interface ToolContext {
   /** The folder of the logs: the operational notices are written and read there. */
   bundleRoot?: string;
   /**
-   * Prefix for the quarantine editor URL (§3.3, `TAFLUX_EDITOR_BASE_URL`).
-   * Absent means a relative path, which reveals no host.
+   * The address of the editor (`TAFLUX_EDITOR_BASE_URL`): for the links to the
+   * sections an agent gets (ADR 0135) and to what waits in quarantine (§3.3).
+   * Absent means no links to sections, and for the quarantine a relative
+   * path, which reveals no host.
    */
   editorBaseUrl?: string;
   /**

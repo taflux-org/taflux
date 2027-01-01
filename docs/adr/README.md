@@ -225,6 +225,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0132](0132-an-agent-changes-a-section-only-with-the-checksum-of-the-text-it-read.md) | An agent changes a section only with the checksum of the text it read | Accepted |
 | [0133](0133-agents-learn-about-notes-and-edges-from-the-database.md) | Agents learn about notes and edges from the database | Accepted |
 | [0134](0134-a-search-follows-the-edges-of-its-first-hits-itself.md) | A search follows the edges of its first hits itself and brings their whole texts | Accepted |
+| [0135](0135-every-section-an-agent-gets-has-a-link-into-the-editor.md) | Every section an agent gets has a link into the editor | Accepted |
 
 ## Quellen zur Form
 

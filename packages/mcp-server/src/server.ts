@@ -422,7 +422,13 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const clientId = optional("TAFLUX_CLIENT_ID");
   if (clientId) config.clientId = clientId;
   const editorBaseUrl = optional("TAFLUX_EDITOR_BASE_URL");
-  if (editorBaseUrl) config.editorBaseUrl = editorBaseUrl;
+  if (editorBaseUrl) {
+    // It goes into every answer as a link: a typing error would spoil all of them.
+    if (!/^https?:\/\/[^\s()#?]+$/.test(editorBaseUrl)) {
+      throw new Error(`TAFLUX_EDITOR_BASE_URL is not an http(s) address: ${editorBaseUrl}`);
+    }
+    config.editorBaseUrl = editorBaseUrl;
+  }
   if (inboxDir) config.inboxDir = inboxDir;
   if (inboxMode && stateDir) config.stateDir = stateDir;
   const inboxToken = optional("TAFLUX_INBOX_TOKEN");
