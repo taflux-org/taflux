@@ -128,10 +128,12 @@ RUN echo "== Effectiveness test: a successful leak attempt is a failure ==" \
 # builds the last stage of the file, and that should stay the taflux image.
 FROM ghcr.io/static-web-server/static-web-server:2.44.4@sha256:9816c7236b4ff2b591f0866870943efd56887803bf6fd4e7d7195790933b58d9 AS editor-ui
 COPY --from=verify /app/packages/editor/dist /public
+COPY docker/editor-ui.toml /editor-ui.toml
 # Explicit instead of silent defaults: folder and port under which the
 # entrance (docker/rpxy/editor.toml) expects the user interface.
 ENV SERVER_ROOT=/public \
-    SERVER_PORT=80
+    SERVER_PORT=80 \
+    SERVER_CONFIG_FILE=/editor-ui.toml
 
 # ---- Stage 4: runtime -------------------------------------------------------
 FROM ${NODE_IMAGE} AS runtime

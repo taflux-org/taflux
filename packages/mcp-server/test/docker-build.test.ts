@@ -38,3 +38,17 @@ describe("the Docker build", () => {
     expect(steps.filter((l) => /^COPY --from=(build|deps) /.test(l) && steps.indexOf(l) > leak)).toEqual([]);
   });
 });
+
+describe("the user interface after an update", () => {
+  it("the browser asks for a new page every time, instead of showing the old editor for a day", () => {
+    expect(read("Dockerfile")).toContain("COPY docker/editor-ui.toml /editor-ui.toml");
+    expect(read("Dockerfile")).toContain("SERVER_CONFIG_FILE=/editor-ui.toml");
+    const rules = read("docker/editor-ui.toml").split("[[advanced.headers]]").slice(1);
+    for (const source of ["/", "**/*.html"]) {
+      expect(
+        rules.find((r) => r.includes(`source = "${source}"`)),
+        source,
+      ).toContain('Cache-Control = "no-cache"');
+    }
+  });
+});
