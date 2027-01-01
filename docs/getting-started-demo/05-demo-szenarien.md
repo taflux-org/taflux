@@ -15,96 +15,61 @@ nicht weiterkommst: Schritt und was du siehst notieren.
 Die Szenarien verändern die Demo (Auflösen, Bestätigen, Ablegen). Wer sie
 nochmals zeigen will, legt die Demo neu an (Abschnitt 1).
 
-## 1. Die Demo neu anlegen
+## 1. Die Demo anlegen
 
-Ausführlich, mit allen Varianten der Anmeldung:
-[`docker/auth/README.md`](../../docker/auth/README.md), Abschnitt
-«Vorführung «Ingenieurbüro» (Block 7)». Hier der Weg mit Rauthy, alle
-Befehle im Ordner taflux.
+Mit Docker, Rauthy und den Suchmodellen. Für die Entwicklung ohne Docker,
+mit allen Varianten der Anmeldung: [`docker/auth/README.md`](../../docker/auth/README.md),
+Abschnitt «Vorführung «Ingenieurbüro» (Block 7)».
 
-**1.1 Bauen und Datenbank.** Zuerst einen Demo-Server beenden, der noch
-von einem früheren Mal läuft: Er hält die Datenbank `taflux_demo` offen,
-und das Löschen unten scheitert dann mit «is being accessed by other
-users». Zeigt der erste Befehl einen `node`-Prozess, im Terminal des
-Servers Ctrl+C, oder `kill <PID>`. Terminal 1:
+**1.1 Vorbereiten** nach [00-vorbereitung.md](00-vorbereitung.md); die
+Suchmodelle laufen. Dann bauen und die Umgebungsdatei anlegen:
 
 ```bash
 cd /Volumes/priv/taflux
-lsof -nP -iTCP:8858 -sTCP:LISTEN
 pnpm build
-docker compose -f docker/compose/compose.dev.yaml up -d --wait
-docker exec taflux-pg-test dropdb -U postgres --if-exists --force taflux_demo
-docker exec taflux-pg-test createdb -U postgres taflux_demo
-docker exec taflux-pg-test psql -U postgres -d taflux_demo \
-  -c 'CREATE EXTENSION IF NOT EXISTS vector' \
-  -c 'CREATE EXTENSION IF NOT EXISTS pg_search' \
-  -c 'CREATE EXTENSION IF NOT EXISTS pg_trgm'
-docker exec taflux-pg-test createdb -U postgres taflux_auth_dev
+bash docs/getting-started-demo/umgebung-team.sh
 ```
 
-Die letzte Zeile meldet beim zweiten Mal «already exists»; das ist in
-Ordnung.
+Erwartet: «ANGELEGT: .env.team mit 29 Werten».
 
-**1.2 Rauthy starten** wie in `docker/auth/README.md`, Abschnitt «Rauthy».
+**1.2 Rauthy starten.** Die Abkürzung `tc` gilt nur in diesem Terminal:
+
+```bash
+alias tc='docker compose -p taflux-team --env-file .env.team -f compose.yaml -f docker/compose/compose.idp.yaml -f docker/compose/compose.rauthy.yaml'
+tc up -d rauthy
+```
 
 **1.3 Rauthy füllen und die Demo bauen.** Das Füllskript legt die zehn
-Personen und ihre Gruppen an oder passt sie an (Passwort aller Personen:
-`Test-1234!!!!!`). Nach einer Änderung der Gruppen, wie
-(Thomas Wyss neu auch im Team Rietli), muss es nochmals laufen. Der Bau
-der Demo dauert einige Minuten und überschreibt `demo-large/`.
+Personen und ihre Gruppen an oder passt sie an. Der Bau dauert etwa acht
+Minuten. Das Bundle `fachwissen` (über 1700 Wikipedia-Artikel) bleibt weg.
 
 ```bash
-mkdir -p $HOME/.taflux-state-rauthy
-EDITOR_SECRET=$(NODE_TLS_REJECT_UNAUTHORIZED=0 node docker/auth/rauthy/fill-demo.mjs \
-  --ids $HOME/.taflux-state-rauthy/demo-ids.yaml | awk '/^taflux-editor: /{print $2}')
-echo "Laenge Geheimnis: ${#EDITOR_SECRET}"
-node packages/mcp-server/dist/bin/taflux.js demo init demo-large --force \
-  --ids $HOME/.taflux-state-rauthy/demo-ids.yaml
+RAUTHY_URL=http://localhost:8080/auth/v1 \
+RAUTHY_API_KEY="taflux_demo\$$(grep '^RAUTHY_API_KEY_SECRET=' .env.team | cut -d= -f2)" \
+  node docker/auth/rauthy/fill-demo.mjs --ids daten/team/demo-ids.yaml > daten/team/rauthy.txt
+SECRET=$(awk '/^taflux-editor: /{print $2}' daten/team/rauthy.txt)
+sed -i '' "s/^TAFLUX_OIDC_CLIENT_SECRET=.*/TAFLUX_OIDC_CLIENT_SECRET=$SECRET/" .env.team
+rm daten/team/rauthy.txt
+echo "Länge Geheimnis: ${#SECRET}"
+node packages/mcp-server/dist/bin/taflux.js demo init daten/team/bundle \
+  --ids daten/team/demo-ids.yaml --exclude-bundles fachwissen
 ```
 
-Erwartet: «Laenge Geheimnis» über 0; am Ende des Baus die Zahl der
-Commits.
+Erwartet: «Länge Geheimnis: 64» und am Ende «Built the demo
+«ingenieurbuero» …» mit der Zahl der Notizen.
 
-**1.4 Server starten**, im selben Terminal (damit `EDITOR_SECRET` gesetzt
-ist):
+**1.4 taflux starten:**
 
 ```bash
-NODE_TLS_REJECT_UNAUTHORIZED=0 \
-TAFLUX_TRANSPORT=http TAFLUX_HTTP_PORT=8858 TAFLUX_ACTOR=human \
-TAFLUX_BUNDLE_ROOT=$PWD/demo-large \
-TAFLUX_GIT_AUTHOR_NAME="taflux editor" TAFLUX_GIT_AUTHOR_EMAIL="editor@taflux.invalid" \
-TAFLUX_PG_URL=postgres://postgres:test@127.0.0.1:55432/taflux_demo \
-TAFLUX_INDEXER=inprocess TAFLUX_EMBEDDER=hashing \
-TAFLUX_AUTH=oidc \
-TAFLUX_AUTH_DB_URL=postgres://postgres:test@127.0.0.1:55432/taflux_auth_dev \
-TAFLUX_OIDC_DISCOVERY_URL=https://localhost:8443/auth/v1/.well-known/openid-configuration \
-TAFLUX_OIDC_CLIENT_ID=taflux-editor TAFLUX_OIDC_CLIENT_SECRET="$EDITOR_SECRET" \
-TAFLUX_OIDC_SCOPES="openid profile email groups" \
-TAFLUX_PUBLIC_URL=http://localhost:5173 \
-TAFLUX_AUTH_SECRET=$(openssl rand -hex 32) \
-  node packages/mcp-server/dist/server.js
+tc up --build -d
+for p in 8848 8849 8850; do curl -s "http://127.0.0.1:$p/health"; echo " $p"; done
 ```
 
-`TAFLUX_EMBEDDER=hashing` sucht nur nach Wörtern. Für Szenario 9 (Suche
-nach Bedeutung) stattdessen die Zeilen mit den Modellen aus
-[Use real models](../technical/guides/development-setup.md#use-real-models).
+Erwartet: dreimal `{"status":"ok"}`. Das Einlesen dauert einige Minuten.
+Danach in Chrome <http://localhost:8848> öffnen.
 
-**1.5 Editor starten**, Terminal 2. Der Editor muss auf Port **5173**
-laufen: Rauthy leitet nach der Anmeldung fest dorthin zurück
-(`TAFLUX_PUBLIC_URL` oben). Läuft dort noch ein Editor von früher, weicht
-der neue auf 5174 oder 5175 aus, und die Anmeldung kommt nicht zurück.
-Darum zuerst alte Editoren beenden (die letzte Zeile darf nichts mehr
-zeigen, sonst `kill -9`):
-
-```bash
-kill $(lsof -t -iTCP:5173 -iTCP:5174 -iTCP:5175 -sTCP:LISTEN) 2>/dev/null
-lsof -nP -iTCP:5173 -iTCP:5174 -iTCP:5175 -sTCP:LISTEN
-cd /Volumes/priv/taflux/packages/editor
-TAFLUX_EDITOR_BACKEND=http://127.0.0.1:8858 pnpm dev
-```
-
-Erwartet: «Local: http://localhost:5173/». Dann <http://localhost:5173>
-öffnen.
+**Nochmals von vorn:** `tc down -v` löscht Datenbanken und Rauthy. Danach
+`daten/team/` und `.env.team` löschen und bei 1.1 beginnen.
 
 **Treffer im Suchpanel.** Das Suchpanel zeigt Abschnitte, nicht Notizen:
 zuerst der Titel des Abschnitts, grau dahinter der Name der Notiz und ihr
@@ -316,17 +281,115 @@ in the general inbox».
 
 ## 11. Suche nach Bedeutung (Szenario 9)
 
-Nur mit den Modellen (Abschnitt 1.4). Als Sandra Huber „Urlaub“ suchen:
+Als Sandra Huber „Urlaub“ suchen:
 die Ferienplanung von Sonnenhalde steht oben, obwohl das Wort nirgends
 vorkommt.
 
 Kein Test mit den Modellen in der normalen Testreihe; die Prüf-Suchen
 laufen getrennt (`pnpm --filter @taflux/mcp-server test:search-quality`).
 
-## 12. Noch nicht beschrieben
+## 12. Vertraulich bleibt im Haus (Szenario 17)
 
-Szenarien 5 (Agent), 7 (Petra Schmid und die Offerten), 17 (Vertraulich
-bleibt im Haus) und 18 (was hat der Agent bekommen): siehe
+Zwei Agenten stellen für dieselbe Person dieselbe Frage. Der eine läuft mit
+einem Modell auf diesem Rechner und fragt `taflux-local`, der andere mit
+einem Cloud-Modell und fragt `taflux-cloud`. Hier sind es Open WebUI mit
+Qwen aus Ollama und Claude Desktop. Andere Programme gehen genauso:
+[Connect an agent app safely](../technical/guides/connect-an-agent-app.md)
+(Englisch).
+
+**12.1 Die Zugänge eintragen.** Jedes Programm bekommt genau einen
+Endpunkt, nie beide:
+
+```bash
+node --env-file=.env.team docker/auth/rauthy/add-agent.mjs taflux-openwebui \
+  "http://localhost:3000/oauth/clients/mcp:taflux/callback" local
+node --env-file=.env.team docker/auth/rauthy/add-agent.mjs claude-desktop \
+  "http://localhost:9696/oauth/callback" cloud
+```
+
+Die letzte Zeile jedes Aufrufs ist das Geheimnis des Programms. Ein
+weiterer Aufruf zeigt es wieder.
+
+**12.2 Open WebUI mit Qwen.** In einem eigenen Terminal, das offen bleibt
+([uv](https://docs.astral.sh/uv/) muss installiert sein):
+
+```bash
+mkdir -p ~/open-webui-demo && cd ~/open-webui-demo
+CORS_ALLOW_ORIGIN=http://localhost:3000 WEBUI_URL=http://localhost:3000 \
+OLLAMA_BASE_URL=http://localhost:11434 DATA_DIR="$PWD/data" \
+ENABLE_TITLE_GENERATION=false ENABLE_TAGS_GENERATION=false ENABLE_FOLLOW_UP_GENERATION=false \
+  uvx --python 3.11 open-webui@0.14.3 serve --host 127.0.0.1 --port 3000
+```
+
+Die drei `ENABLE_…` gelten nur beim allerersten Start. Ohne sie lässt Open
+WebUI das Modell nach jeder Antwort auch Titel und Schlagworte schreiben;
+das hat Qwen blockiert.
+
+In Chrome <http://localhost:3000> öffnen und ein Konto anlegen. Unter
+„Settings“ › „Integrations“ neben „Connectors“ auf „+“:
+
+| Feld | Wert |
+| --- | --- |
+| Auth | `OAuth 2.1 (Static)` |
+| Name und Connection ID | `taflux` |
+| URL | `http://localhost:8849/mcp` |
+| Client ID und Secret | `taflux-openwebui` und sein Geheimnis |
+| OAuth Server URL | leer |
+| Advanced › OAuth Scopes | `openid email profile groups` |
+
+„Register Client“, dann „Save“. Im neuen Chat unter „+“ › „Tools“
+`taflux` einschalten und sich als **Martin Graf** anmelden.
+
+**12.3 Claude Desktop.** In
+`~/Library/Application Support/Claude/claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "taflux-demo": {
+      "command": "<Ordner von node>/npx",
+      "args": [
+        "-y", "mcp-remote@0.21.4", "http://localhost:8850/mcp", "9696",
+        "--static-oauth-client-info",
+        "{\"client_id\":\"claude-desktop\",\"client_secret\":\"${TAFLUX_CLAUDE_SECRET}\"}",
+        "--static-oauth-client-metadata",
+        "{\"scope\":\"openid email profile groups\"}"
+      ],
+      "env": {
+        "PATH": "<Ordner von node>:/usr/bin:/bin",
+        "TAFLUX_CLAUDE_SECRET": "<Geheimnis von claude-desktop>"
+      }
+    }
+  }
+}
+```
+
+Den Ordner von node zeigt `dirname "$(which node)"`. Claude mit Cmd+Q
+beenden und neu starten, im Browser ebenfalls als Martin Graf anmelden. Wer
+bei Rauthy noch angemeldet ist, sieht keine Anmeldeseite; wer es ist, steht
+unter <http://rauthy.localhost:8080/auth/v1/account>.
+
+**12.4 Vergleichen.** In beiden Programmen ein neuer Chat:
+
+> Suche in taflux: Wer ist für die Nachfolge in der Geschäftsleitung im
+> Gespräch?
+
+- **Qwen** nennt Fabian Roth und Lukas Meier, mit
+  `geschaeftsleitung/nachfolge.md` als Quelle.
+- **Claude** findet nichts zur Nachfolge und sagt, dass wegen
+  Vertraulichkeit etwas fehlen kann.
+
+Durchgespielt am 1. Januar 2027.
+
+| Wenn … | dann |
+| --- | --- |
+| Qwen antwortet nicht mehr | `ollama stop <Modell>`, Open WebUI neu starten |
+| Claude hängt bei jeder Frage an taflux | Claude beenden, `pkill -f mcp-remote`, neu starten: Eine alte Verbindung hält die Anmeldung besetzt. |
+
+## 13. Noch nicht beschrieben
+
+Szenarien 5 (Agent), 7 (Petra Schmid und die Offerten) und 18 (was hat der
+Agent bekommen): siehe
 [`entwurf/demo-ausbau.md`](../graveyard/entwurf/demo-ausbau.md#tfx-32cb2c1) und die
 Tests «5 – …» und «7 – …» in `large.demo.ts`.
 

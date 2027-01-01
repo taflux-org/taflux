@@ -26,7 +26,7 @@
 //
 // Running it several times does no harm: what exists is adjusted, not created
 // twice. A password that is already set stays. At the end, the secrets of the
-// clients are printed; every run creates new ones.
+// clients are printed; they stay the same.
 //
 // Field names follow the OpenAPI description of Rauthy 0.37.2
 // (NewUserRequest, UpdateUserRequest, GroupRequest, NewClientRequest,

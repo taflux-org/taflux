@@ -154,8 +154,8 @@ grep '^TAFLUX_OIDC_CLIENT_SECRET=' .env.mini
 rm daten/mini/rauthy-fuellen.txt
 ```
 
-Jeder Aufruf von `fill-demo.mjs` erzeugt ein **neues** Geheimnis. Wer es
-nochmals aufruft, wiederholt auch diese drei Zeilen.
+Ein weiterer Aufruf von `fill-demo.mjs` schadet nicht: Das Geheimnis bleibt
+dasselbe.
 
 **3.2 Von Hand auf die Mini-Firma umbauen.** In Chrome
 <http://rauthy.localhost:8080/auth/v1/admin>, anmelden mit

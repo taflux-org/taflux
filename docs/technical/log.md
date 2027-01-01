@@ -1,6 +1,7 @@
 # Change log
 
 ## 2027-01-01
+* **Update**: The guide about the identity provider names a second field that agent apps need at Rauthy.
 * **Creation**: A page with the results of four local models that answered questions from a knowledge base.
 * **Update**: Docker Compose passes on how much an agent gets at once. The page about the settings says so.
 

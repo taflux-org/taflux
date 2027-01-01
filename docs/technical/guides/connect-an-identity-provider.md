@@ -95,7 +95,8 @@ Create a client for each agent app:
 
 - **Keycloak:** the audience needs an «Audience Mapper». Keycloak does not take over the audience that
   the app asks for.
-- **Rauthy:** the audience belongs in the field `default_aud` of the client.
+- **Rauthy:** the audience belongs in the fields `default_aud` and `allowed_resources` of the client. Without
+  the second one, Rauthy refuses apps that name the endpoint when they sign in (`resource`).
 
 ### In taflux
 
