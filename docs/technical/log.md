@@ -1,5 +1,9 @@
 # Change log
 
+## 2027-01-01
+* **Creation**: A page with the results of four local models that answered questions from a knowledge base.
+* **Update**: Docker Compose passes on how much an agent gets at once. The page about the settings says so.
+
 ## 2026-12-31
 * **Update**: A search brings the whole texts of its first hits and of what is connected to them, and names words that stand nowhere. The pages about the search, the tools, the mcp-server and the settings describe it.
 * **Update**: Corrected: the picture on the page about the mcp-server showed every endpoint with access to the Git repository. `taflux-cloud` has none and now has a picture of its own.

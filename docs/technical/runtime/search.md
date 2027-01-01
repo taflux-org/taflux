@@ -72,8 +72,10 @@ What came along because of an edge is in `neighbours`, with the hit it belongs t
 
 `TAFLUX_SEARCH_DETAIL` changes this for an endpoint: `edges` is the default, `text` leaves out the connected
 sections, and `excerpt` brings at most one whole text. Then the first hit comes whole if the search is sure of the first
-place, does not warn, and the text has at most 1,500 characters. The [settings](../deployment/settings.md#values-without-docker-compose)
+place, does not warn, and the text has at most 1,500 characters. The [settings](../deployment/settings.md#what-an-agent-gets-at-once)
 list all sizes.
+
+How several small models get along with this: [Local models, measured](../quality/local-models.md).
 
 ## After the search
 

@@ -197,6 +197,25 @@ complete, but slower.
 | `compose.llm-external.yaml`, [how to set it up](../guides/suggest-edges-with-a-language-model.md) | `TAFLUX_LLM_EGRESS_TOML` | a file with the address of the provider |
 | | `TAFLUX_LLM_EXTERNAL_MODEL`, `TAFLUX_LLM_EXTERNAL_API_KEY` | the language model and the key of the provider |
 
+### What an agent gets at once
+
+taflux does not know which model asks. The defaults suit a small local model and short sections, as the
+[measurement of several models](../quality/local-models.md) shows; long sections have not been measured.
+These values count for `taflux-local` and `taflux-cloud`. To give them different ones, set them for one of the
+services in a Compose file of your own.
+
+| Value | Effect | Default |
+| --- | --- | --- |
+| `TAFLUX_SEARCH_HITS` | how many hits a search returns if the agent does not say, 1 to 50 | 10 |
+| `TAFLUX_SEARCH_EXCERPT` | how many characters the excerpt of a hit has, 50 to 2,000 | 300 |
+| `TAFLUX_SEARCH_DETAIL` | which whole texts a search brings along: `edges` (the first hits and what is connected to them), `text` (only the first hits) or `excerpt` (at most the first hit) | `edges` |
+| `TAFLUX_SEARCH_CHARS` | with `edges` and `text`: how many characters these texts have together at most, 500 to 100,000 | 10,000 |
+| `TAFLUX_SEARCH_WHOLE` | with `excerpt`: how long a text may be so that the first hit brings it along as a whole; `0`: never | 1,500 |
+| `TAFLUX_READ_SECTIONS` | how many sections one call of `read_sections` may name, 1 to 100 | 20 |
+| `TAFLUX_READ_CHARS` | how many characters its answer has at most if the agent does not say | 12,000 |
+| `TAFLUX_READ_CHARS_MAX` | how many it may ask for | 40,000 |
+| `TAFLUX_READ_EDGES` | how many edges it lists for each section; exceptions and contradictions always come along | 10 |
+
 ### Operation
 
 | Value | Effect |
@@ -267,22 +286,6 @@ Nobody needs them for normal operation.
 | `TAFLUX_INDEX_WORKERS` | how many notes the index service prepares at the same time when 500 or more have changed; `0`: one after the other | processor cores minus one, at most 8 |
 
 A higher `TAFLUX_VECTOR_OVERSAMPLE` makes the search more accurate, but slower.
-
-**What an agent gets at once**
-
-taflux does not know which model asks. A small model may need smaller answers. The defaults suit a small local model and short sections; long notes have not been measured.
-
-| Value | Effect | Default |
-| --- | --- | --- |
-| `TAFLUX_SEARCH_HITS` | how many hits a search returns if the agent does not say, 1 to 50 | 10 |
-| `TAFLUX_SEARCH_EXCERPT` | how many characters the excerpt of a hit has, 50 to 2,000 | 300 |
-| `TAFLUX_SEARCH_DETAIL` | which whole texts a search brings along: `edges` (the first hits and what is connected to them), `text` (only the first hits) or `excerpt` (at most the first hit) | `edges` |
-| `TAFLUX_SEARCH_CHARS` | with `edges` and `text`: how many characters these texts have together at most, 500 to 100,000 | 10,000 |
-| `TAFLUX_SEARCH_WHOLE` | with `excerpt`: how long a text may be so that the first hit brings it along as a whole; `0`: never | 1,500 |
-| `TAFLUX_READ_SECTIONS` | how many sections one call of `read_sections` may name, 1 to 100 | 20 |
-| `TAFLUX_READ_CHARS` | how many characters its answer has at most if the agent does not say | 12,000 |
-| `TAFLUX_READ_CHARS_MAX` | how many it may ask for | 40,000 |
-| `TAFLUX_READ_EDGES` | how many edges it lists for each section; exceptions and contradictions always come along | 10 |
 
 **How often**
 

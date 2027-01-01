@@ -104,6 +104,7 @@ license: Apache-2.0
 * [Decisions](decisions/decisions.md) - All architecture decision records by topic, and important decisions that have none.
 * [Quality](quality/quality.md) - How the quality goals are checked, what has been measured, and what has not.
 * [Measure with 1,000,000 notes](quality/large-measurement.md) - How the large measurement was done, so that it can be repeated.
+* [Local models, measured](quality/local-models.md) - How well four small models on one Mac answer questions from a taflux knowledge base, how long they need, and what each one does badly.
 * [Try out sign-in and the encrypted log](quality/try-out-an-agent.md) - How an agent signs in at a running installation and reads, and how to check that the encrypted log contains exactly that.
 * [Risks and open points](quality/risks.md) - What could go wrong with taflux today, what is missing for production, and what is planned.
 

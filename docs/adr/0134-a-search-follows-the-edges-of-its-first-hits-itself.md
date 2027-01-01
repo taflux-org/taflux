@@ -77,8 +77,13 @@ made others worse: the model read titles of the wrong note instead of the hits.
 
 ## Consequences
 
-- Most questions need one call. With `edges`, the model got 23 of 23 needed sections, with
-  excerpts 16, in the same time. This was one run per mode, on short sections.
+- Most questions need one call. In one run per mode with Gemma, `edges` brought 23 of 23 needed
+  sections, `excerpt` 16, in the same time.
+- This was confirmed with three runs per model on 1 January 2027: with `edges`, every model got all
+  needed sections every time. How good the answer is then depends on the model: Qwen3.5 35B
+  named every expected fact and needed 19 seconds per question, Gemma 26B 27 seconds, with one answer that
+  never came. The results and the weaknesses of each model are in
+  [Local models, measured](../technical/quality/local-models.md).
 - An answer has up to about 15,000 characters instead of 6,000. A model that reads slowly or
   has a small context may be better off with `excerpt`.
 - With long sections, fewer texts fit. How well this works in a knowledge base with long
