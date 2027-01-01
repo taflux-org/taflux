@@ -24,6 +24,7 @@ async function call(editorBaseUrl: string | undefined, name: string, args: Recor
     bundleRoot: bundle.root,
     author: { name: "t", email: "t@taflux.test" },
     actor: "agent",
+    shortData: true,
     ...(editorBaseUrl ? { editorBaseUrl } : {}),
   });
   const [ct, st] = InMemoryTransport.createLinkedPair();
@@ -63,13 +64,16 @@ describe("the link to a section", () => {
   it("comes with a search and with read_sections, in the data and in the text", async () => {
     const found = await call("https://taflux.example.com/", "search_knowledge", { query: "ladder" });
     expect(found.data.hits?.[0]).toMatchObject({ section_id: AT.section_id, url: URL_OF_IT });
+    // The whole way through the server: the text only once (ADR 0136).
+    expect(found.text).toContain(TEXT);
+    expect(JSON.stringify(found.data)).not.toContain(TEXT);
     expect(found.text).toContain(`[Ladder](${URL_OF_IT}) [${AT.file}#${AT.section_id}]`);
-    expect(found.text).toContain("as a Markdown link");
+    expect(found.text).toContain("[title](https://taflux.example.com/#/note/sec-…)");
 
     const read = await call("https://taflux.example.com", "read_sections", { sections: [AT] });
     expect(read.data.sections?.[0]?.url).toBe(URL_OF_IT);
     expect(read.text).toContain(`[Ladder](${URL_OF_IT})`);
-    expect(read.text).toContain("as a Markdown link");
+    expect(read.text).toContain("[title](https://taflux.example.com/#/note/sec-…)");
   });
 
   it("is missing everywhere without the address of the editor", async () => {
@@ -79,7 +83,7 @@ describe("the link to a section", () => {
     ] as const) {
       const a = await call(undefined, name, args);
       expect(a.text).toContain(TEXT);
-      expect(a.text + JSON.stringify(a.data)).not.toMatch(/#\/note\/|"url"|Markdown link/);
+      expect(a.text + JSON.stringify(a.data)).not.toMatch(/#\/note\/|"url"|by its link/);
     }
   });
 

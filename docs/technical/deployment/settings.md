@@ -216,6 +216,7 @@ services in a Compose file of your own.
 | `TAFLUX_READ_CHARS` | how many characters its answer has at most if the agent does not say | 12,000 |
 | `TAFLUX_READ_CHARS_MAX` | how many it may ask for | 40,000 |
 | `TAFLUX_READ_EDGES` | how many edges it lists for each section; exceptions and contradictions always come along | 10 |
+| `TAFLUX_ANSWER_DATA` | what stands in the [data of an answer](../interfaces/mcp-tools.md#what-comes-back) beside its text: `minimal` (titles, addresses and what is missing) or `full` (all the texts again, for a program that reads only the data) | `minimal` |
 
 ### Operation
 

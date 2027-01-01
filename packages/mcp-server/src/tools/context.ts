@@ -95,6 +95,8 @@ export interface ToolContext {
    * path, which reveals no host.
    */
   editorBaseUrl?: string;
+  /** The data of an answer leaves out what its text says (ADR 0136). Never for the editor. */
+  shortData?: boolean;
   /**
    * Serialises the writing tools of this repository, within this process and
    * across processes (`write-lock.ts`). Absent means an in-process queue

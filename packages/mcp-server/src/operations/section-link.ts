@@ -25,5 +25,14 @@ export function linkedTitle(title: string, url: string | undefined): string {
   return url ? `[${title.replace(/[\\[\]]/g, "\\$&")}](${url})` : title;
 }
 
-/** Stands at the end of an answer with links: small models follow that best (ADR 0134). */
-export const CITE_AS_LINK = "Name each source you used as a Markdown link, copied from above: [title](address).";
+/**
+ * Stands at the end of an answer with links: small models follow that best
+ * (ADR 0134). Shows how the link begins, because «address» alone is not enough:
+ * the tools call file and section ID an address too, and Qwen linked to those.
+ */
+export function citeAsLink(url: string): string {
+  return (
+    "Name each source you used by its link, copied from above without a change: " +
+    `[title](${url.replace(/sec-[0-9a-f]+$/, "sec-…")}). Never link to a file name.`
+  );
+}

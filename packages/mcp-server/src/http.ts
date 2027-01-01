@@ -61,6 +61,8 @@ export interface HttpServerConfig {
   clientId?: string;
   /** Prefix for the quarantine editor link (`TAFLUX_EDITOR_BASE_URL`). */
   editorBaseUrl?: string;
+  /** The data of an answer leaves out what its text says (ADR 0136). */
+  shortData?: boolean;
   port?: number;
   /** Sign-in by Dev-Login (server.ts, readSignIn). */
   devLogin?: DevLoginConfig;
@@ -208,6 +210,7 @@ export function createHttpApp(config: HttpServerConfig): express.Express {
         ...(config.inboxDir ? { inboxDir: config.inboxDir } : {}),
         ...(config.stateDir ? { stateDir: config.stateDir } : {}),
         ...(config.editorBaseUrl ? { editorBaseUrl: config.editorBaseUrl } : {}),
+        ...(config.shortData ? { shortData: true } : {}),
         ...(signIn ? { currentPerson: () => holder.person } : {}),
         ...(config.oidcRuntime ? { signInActivity: config.oidcRuntime } : {}),
         ...(config.deliveryLog ? { deliveryLog: config.deliveryLog } : {}),

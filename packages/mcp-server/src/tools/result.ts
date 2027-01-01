@@ -10,7 +10,7 @@ import {
   renderPrecedenceHidden,
 } from "../operations/precedence.js";
 import { stateLine } from "../operations/read-sections.js";
-import { CITE_AS_LINK, linkedTitle } from "../operations/section-link.js";
+import { citeAsLink, linkedTitle } from "../operations/section-link.js";
 import { type SectionView, VocabularyDecisionRequired } from "../operations.js";
 import type { ToolContext } from "./context.js";
 
@@ -284,7 +284,8 @@ export function renderSearch(
       for (const h of cut) pushHit(h);
     }
   }
-  lines.push(`\n${nextStep(result, detail)}${result.hits.some((h) => h.url) ? ` ${CITE_AS_LINK}` : ""}`);
+  const url = result.hits.find((h) => h.url)?.url;
+  lines.push(`\n${nextStep(result, detail)}${url ? ` ${citeAsLink(url)}` : ""}`);
   return lines.join("\n");
 }
 

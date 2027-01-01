@@ -226,6 +226,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0133](0133-agents-learn-about-notes-and-edges-from-the-database.md) | Agents learn about notes and edges from the database | Accepted |
 | [0134](0134-a-search-follows-the-edges-of-its-first-hits-itself.md) | A search follows the edges of its first hits itself and brings their whole texts | Accepted |
 | [0135](0135-every-section-an-agent-gets-has-a-link-into-the-editor.md) | Every section an agent gets has a link into the editor | Accepted |
+| [0136](0136-the-data-of-an-answer-does-not-repeat-its-text-for-agents.md) | The data of an answer does not repeat its text for agents | Accepted |
 
 ## Quellen zur Form
 

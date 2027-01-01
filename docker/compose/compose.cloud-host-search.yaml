@@ -56,6 +56,7 @@ services:
       TAFLUX_READ_CHARS: ${TAFLUX_READ_CHARS:-12000}
       TAFLUX_READ_CHARS_MAX: ${TAFLUX_READ_CHARS_MAX:-40000}
       TAFLUX_READ_EDGES: ${TAFLUX_READ_EDGES:-10}
+      TAFLUX_ANSWER_DATA: ${TAFLUX_ANSWER_DATA:-minimal}
     volumes:
       - type: bind
         source: ${TAFLUX_HTTPS_DIR}/ca

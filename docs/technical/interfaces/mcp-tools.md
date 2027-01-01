@@ -144,6 +144,10 @@ Every answer has two parts:
 - `content`: a text for the model.
 - `structuredContent`: the same result as data, for programs.
 
+Some agent apps give the model both parts. So at the endpoints for agents, the data of `search_knowledge` and
+`read_sections` leaves out what stands in the text: texts, excerpts, state, length and edges. A
+[setting](../deployment/settings.md#what-an-agent-gets-at-once) brings them back.
+
 The answer of a search contains:
 
 | Field | Content |
@@ -155,7 +159,8 @@ The answer of a search contains:
 | `trust_signal` | a warning if no hit fits well |
 
 Each section in `hits`, `neighbours` and `sections` has a `url`: the address where a person opens it in the editor.
-In the text, the title is a link to it. Without `TAFLUX_EDITOR_BASE_URL`, both are missing.
+In the text, the title is a link to it. The [settings](../deployment/settings.md) name this address;
+without it, both are missing.
 
 Other fields say that [something may be missing](../guides/connect-an-agent-app.md#show-what-is-missing).
 [One search, step by step](../runtime/search.md) explains a hit and which texts come along.
@@ -205,6 +210,7 @@ Often it helps to react to these:
 - [ADR 0131](../../adr/0131-a-search-returns-excerpts-and-at-most-one-whole-text.md): what a search returns
 - [ADR 0132](../../adr/0132-an-agent-changes-a-section-only-with-the-checksum-of-the-text-it-read.md): the checksum when changing a section
 - [ADR 0133](../../adr/0133-agents-learn-about-notes-and-edges-from-the-database.md): what an agent learns about notes and edges
+- [ADR 0136](../../adr/0136-the-data-of-an-answer-does-not-repeat-its-text-for-agents.md): the data does not repeat the text
 - [ADR 0135](../../adr/0135-every-section-an-agent-gets-has-a-link-into-the-editor.md): every section has a link into the editor
 - [ADR 0134](../../adr/0134-a-search-follows-the-edges-of-its-first-hits-itself.md): the search follows the edges of its first hits
 - [ADR 0128](../../adr/0128-for-an-agent-a-section-in-quarantine-does-not-exist.md): an agent gets nothing from quarantine

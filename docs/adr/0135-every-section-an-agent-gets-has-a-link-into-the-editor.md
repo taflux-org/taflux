@@ -32,6 +32,12 @@ not know it.
 5. **Brackets in a title are escaped.** Anyone who may write can choose a title; it must
    not be able to end the link and lead to another address.
 
+## Considered Options
+
+- **Name the form of the address once per answer,** and let the model put it together.
+  Shorter, but small models make mistakes with it.
+- **The address only in the data:** some agent apps show the model only the text.
+
 ## Consequences
 
 **Good:** An answer can be checked with one click.
@@ -39,8 +45,7 @@ not know it.
 **Cost:** A few more characters for each section. The provider of a cloud model learns
 the address of the editor.
 
-## Alternatives Considered
+## References
 
-- **Name the form of the address once per answer,** and let the model put it together.
-  Shorter, but small models make mistakes with it.
-- **The address only in the data:** some agent apps show the model only the text.
+- The addresses of the editor: `packages/editor/src/lib/route.ts`
+- [ADR 0130](0130-agents-read-several-sections-with-their-edges-in-one-call-from-the-search-index.md)

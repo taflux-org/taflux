@@ -20,7 +20,7 @@ import {
   renderPrecedence,
   renderPrecedenceHidden,
 } from "./precedence.js";
-import { CITE_AS_LINK, linkedTitle, urlOf } from "./section-link.js";
+import { citeAsLink, linkedTitle, urlOf } from "./section-link.js";
 
 /**
  * `read_sections` (ADR 0130): several sections with their edges in one call.
@@ -340,6 +340,7 @@ export function renderSections(r: ReadSectionsResult): string {
   if (r.not_readable.length) {
     parts.push(`YOU MAY NOT READ the bundle these lie in:\n${names(r.not_readable)}\n`);
   }
-  if (r.sections.some((s) => s.url)) parts.push(CITE_AS_LINK);
+  const url = r.sections.find((s) => s.url)?.url;
+  if (url) parts.push(citeAsLink(url));
   return parts.join("\n").trimEnd();
 }
