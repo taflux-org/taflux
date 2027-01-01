@@ -4,6 +4,7 @@ import { withBundleMapOnce } from "./bundle-registry.js";
 import { titleInRefusal } from "./delivered-sections.js";
 import { withWriteScope } from "./fs-adapter.js";
 import { callInputFor } from "./policy-input.js";
+import { assertOutsideQuarantine } from "./quarantine-guard.js";
 import { notReadableError } from "./reader-groups.js";
 import { type RoleName, roleMissingError } from "./roles.js";
 import {
@@ -101,6 +102,13 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         const decision = authorize(input);
         mark("authorize");
         if (!decision.allow) return fail(refusalError(decision));
+        // For an agent a section in quarantine does not exist (ADR 0128).
+        // A step of its own after the decision: an agent without the right to
+        // read or write there still gets that refusal. Not at a write-only
+        // endpoint: it reads nothing, and may add to its own waiting note.
+        if (ctx.actor !== "human" && shape.profile.mode !== "write_only") {
+          await assertOutsideQuarantine(ctx.fs, name, args);
+        }
       } catch (err) {
         // A broken manifest tree makes the decision impossible: refuse, as
         // the tool would have to. Fail closed

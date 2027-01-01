@@ -1242,6 +1242,7 @@
     "other": "«{bundle}» contiene ancora {count} file; si elimina solo un bundle vuoto. Sposta prima le sue note."
   },
   "nav.unknownSection": "Questa sezione non esiste (più), oppure si trova fuori dai bundle che questo editor legge.",
+  "nav.noteNotReady": "Al momento la nota non si può aprire: il server non ha ancora letto la base di conoscenza nella sua directory, oppure la sua banca dati non risponde.",
   "nav.toSearch": "Ricerca",
   "results.heading": "Risultati in «{view}»",
   "title.results": "{view} — Risultati — taflux",

@@ -188,6 +188,7 @@ export function registerOverviewTools(reg: RegisterTool, ctx: ToolContext): void
             // limit (Aufgabe C); '' (outside every bundle) is
             // readable, as `mayReadFile` says.
             readableItems: all.filter((id) => id === "" || reader.mayReadBundle(id)),
+            agent: ctx.actor !== "human",
           },
           ctx.directory,
         );

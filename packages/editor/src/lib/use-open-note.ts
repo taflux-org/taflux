@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import type { Adapter, NoteView, ReviewItem } from "./adapter.js";
+import { type Adapter, errorReason, type NoteView, type ReviewItem } from "./adapter.js";
 import type { EdgeBrief, MentionBrief } from "./corpus.js";
 
 /**
@@ -49,7 +49,12 @@ export type OpenNoteState =
   | { status: "idle" }
   | { status: "loading"; previous: OpenNote | null }
   | { status: "ok"; open: OpenNote }
-  | { status: "missing" };
+  | { status: "missing" }
+  /** The server cannot say yet (`directory_unavailable`); asked again shortly. */
+  | { status: "unavailable" };
+
+/** How long to wait before asking again, as for the lists (use-found-rows.ts). */
+const RETRY_MS = 5000;
 
 interface Context {
   file: string;
@@ -91,20 +96,34 @@ function toOpen(sc: NoteView & Context): OpenNote {
   };
 }
 
-/** Asks for a note by file or by section id; null when there is none. */
-export async function fetchNote(
+/**
+ * Asks for a note by file or by section id; null when there is none.
+ * "unavailable" is not «there is none»: saying so would tell a person that
+ * her note is gone while only the database does not answer (ADR 0129).
+ */
+export async function askNote(
   adapter: Adapter,
   want: { file: string } | { section_id: string },
   /** The review cut-off for `review` (ISO); without it, none. */
   since?: string,
-): Promise<OpenNote | null> {
+): Promise<OpenNote | null | "unavailable"> {
   try {
     const res = await adapter.callTool("note_context", since ? { ...want, since } : want);
+    if (res.isError && errorReason(res) === "directory_unavailable") return "unavailable";
     if (res.isError || !res.structuredContent) return null;
     return toOpen(res.structuredContent as unknown as NoteView & Context);
   } catch {
     return null;
   }
+}
+
+/** As `askNote`, for whoever needs the note or nothing. */
+export async function fetchNote(
+  adapter: Adapter,
+  want: { file: string } | { section_id: string },
+): Promise<OpenNote | null> {
+  const got = await askNote(adapter, want);
+  return got === "unavailable" ? null : got;
 }
 
 export function useOpenNote(
@@ -117,8 +136,10 @@ export function useOpenNote(
 ): OpenNoteState {
   const [state, setState] = useState<OpenNoteState>({ status: "idle" });
   const last = useRef<{ open: OpenNote; reload: number; since: string } | null>(null);
+  const [retry, setRetry] = useState(0);
   const file = sel?.file ?? "";
   const id = sel?.id ?? "";
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `retry` is the trigger after an unavailable directory.
   useEffect(() => {
     if (!file && !id) {
       setState({ status: "idle" });
@@ -137,13 +158,20 @@ export function useOpenNote(
       return;
     }
     let cancelled = false;
-    setState({ status: "loading", previous: have?.open ?? null });
+    let timer: number | undefined;
+    // Asking again after «unavailable» leaves the message where it is.
+    setState((s) => (s.status === "unavailable" ? s : { status: "loading", previous: have?.open ?? null }));
     void (async () => {
       // By file when known; if the file is gone (moved, deleted), by the
       // section id, as the editor looked the id up before.
-      let open = file ? await fetchNote(adapter, { file }, since) : null;
-      if (!open && id) open = await fetchNote(adapter, { section_id: id }, since);
+      let open = file ? await askNote(adapter, { file }, since) : null;
+      if (!open && id) open = await askNote(adapter, { section_id: id }, since);
       if (cancelled) return;
+      if (open === "unavailable") {
+        setState({ status: "unavailable" });
+        timer = window.setTimeout(() => setRetry((n) => n + 1), RETRY_MS);
+        return;
+      }
       if (!open) {
         setState({ status: "missing" });
         return;
@@ -153,7 +181,8 @@ export function useOpenNote(
     })();
     return () => {
       cancelled = true;
+      if (timer !== undefined) window.clearTimeout(timer);
     };
-  }, [adapter, file, id, reload, since]);
+  }, [adapter, file, id, reload, since, retry]);
   return state;
 }

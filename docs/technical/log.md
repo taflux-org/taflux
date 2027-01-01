@@ -1,5 +1,9 @@
 # Change log
 
+## 2026-12-31
+* **Update**: The editor no longer depends on the embedding model for opening and writing. The pages about the index service and the models say so.
+* **Update**: For an agent, a section in quarantine does not exist. Before, an agent at the local endpoint could read and delete it if it knew the file. The pages about the quarantine and the tools say so.
+
 ## 2026-12-30
 * **Update**: The page about the settings names two complete example files, for one person alone and for the inside server with demo data.
 * **Update**: The page about HTTP says that taflux accepts a model at an unencrypted address in your own network.

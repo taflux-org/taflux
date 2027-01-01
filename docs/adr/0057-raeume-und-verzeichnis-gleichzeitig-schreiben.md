@@ -11,6 +11,8 @@ Punkt 3 superseded by [ADR 0066](0066-kleiner-lauf-ohne-den-ganzen-baum.md),
 Punkte 1 und 3 für den vollen Lauf superseded by
 [ADR 0067](0067-voller-lauf-in-portionen.md), 2026-11-30: Zuerst das
 Verzeichnis, dann jede Portion in die offene Transaktion jedes Raums.
+Punkt 1, soweit er sagt, wann das Verzeichnis geschrieben wird, superseded by
+[ADR 0129](0129-the-directory-does-not-wait-for-the-vectors.md), 2026-12-31.
 
 ## Context
 

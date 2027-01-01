@@ -150,6 +150,12 @@ export const PARALLEL_WRITE_NOTES = 25_000;
  */
 export const FULL_PASS_PORTION = 2_000;
 
+/** What a space still has to do once its rows are worked out: its vectors, then the writing. */
+interface DeferredWrite {
+  warm: () => Promise<void>;
+  write: () => Promise<void>;
+}
+
 /**
  * The directory's database refused a write (`catalogPass`), as against git
  * not being readable. Only this stops a full pass with an operational
@@ -394,13 +400,18 @@ export class Indexer {
     const ordered = [...this.targets].sort(
       (a, b) => Number(b.config.name === closed) - Number(a.config.name === closed),
     );
-    // First every space works out its rows and vectors, one after another
-    // (the vectors in that order); then every space writes, and the
-    // directory with them, at the same time (ADR 0057). Each space writes
-    // its own database in one transaction. One after another, the machine
-    // would wait: 26 of 29 s of a full pass at 10 000 notes and two spaces
-    // were writing.
-    const writes: (() => Promise<void>)[] = [];
+    // First every space works out its rows, one after another. Then the
+    // directory starts writing, and beside it the vectors are worked out, in
+    // the order of the spaces; then every space writes, at the same time
+    // (ADR 0057). Each space writes its own database in one transaction. One
+    // after another, the machine would wait: 26 of 29 s of a full pass at
+    // 10 000 notes and two spaces were writing.
+    //
+    // The directory needs no vector and does not wait for them (ADR 0129):
+    // when the embedding service is down, the editor still finds a new
+    // section. It must not start before every space has worked out its rows:
+    // they ask it for edges as of the commit before (`notesWithEdgesTo`).
+    const deferred: DeferredWrite[] = [];
     // The spaces write at the same time up to PARALLEL_WRITE_NOTES notes
     // read by this pass (ADR 0066; ADR 0057 counted every note of the
     // repository): the rows held until the writing are those of the notes
@@ -415,10 +426,18 @@ export class Indexer {
     for (const t of ordered) {
       // biome-ignore lint/style/noNonNullAssertion: checkSpaces(policy) above throws for a configured space the policy does not declare.
       const space = policy.spaces.find((s) => s.name === t.config.name)!;
-      const r = await this.passFor(t, space, tree, head, {
-        ...(together ? { defer: (w: () => Promise<void>) => writes.push(w) } : {}),
-        portioned: true,
-      });
+      let r: Awaited<ReturnType<Indexer["passFor"]>>;
+      try {
+        r = await this.passFor(t, space, tree, head, {
+          ...(together ? { defer: (w: DeferredWrite) => deferred.push(w) } : {}),
+          portioned: true,
+        });
+      } catch (err) {
+        // A large pass works out the vectors and writes in here. The
+        // directory is brought to the commit all the same (ADR 0129).
+        await this.catalogBesides(closed, tree, head);
+        throw err;
+      }
       if (r === NEEDS_FULL) {
         full.push({ t, space });
         continue;
@@ -451,21 +470,25 @@ export class Indexer {
       const at = (name: string) => ordered.findIndex((t) => t.config.name === name);
       report.spaces.sort((a, b) => at(a.space) - at(b.space));
     } else {
-      catalog = closedTarget
-        ? this.catalogPass(closedTarget.config.url, tree, head).then(
-            (wrote) => !wrote,
-            (err) => {
-              // The search index is written; the directory catches up next pass.
-              this.log(`catalog: pass failed: ${(err as Error).message}`);
-              return false;
-            },
-          )
-        : Promise.resolve(true);
+      catalog = this.catalogBesides(closed, tree, head);
+    }
+    try {
+      // In the order of the spaces (the most closed first fills the cache),
+      // so that spaces writing at the same time never compute one twice.
+      for (const d of deferred) {
+        await d.warm();
+        report.vectors.asked += this.embedder.lastStats.asked;
+        report.vectors.computed += this.embedder.lastStats.computed;
+        this.embedder.lastStats = { asked: 0, computed: 0 };
+      }
+    } catch (err) {
+      await catalog;
+      throw err;
     }
     // A space that fails does not stop the others: they finish their
     // transactions, and the pass then fails with the first error; the next
     // pass reads that space again (its marker stayed).
-    const written = await Promise.allSettled(writes.map((w) => w()));
+    const written = await Promise.allSettled(deferred.map((d) => d.write()));
     const catalogIdle = await catalog;
     await this.notHerePass(policy, tree, head);
     // The writes looked the vectors up in the cache once more: not counted.
@@ -489,6 +512,22 @@ export class Indexer {
           `; vectors computed ${report.vectors.computed} of ${report.vectors.asked}`,
       );
     return report;
+  }
+
+  /**
+   * The directory (Teil C, Schritt 6) in the most closed space's database,
+   * beside or after the search indexes. True: it had nothing to do. A failure
+   * is logged and stops nothing; the directory catches up next pass.
+   */
+  private async catalogBesides(closed: string, tree: GitTreeFileSystem, head: string): Promise<boolean> {
+    const target = this.targets.find((t) => t.config.name === closed);
+    if (!target) return true;
+    try {
+      return !(await this.catalogPass(target.config.url, tree, head));
+    } catch (err) {
+      this.log(`catalog: pass failed: ${(err as Error).message}`);
+      return false;
+    }
   }
 
   /**
@@ -584,15 +623,15 @@ export class Indexer {
     /**
      * `useCache: false`: neither read nor write `cache.note_edges`. For the
      * consistency check, which reports and changes nothing (ADR 0027).
-     * `defer`: the writing is handed over instead of done, after the vectors
-     * are worked out (ADR 0057); without it this pass writes itself.
+     * `defer`: working out the vectors and writing are handed over instead of
+     * done (ADR 0057, ADR 0129); without it this pass does both itself.
      * `portioned`: a full pass is not done here but answered `NEEDS_FULL`;
      * the service then does it in portions (ADR 0067). Without it (the
      * consistency check, which the tests compare with) every note at once.
      */
     opts: {
       useCache?: boolean;
-      defer?: (write: () => Promise<void>) => void;
+      defer?: (work: DeferredWrite) => void;
       portioned?: boolean;
     } = {},
   ): Promise<PassReport["spaces"][number] | typeof NEEDS_FULL> {
@@ -621,7 +660,7 @@ export class Indexer {
         }
         this.forceFull.delete(t.config.name);
       };
-      if (opts.defer) opts.defer(write);
+      if (opts.defer) opts.defer({ warm: async () => undefined, write });
       else await write();
       return {
         space: space.name,
@@ -938,11 +977,7 @@ export class Indexer {
       this.forceFull.delete(t.config.name);
     };
     if (opts.defer) {
-      // The vectors now, in the order of the spaces (the most closed first
-      // fills the cache), so that spaces writing at the same time never
-      // compute one twice.
-      await t.index.warmVectors(notes.flatMap((n) => n.entries));
-      opts.defer(write);
+      opts.defer({ warm: () => t.index.warmVectors(notes.flatMap((n) => n.entries)), write });
     } else {
       await write();
     }

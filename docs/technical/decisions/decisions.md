@@ -83,6 +83,7 @@ What a model must not see is not in its database.
 | --- | --- |
 | [0003](../../adr/0003-suchindex-in-postgres-je-raum-eine-datenbank.md) | PostgreSQL, one database per [trust space](../glossary/trust-space.md). |
 | [0031](../../adr/0031-cloud-endpunkt-ohne-geschlossenen-bestand.md) | The cloud endpoint has no closed knowledge. |
+| [0128](../../adr/0128-for-an-agent-a-section-in-quarantine-does-not-exist.md) | For an agent, a section in quarantine does not exist. |
 | [0083](../../adr/0083-cloud-endpoint-on-a-host-of-its-own-inside-fetches-over-https.md) | The cloud endpoint can run on a server of its own. |
 | [0111](../../adr/0111-edge-suggestions-by-a-model-at-a-provider-only-for-the-whole-closed-trust-space.md) | A language model at a provider only if it may see everything. |
 | [0114](../../adr/0114-the-cloud-agent-learns-that-a-rule-has-an-exception-it-cannot-see.md) | The cloud agent learns that a rule has an exception it cannot see. |
@@ -133,6 +134,7 @@ One service writes the databases, and it can always start again from Git.
 | [0061](../../adr/0061-den-baum-eines-commits-einmal-listen.md) | The file tree is listed only once. |
 | [0066](../../adr/0066-kleiner-lauf-ohne-den-ganzen-baum.md) | A small pass does not list the whole tree. |
 | [0067](../../adr/0067-voller-lauf-in-portionen.md) | A full pass works in portions. |
+| [0129](../../adr/0129-the-directory-does-not-wait-for-the-vectors.md) | The directory does not wait for the vectors. |
 
 ## Review, edges and contradictions
 

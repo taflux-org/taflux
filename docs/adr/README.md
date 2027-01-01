@@ -147,7 +147,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0054](0054-nur-kanten-auf-abschnitte-mit-neuem-ort-neu-schreiben.md) | Ein kleiner Lauf schreibt von anderen Notizen nur die Kanten neu, die auf einen Abschnitt zeigen, dessen Ort sich geändert hat; das gilt bei jedem Lauf | Accepted |
 | [0055](0055-voller-lauf-je-bundle-bei-einer-manifest-aenderung.md) | Ändert sich das Manifest eines Bundles, liest der Indexdienst nur dieses Bundle neu; der Kanten-Cache hängt nur noch am Manifest des eigenen Bundles | Accepted |
 | [0056](0056-worker-threads-fuer-die-arbeit-je-notiz.md) | Der Indexdienst rechnet die Arbeit je Notiz ab 500 Notizen in Worker-Threads und parst eine Notiz für die Begriffe nicht ein zweites Mal | Accepted |
-| [0057](0057-raeume-und-verzeichnis-gleichzeitig-schreiben.md) | Der Indexdienst schreibt die Räume und das Verzeichnis gleichzeitig; ein Raum, der scheitert, hält die anderen nicht auf | Accepted; Punkt 3 superseded by 0066; Punkte 1 und 3 für den vollen Lauf superseded by 0067 |
+| [0057](0057-raeume-und-verzeichnis-gleichzeitig-schreiben.md) | Der Indexdienst schreibt die Räume und das Verzeichnis gleichzeitig; ein Raum, der scheitert, hält die anderen nicht auf | Accepted; Punkt 3 superseded by 0066; Punkte 1 und 3 für den vollen Lauf superseded by 0067; Zeitpunkt des Verzeichnisses superseded by 0129 |
 | [0058](0058-indizes-nach-dem-laden-bei-leerer-datenbank.md) | In eine leere Datenbank lädt der Indexdienst ohne die teuren Indizes und baut sie am Ende derselben Transaktion | Accepted |
 | [0059](0059-kleiner-lauf-nur-ueber-die-betroffenen-notizen.md) | Der kleine Lauf fragt nur nach den Notizen und Abschnitten, die ein Schreibvorgang betrifft | Accepted |
 | [0060](0060-bundle-karte-am-letzten-commit-und-git-fuer-viele-dateien.md) | Manifeste und Rollen gelten am letzten Commit; der Schreibvorgang listet nur sein Bundle; git für viele Dateien | Accepted |
@@ -218,6 +218,8 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0125](0125-to-review-holds-what-the-person-can-settle.md) | «To review» holds what the person can settle; a waiting section opens for whoever can settle it | Accepted |
 | [0126](0126-the-added-compose-files-stand-in-docker-compose.md) | The added Compose files stand in `docker/compose/`; `compose.yaml` stays at the top | Accepted |
 | [0127](0127-one-version-in-one-place-semantic-versioning-with-alpha-and-beta.md) | taflux has one version, in one place, after Semantic Versioning, with alpha and beta | Accepted |
+| [0128](0128-for-an-agent-a-section-in-quarantine-does-not-exist.md) | For an agent, a section in quarantine does not exist | Accepted |
+| [0129](0129-the-directory-does-not-wait-for-the-vectors.md) | The directory does not wait for the vectors | Accepted |
 
 ## Quellen zur Form
 

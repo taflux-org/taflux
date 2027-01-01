@@ -22,6 +22,7 @@ import {
   WriteRuleError,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
+import { withoutQuarantine } from "../quarantine-guard.js";
 import { parseForWrite } from "./notes.js";
 import { withUniqueIds } from "./unique-ids.js";
 import { finalizeWrite, loadVocabulary } from "./write-path.js";
@@ -139,6 +140,25 @@ export async function setHeadingOp(
     );
   }
 
+  // A subsection in quarantine would move along. An agent is refused here,
+  // before the preview and before the library names its title in an error
+  // (ADR 0128). The refusal says that something waits, and nothing about it.
+  const hidden = actor === "human" ? new Set<string>() : withoutQuarantine(doc).hidden;
+  if (levelChanges && hidden.size > 0) {
+    const all = listSections(doc);
+    const at = all.findIndex((s) => s.id === args.section_id);
+    for (const s of all.slice(at + 1)) {
+      if (s.depth <= before.depth) break;
+      if (hidden.has(s.id)) {
+        throw new WriteRuleError(
+          `the level of ${args.file}#${args.section_id} cannot be changed now: text below it waits for a person, ` +
+            `who has to decide about it in the editor first. Nothing was written.`,
+          { reason: "quarantined_locked" },
+        );
+      }
+    }
+  }
+
   const { doc: nextDoc, levels } = setHeading(doc, args.section_id, {
     // biome-ignore lint/style/noNonNullAssertion: titleChanges is false when args.title is undefined.
     ...(titleChanges ? { title: args.title! } : {}),
@@ -151,8 +171,10 @@ export async function setHeadingOp(
   // Who gets a new parent: compare before and after for every section.
   const titles = new Map(listSections(nextDoc).map((s) => [s.id, s.title]));
   const ref = (id: string | null | undefined) => (id ? { section_id: id, title: titles.get(id) ?? id } : null);
-  const was = parentsOf(doc);
-  const now = parentsOf(nextDoc);
+  const visible = (d: ParsedDocument): ParsedDocument =>
+    hidden.size === 0 ? d : { ...d, sections: d.sections.filter((s) => !hidden.has(s.id)) };
+  const was = parentsOf(visible(doc));
+  const now = parentsOf(visible(nextDoc));
   const parents: HeadingParentChange[] = [];
   for (const [id, p] of now) {
     const q = was.get(id) ?? null;

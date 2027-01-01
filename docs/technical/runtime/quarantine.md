@@ -6,6 +6,7 @@ tags: [runtime, quarantine, inbox, security]
 status: draft
 generated: { by: "claude/opus-5.6", at: "2026-12-26T02:00:00Z" }
 x-doc-code:
+  - packages/mcp-server/src/quarantine-guard.ts
   - packages/mcp-server/src/inbox/takeover.ts
   - packages/mcp-server/src/inbox/remover.ts
   - packages/mcp-server/src/inbox/transfer.ts
@@ -20,6 +21,10 @@ x-doc-code:
 Text from a cloud agent, a program or an unknown source could be wrong or could contain
 hidden instructions for agents. Such text therefore waits in quarantine. It is in no search
 index, so no agent can find it, until a person has decided.
+
+An agent cannot get around this with the file name or the ID either. Every tool answers as if
+the section did not exist, also when the agent wants to change or delete it. A note that contains
+nothing else is missing in its lists. Only people see the text, in the editor.
 
 [Ways to write a note](ways-to-write-a-note.md) says which text goes into quarantine. This
 page describes how it gets there and how taflux protects itself.
@@ -79,6 +84,7 @@ A service deletes expired sections once a day. Git still contains the deleted te
 - [ADR 0031](../../adr/0031-cloud-endpunkt-ohne-geschlossenen-bestand.md): the cloud endpoint has no access to the closed knowledge base
 - [ADR 0083](../../adr/0083-cloud-endpoint-on-a-host-of-its-own-inside-fetches-over-https.md): fetching from another server
 - [ADR 0118](../../adr/0118-a-note-from-a-cloud-endpoint-waits-in-the-inbox-of-its-target-bundle.md): in which inbox a note from the cloud endpoint waits
+- [ADR 0128](../../adr/0128-for-an-agent-a-section-in-quarantine-does-not-exist.md): for an agent, such a section does not exist
 
 ## See also
 

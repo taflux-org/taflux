@@ -898,8 +898,15 @@ export function lazyDirectory(
    */
   settled: () => Promise<void> = () => Promise.resolve(),
 ): Directory {
+  // The first pass is awaited once and may fail: without the embedding
+  // service there is no search index, but the directory is written (ADR
+  // 0129). Whether it can be used, its own marker says (`lists`). Asked only
+  // once: a failed first pass would otherwise be made again at every opening
+  // of a note; the service tries again on its own.
+  let firstPass: Promise<void> | undefined;
   const open = async (): Promise<CatalogDirectory | undefined> => {
-    await ready();
+    firstPass ??= ready().catch(() => undefined);
+    await firstPass;
     const u = url();
     if (!u) return undefined;
     // By database and folder: the same database never serves two

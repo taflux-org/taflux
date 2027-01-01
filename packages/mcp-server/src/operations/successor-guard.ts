@@ -48,6 +48,7 @@ export async function assertSuccessorHolds(
   if (found.stage === "dangling" || !found.file) throw missing();
   const rights = await actingRights(fs, actor);
   if (!rights.mayRead(found.file)) throw missing();
+  if (actor !== "human" && found.quarantined) throw missing();
 
   if (found.file === own.file && ref.sectionId === own.sectionId) {
     throw new WriteRuleError(`a section cannot be superseded by itself`, { reason: "successor_self" });
