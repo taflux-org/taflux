@@ -67,6 +67,20 @@ x-search-env: &search-env
   TAFLUX_RERANK_WHEN: ${TAFLUX_RERANK_WHEN:-different-hits}
   TAFLUX_RERANK_API_KEY: ${TAFLUX_MODEL_API_KEY:?set it in .env}
 
+# How much an agent gets with one answer (ADR 0130, ADR 0131, ADR 0134). Only
+# the size: what it may see is decided by the endpoint. For both agent
+# endpoints; compose.cloud-host-search.yaml repeats it.
+x-agent-limits: &agent-limits
+  TAFLUX_SEARCH_DETAIL: ${TAFLUX_SEARCH_DETAIL:-edges}
+  TAFLUX_SEARCH_CHARS: ${TAFLUX_SEARCH_CHARS:-10000}
+  TAFLUX_SEARCH_WHOLE: ${TAFLUX_SEARCH_WHOLE:-1500}
+  TAFLUX_SEARCH_HITS: ${TAFLUX_SEARCH_HITS:-10}
+  TAFLUX_SEARCH_EXCERPT: ${TAFLUX_SEARCH_EXCERPT:-300}
+  TAFLUX_READ_SECTIONS: ${TAFLUX_READ_SECTIONS:-20}
+  TAFLUX_READ_CHARS: ${TAFLUX_READ_CHARS:-12000}
+  TAFLUX_READ_CHARS_MAX: ${TAFLUX_READ_CHARS_MAX:-40000}
+  TAFLUX_READ_EDGES: ${TAFLUX_READ_EDGES:-10}
+
 # The person on whose behalf the agent endpoints act (ADR 0051): the one of
 # their own (TAFLUX_AGENT_PERSON_*), otherwise the same as in the editor.
 # Without a person an agent endpoint does not start, except in the profile
@@ -193,7 +207,7 @@ services:
       TAFLUX_HTTP_PORT: "8848"
       # Search like all services, plus the way to the index service. A list,
       # because YAML allows the key `<<` only once per mapping.
-      <<: [*search-env, *indexer-client, *agent-person]
+      <<: [*search-env, *agent-limits, *indexer-client, *agent-person]
       TAFLUX_INDEX: postgres
       TAFLUX_PG_URL: postgres://taflux_closed:${TAFLUX_PG_CLOSED_PASSWORD:?set it in .env}@postgres:5432/taflux_closed
       # As at taflux-editor.
@@ -244,7 +258,7 @@ services:
       # Search like all services, but NO way to the index service: the cloud
       # endpoint calls nobody in the closed area; with TAFLUX_INDEXER_URL it
       # does not start.
-      <<: [*search-env, *agent-person]
+      <<: [*search-env, *agent-limits, *agent-person]
       # A database of its own, credentials of its own, read only, only with
       # read-write: the cloud endpoint cannot read the most closed index at
       # the database level. The number of sections its space holds back it

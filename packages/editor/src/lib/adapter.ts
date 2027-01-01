@@ -379,12 +379,3 @@ export interface QuarantineItem {
 export interface QuarantineView {
   items: QuarantineItem[];
 }
-
-export interface SearchResult {
-  hits: SearchHit[];
-  toc: {
-    file: string;
-    sections: { section_id: string; title: string; depth: number }[];
-  }[];
-  trust_signal?: "weak_match";
-}

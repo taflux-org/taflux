@@ -18,11 +18,13 @@ import {
   SectionChangedError,
   SectionNotFoundError,
   type SectionState,
+  sectionChecksum,
   setHeading,
   WriteRuleError,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
 import { withoutQuarantine } from "../quarantine-guard.js";
+import { assertAsRead } from "./as-read.js";
 import { parseForWrite } from "./notes.js";
 import { withUniqueIds } from "./unique-ids.js";
 import { finalizeWrite, loadVocabulary } from "./write-path.js";
@@ -70,6 +72,8 @@ export interface SetHeadingResult {
   reopens: string[];
   commit?: string;
   state?: SectionState;
+  /** Of the section as written, for the next change to it (ADR 0132). */
+  checksum?: string;
 }
 
 /** Parent section of every section, from heading levels (as relations do). */
@@ -105,6 +109,7 @@ export async function setHeadingOp(
     base_title?: string;
     /** The heading level as the caller read it (ADR 0019). */
     base_level?: number;
+    checksum?: string;
   },
 ): Promise<SetHeadingResult> {
   const md = await fs.readFile(args.file);
@@ -120,6 +125,7 @@ export async function setHeadingOp(
       listSections(doc).map((s) => s.id),
     );
   }
+  assertAsRead(args.file, before, { checksum: args.checksum });
   // «Changed in the meantime» (ADR 0019): someone renamed or moved the
   // heading after the caller read it. Checked for the preview too, so the
   // preview never describes a change from a state that is gone. Titles are
@@ -253,6 +259,7 @@ export async function setHeadingOp(
         }
       : null,
     commit,
+    checksum: sectionChecksum(getSection(written, args.section_id)?.title ?? after.title, after.body),
     // biome-ignore lint/style/noNonNullAssertion: the commit gate refuses a section without a state line, so the written file has one for it.
     state: getSectionState(noteStateOf(written), args.section_id)!,
   };

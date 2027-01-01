@@ -81,7 +81,7 @@ async function as(actor: "agent" | "human") {
       // What these tests read; a field that is missing fails the test.
       structuredContent: Record<string, unknown> & {
         notes: { file: string; unaddressed?: number; outside_bundles?: boolean }[];
-        sections: { id: string; title: string }[];
+        sections: { id: string; section_id?: string; title: string }[];
         items: unknown;
         section_ids: unknown;
         unaddressed: unknown;
@@ -120,7 +120,8 @@ describe("reading shows an agent nothing without a stored id", () => {
     const a = (await agent("read_note", { file: SPESEN })).structuredContent;
     const b = (await agent("read_note", { file: SPESEN })).structuredContent;
     expect(a.sections.map((s) => s.title)).not.toContain("Taxi");
-    expect(a.sections.map((s) => s.id)).toEqual(b.sections.map((s) => s.id));
+    expect(a.sections.length).toBeGreaterThan(0);
+    expect(a.sections.map((s) => s.section_id)).toEqual(b.sections.map((s) => s.section_id));
     expect(a.unaddressed).toBeUndefined();
   });
 

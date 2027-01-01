@@ -1,7 +1,9 @@
 import {
+  type IndexPort,
   isFilteringSpace,
   type ModelDisclosure,
   modelDisclosureFor,
+  type PrecedenceNotHere,
   type ReadableBundles,
 } from "@taflux/knowledge-store";
 import { type DeliveryRecord, type ModelFinding, modelFinding } from "../delivery.js";
@@ -54,4 +56,22 @@ export async function resolveDisclosure(ctx: ToolContext): Promise<ModelDisclosu
   } catch {
     return "L0";
   }
+}
+
+/**
+ * At which hits, or sections read, this endpoint lacks an exception or a contradiction (ADR
+ * 0114). The index service has written no more than the disclosure level
+ * allows; the level is applied here again, so that a level just lowered
+ * holds before the index service has read the commit. A list that cannot
+ * be read (an index service of an older version) gives no hint, as before.
+ */
+export async function notHereAt(
+  ctx: ToolContext,
+  index: IndexPort,
+  hits: readonly { file: string; section_id: string }[],
+): Promise<Map<string, PrecedenceNotHere>> {
+  const level = await resolveDisclosure(ctx);
+  if (level === "L0" || !index.precedenceNotHere) return new Map();
+  const found = await index.precedenceNotHere(hits).catch(() => new Map<string, PrecedenceNotHere>());
+  return level === "L1" ? new Map([...found.keys()].map((key) => [key, {}])) : found;
 }

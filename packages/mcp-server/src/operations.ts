@@ -76,7 +76,6 @@ export {
   type NoteListing,
   type NoteView,
   readNote,
-  readSection,
   type SectionDerived,
   type SectionView,
   withPreviousBodies,

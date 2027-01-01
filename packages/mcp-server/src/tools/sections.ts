@@ -1,5 +1,13 @@
+import {
+  readableBundlesFor,
+  SectionChangedError,
+  SectionNotFoundError,
+  sectionChecksum,
+} from "@taflux/knowledge-store";
 import { z } from "zod";
-import { applyProposalOp, proposeChangeOp } from "../inbox/proposals.js";
+import { loadBundleMap } from "../bundle-registry.js";
+import { applyProposalOp, bodyHash, proposeChangeOp } from "../inbox/proposals.js";
+import { fitsChecksum } from "../operations/as-read.js";
 import { removeSourceOp, setSourceOp } from "../operations/sources.js";
 import {
   createSectionOp,
@@ -9,8 +17,11 @@ import {
   setSectionStateOp,
   type TypeDecision,
 } from "../operations.js";
-import type { ToolContext } from "./context.js";
+import { offers, PROFILES } from "../tool-registry.js";
+import { baseBodyInput, checksumInput } from "./as-read-input.js";
+import { askerOf, type ToolContext } from "./context.js";
 import {
+  checksumLine,
   fail,
   footnotesLine,
   ok,
@@ -27,6 +38,14 @@ import {
  * headings.
  */
 export function registerSectionTools(reg: RegisterTool, ctx: ToolContext): void {
+  // An endpoint that only takes text in has nothing to compare with, and its
+  // programs never got a checksum: they say what they mean to replace.
+  const reads = offers(
+    { actor: ctx.actor, profile: ctx.profile ?? PROFILES.read_write, space: ctx.trustSpace },
+    "read_sections",
+  );
+  const sent = { checksum: checksumInput(ctx), base_body: z.string() as z.ZodType<string | undefined> };
+  const from = (reads ? { checksum: sent.checksum } : { base_body: sent.base_body }) as unknown as typeof sent;
   reg(
     "propose_change",
     {
@@ -36,13 +55,16 @@ export function registerSectionTools(reg: RegisterTool, ctx: ToolContext): void 
         "changes: the proposal waits, in quarantine, until a person takes it " +
         "over or discards it in the editor. Give the section as the search " +
         "hit names it (`file`, `section_id`), the full new text (`body`), " +
-        "the text you saw (`base_body`, from the hit; if the section has " +
-        "changed since, the person sees that), and why (`reason`).",
+        (reads
+          ? "the `checksum` that came with the text when you read it"
+          : "the text it is meant to replace (`base_body`)") +
+        ", and why (`reason`). If the section changes before a person " +
+        "decides, she sees that.",
       inputSchema: {
         file: z.string(),
         section_id: z.string(),
         body: z.string(),
-        base_body: z.string(),
+        ...from,
         reason: z.string().optional(),
       },
     },
@@ -64,7 +86,9 @@ export function registerSectionTools(reg: RegisterTool, ctx: ToolContext): void 
             file: args.file,
             section_id: args.section_id,
             body: args.body,
-            base_body: args.base_body,
+            base: reads
+              ? await readHere(ctx, args.file, args.section_id, args.checksum ?? "")
+              : bodyHash(args.base_body ?? ""),
             ...(args.reason ? { reason: args.reason } : {}),
           },
           q,
@@ -281,6 +305,7 @@ export function registerSectionTools(reg: RegisterTool, ctx: ToolContext): void 
               `say enough. `
             : "") +
           `state: ${JSON.stringify(result.state)}` +
+          checksumLine(result.checksum) +
           rewrittenLinksLine(result.rewritten_links) +
           footnotesLine(result.footnotes, result.added_sources) +
           (result.review_flag ? ` — REVIEW NEEDED: ${result.review_flag.reason}. ${result.review_flag.action}` : "") +
@@ -311,6 +336,7 @@ export function registerSectionTools(reg: RegisterTool, ctx: ToolContext): void 
           state: result.state,
           derived: result.derived,
           body: result.body,
+          ...(result.checksum ? { checksum: result.checksum } : {}),
           ...(result.rewritten_links.length ? { rewritten_links: result.rewritten_links } : {}),
           ...(result.footnotes ? { footnotes: result.footnotes } : {}),
           ...(result.added_sources ? { added_sources: result.added_sources } : {}),
@@ -429,7 +455,7 @@ export function registerSectionTools(reg: RegisterTool, ctx: ToolContext): void 
         "is preserved). Refuses when another section's superseded_by still points " +
         "at the target, listing the referrers — resolve those first. " +
         WRITE_RULES_NOTE,
-      inputSchema: { file: z.string(), section_id: z.string() },
+      inputSchema: { file: z.string(), section_id: z.string(), checksum: checksumInput(ctx) },
     },
     async (args) => {
       try {
@@ -438,7 +464,7 @@ export function registerSectionTools(reg: RegisterTool, ctx: ToolContext): void 
           ctx.git,
           ctx.author,
           await safeIndex(ctx),
-          { file: args.file, section_id: args.section_id },
+          { file: args.file, section_id: args.section_id, checksum: args.checksum },
           ctx.actor,
         );
         const text = `Deleted ${result.file}#${result.section_id} in commit ${result.commit}.`;
@@ -475,14 +501,8 @@ export function registerSectionTools(reg: RegisterTool, ctx: ToolContext): void 
         file: z.string(),
         section_id: z.string(),
         body: z.string(),
-        base_body: z
-          .string()
-          .optional()
-          .describe(
-            "The section body as you read it, before your change. If given " +
-              "and the stored body differs (someone saved in between), " +
-              "nothing is written and the error is section_changed.",
-          ),
+        checksum: checksumInput(ctx),
+        ...baseBodyInput(ctx),
       },
     },
     async (args) => {
@@ -491,13 +511,15 @@ export function registerSectionTools(reg: RegisterTool, ctx: ToolContext): void 
           file: args.file,
           section_id: args.section_id,
           body: args.body,
-          ...(args.base_body !== undefined ? { base_body: args.base_body } : {}),
+          base_body: args.base_body,
+          checksum: args.checksum,
         });
         const text =
           `Promoted ${result.promoted.length} heading(s) out of ` +
           `${result.file}#${result.section_id}: ` +
-          result.promoted.map((p) => `${p.section_id} (h${p.level}) "${p.title}"`).join(", ") +
+          result.promoted.map((p) => `${p.section_id} (h${p.level}) "${p.title}", checksum ${p.checksum}`).join(", ") +
           ` in commit ${result.commit}.` +
+          checksumLine(result.checksum) +
           rewrittenLinksLine(result.rewritten_links);
         return ok(text, { ...result });
       } catch (err) {
@@ -526,6 +548,7 @@ export function registerSectionTools(reg: RegisterTool, ctx: ToolContext): void 
         section_id: z.string(),
         title: z.string().optional().describe("New heading text, one line; inline Markdown allowed."),
         level: z.number().int().min(1).max(6).optional().describe("New heading level 1–6; the subsections move along."),
+        checksum: checksumInput(ctx),
         confirm: z.boolean().optional().describe("true writes; absent or false only previews."),
         base_title: z
           .string()
@@ -550,6 +573,7 @@ export function registerSectionTools(reg: RegisterTool, ctx: ToolContext): void 
           section_id: args.section_id,
           ...(args.title !== undefined ? { title: args.title } : {}),
           ...(args.level !== undefined ? { level: args.level } : {}),
+          checksum: args.checksum,
           ...(args.confirm !== undefined ? { confirm: args.confirm } : {}),
           ...(args.base_title !== undefined ? { base_title: args.base_title } : {}),
           ...(args.base_level !== undefined ? { base_level: args.base_level } : {}),
@@ -571,7 +595,8 @@ export function registerSectionTools(reg: RegisterTool, ctx: ToolContext): void 
         }
         const text = result.preview
           ? `Preview, nothing written: ${parts.join("; ")}. Call again with confirm: true to write it.`
-          : `Changed ${result.file}#${result.section_id}: ${parts.join("; ")} ` + `in commit ${result.commit}.`;
+          : `Changed ${result.file}#${result.section_id}: ${parts.join("; ")} in commit ${result.commit}.` +
+            checksumLine(result.checksum);
         return ok(text, { ...result });
       } catch (err) {
         return fail(err);
@@ -655,4 +680,23 @@ export function registerSectionTools(reg: RegisterTool, ctx: ToolContext): void 
       }
     },
   );
+}
+
+/**
+ * The checksum a proposal keeps, if the section is still in this endpoint's
+ * database as the agent read it: a stale one is refused now, while the agent
+ * can still read again. The database may itself be a moment behind; taking the
+ * proposal over compares once more, with the note (`applyProposalOp`).
+ *
+ * A section that is not in the database is answered as by `read_sections`, whatever
+ * the reason: this says nothing about what the endpoint must not have.
+ */
+async function readHere(ctx: ToolContext, file: string, section_id: string, checksum: string): Promise<string> {
+  const index = await ctx.getIndex();
+  if (!index.readSections) throw new Error("this index cannot read sections by address");
+  const readable = readableBundlesFor(await loadBundleMap(ctx.fs), askerOf(ctx));
+  const [section] = await index.readSections([{ file, section_id }], readable);
+  if (!section) throw new SectionNotFoundError(file, section_id, []);
+  if (!fitsChecksum(checksum, section)) throw new SectionChangedError(file, section_id, "checksum");
+  return sectionChecksum(section.title, section.body);
 }

@@ -44,6 +44,16 @@ services:
       TAFLUX_FTS_EXTRA_STOPWORDS: ${TAFLUX_FTS_EXTRA_STOPWORDS:-wer,wann,warum,wieso,weshalb,woher,wohin,beim,ans,aufs,durchs,fürs,übers,ums,vors,unterm,hinterm,dass}
       # Without a graphics card, a second model would make every search slow.
       TAFLUX_RERANKER: none
+      # How much an agent gets with one answer (compose.yaml, x-agent-limits).
+      TAFLUX_SEARCH_DETAIL: ${TAFLUX_SEARCH_DETAIL:-edges}
+      TAFLUX_SEARCH_CHARS: ${TAFLUX_SEARCH_CHARS:-10000}
+      TAFLUX_SEARCH_WHOLE: ${TAFLUX_SEARCH_WHOLE:-1500}
+      TAFLUX_SEARCH_HITS: ${TAFLUX_SEARCH_HITS:-10}
+      TAFLUX_SEARCH_EXCERPT: ${TAFLUX_SEARCH_EXCERPT:-300}
+      TAFLUX_READ_SECTIONS: ${TAFLUX_READ_SECTIONS:-20}
+      TAFLUX_READ_CHARS: ${TAFLUX_READ_CHARS:-12000}
+      TAFLUX_READ_CHARS_MAX: ${TAFLUX_READ_CHARS_MAX:-40000}
+      TAFLUX_READ_EDGES: ${TAFLUX_READ_EDGES:-10}
     volumes:
       - type: bind
         source: ${TAFLUX_HTTPS_DIR}/ca

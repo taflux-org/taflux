@@ -56,7 +56,7 @@ const ENTRIES_OF_VERSION: Record<number, string> = {
   9: "dbf1f83ec7c02eae3582c2ebdb12b1129b0ab7939411ce0c8a9b9f92eee446f6",
 };
 const ROWS_OF_LAYOUT: Record<number, string> = {
-  10: "6ade094ef404d7200b660647ea9bfa76af9cb1d23843b90c18df9fd9da250797",
+  11: "3b6e4dddf1f13ed2a46eb6a6efc48c2c020bb6ef6da717f9ca9df60cd41c7bb9",
 };
 
 const POLICY = parseTrustSpaces(`---

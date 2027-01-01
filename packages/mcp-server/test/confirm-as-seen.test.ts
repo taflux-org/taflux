@@ -42,8 +42,8 @@ async function call(name: string, args: Record<string, unknown>, actor: "human" 
 }
 
 /** The section as `read_note` gives it: what the editor shows and holds. */
-async function open(actor: "human" | "agent" = "human"): Promise<Section> {
-  const r = await call("read_note", { file: FILE }, actor);
+async function open(): Promise<Section> {
+  const r = await call("read_note", { file: FILE });
   expect(r.isError, JSON.stringify(r)).toBeFalsy();
   return (r.structuredContent!.sections as Section[]).find((s) => s.id === ID)!;
 }
@@ -104,7 +104,10 @@ describe("confirming what was on the screen", () => {
 
 describe("the checksum is for people", () => {
   it("read_note gives it to a person, and to no agent", async () => {
-    expect((await open("human")).seen_hash).toMatch(/^sha256:[0-9a-f]{64}$/);
-    expect(await open("agent")).not.toHaveProperty("seen_hash");
+    expect((await open()).seen_hash).toMatch(/^sha256:[0-9a-f]{64}$/);
+    const agent = await call("read_note", { file: FILE }, "agent");
+    expect(agent.isError).toBeFalsy();
+    expect(JSON.stringify(agent)).toContain(ID);
+    expect(JSON.stringify(agent)).not.toContain("seen_hash");
   });
 });

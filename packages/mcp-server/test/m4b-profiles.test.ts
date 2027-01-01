@@ -146,7 +146,8 @@ describe("the CI assurances", () => {
     // rename_bundle_folder and delete_bundle (ADR 0088); 77 with set_source
     // and remove_source (ADR 0100); 78 with browse_notes (ADR 0101); 76
     // without list_deliveries and get_delivery_status (ADR 0112); 77 with
-    // delete_my_area (ADR 0124).
+    // delete_my_area (ADR 0124); read_sections took the place of
+    // read_section (ADR 0130).
     expect(names).toHaveLength(77);
   });
 });

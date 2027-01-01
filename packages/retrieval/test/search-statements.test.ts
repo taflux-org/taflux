@@ -94,7 +94,14 @@ describe("a search reads its candidates with a fixed number of statements", () =
   it("as many statements with few candidates as with many; hits complete, nothing unreadable", async () => {
     const few = await indexWith(1); // 2 readable notes, 4 readable sections
     const many = await indexWith(12); // 24 readable notes, 48 readable sections
-    const ask = (index: PostgresVecIndex) => index.query("zebra crossing", { bundles: AGENT, limit: 10 });
+    const ask = (index: PostgresVecIndex) =>
+      index.query("zebra crossing", {
+        bundles: AGENT,
+        limit: 10,
+        texts: { excerpt: 60, whole: 0 },
+        context: true,
+        starts: 3,
+      });
 
     // Warm: the first call of an index creates its schema.
     await ask(few);
@@ -120,19 +127,10 @@ describe("a search reads its candidates with a fixed number of statements", () =
     for (const sql of manySql) expect(sql).toMatch(/readers_key = ANY/);
 
     for (const res of [fewHits!, manyHits!]) {
-      // Nothing from the closed bundle, neither as hit nor in the contents.
+      // Nothing from the closed bundle.
       expect(res.hits.filter((h) => h.file.startsWith("b/closed/"))).toEqual([]);
-      expect(res.toc.filter((t) => t.file.startsWith("b/closed/"))).toEqual([]);
-      // The best three carry their bodies, the rest not.
-      expect(res.hits.slice(0, 3).every((h) => typeof h.body === "string" && h.body.includes("zebra"))).toBe(true);
-      expect(res.hits.slice(3).every((h) => h.body === undefined)).toBe(true);
-      // One table of contents per hit file, with both sections in order.
-      const files = [...new Set(res.hits.map((h) => h.file))];
-      expect(res.toc.map((t) => t.file)).toEqual(files);
-      for (const t of res.toc) {
-        const stem = t.file.replace(/^b\/(\w+)\/n(\d+)\.md$/, "sec-$1-$2");
-        expect(t.sections.map((s) => s.section_id)).toEqual([`${stem}-1`, `${stem}-2`]);
-      }
+      // Each hit has its own excerpt, from one statement for all of them.
+      expect(res.hits.every((h) => h.body === undefined && h.excerpt?.text.includes("zebra"))).toBe(true);
     }
   });
 

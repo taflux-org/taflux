@@ -21,6 +21,7 @@ import {
   WriteRuleError,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
+import { fitsChecksum } from "../operations/as-read.js";
 import { quarantineStamp, UNKNOWN_TYPE } from "../operations/create-section.js";
 import { inboxPathFor } from "../operations/inbox.js";
 import { parseForWrite, readView } from "../operations/notes.js";
@@ -41,8 +42,9 @@ import { writeSection } from "../operations/write-section.js";
  * into the section, checked against the hash, ADR 0019, and the proposal
  * is removed) or discards it as any quarantined note.
  *
- * The cloud endpoint cannot check that the section exists: after Schritt 11
- * it has no main repository. Taking over checks it.
+ * The endpoint has no main repository (Schritt 11). One that reads compares
+ * with its own database first (tools/sections.ts); taking over always
+ * compares with the note itself.
  */
 
 const REF_RE = /^[^\s#]{1,400}\.md#sec-[a-z0-9-]{1,40}$/;
@@ -53,13 +55,23 @@ export function bodyHash(body: string): string {
   return createHash("sha256").update(normal).digest("hex");
 }
 
+/**
+ * Whether a section is still what a proposal was made for. Two forms of
+ * `proposal_base`: the checksum of title and text, from an endpoint that reads
+ * (ADR 0132), and `bodyHash`, from one that only writes and from every proposal
+ * made before.
+ */
+export function unchangedSince(base: string, section: { title: string; body: string }): boolean {
+  return base.length === 12 ? fitsChecksum(base, section) : base === bodyHash(section.body);
+}
+
 /** Whether header values of a proposal are well-formed (also at takeover). */
 export function validProposal(n: NoteState): n is NoteState & { proposal_for: string; proposal_base: string } {
   return (
     typeof n.proposal_for === "string" &&
     REF_RE.test(n.proposal_for) &&
     typeof n.proposal_base === "string" &&
-    /^[0-9a-f]{64}$/.test(n.proposal_base) &&
+    /^(?:[0-9a-f]{12}|[0-9a-f]{64})$/.test(n.proposal_base) &&
     (n.proposal_reason === undefined || (n.proposal_reason.length <= 500 && !/[\r\n]/.test(n.proposal_reason)))
   );
 }
@@ -69,8 +81,8 @@ export interface ProposeChangeArgs {
   section_id: string;
   /** The new text of the section. */
   body: string;
-  /** The text the agent saw (from the search hit). */
-  base_body: string;
+  /** What the proposer read: the checksum of the section, or `bodyHash` of its text (`unchangedSince`). */
+  base: string;
   reason?: string;
 }
 
@@ -140,7 +152,7 @@ export async function proposeChangeOp(
   assertCreateInvariants(state);
   const note: NoteState = {
     proposal_for: target,
-    proposal_base: bodyHash(args.base_body),
+    proposal_base: args.base,
     ...(reason ? { proposal_reason: reason } : {}),
     ...(cited.references.length > 0 ? { sources: tsources.filter((x) => cited.references.includes(x.id)) } : {}),
     sections: [state],
@@ -208,10 +220,12 @@ export async function applyProposalOp(
   const tmd = await fs.readFile(file);
   const current = tmd ? getSection(readView(tmd), sectionId) : undefined;
   if (!current) throw new SectionNotFoundError(file, sectionId, []);
-  if (bodyHash(current.body) !== pnote.proposal_base) {
+  if (!unchangedSince(pnote.proposal_base, current)) {
     throw new SectionChangedError(file, sectionId);
   }
-  const written = await writeSection(fs, git, author, file, sectionId, section.body, actor, false, current.body);
+  const written = await writeSection(fs, git, author, file, sectionId, section.body, actor, false, {
+    base_body: current.body,
+  });
   if (!fs.deleteFile) throw new Error("this repository cannot delete files");
   await fs.deleteFile(proposalFile);
   await git.commit(

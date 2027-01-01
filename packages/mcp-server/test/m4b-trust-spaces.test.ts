@@ -161,7 +161,7 @@ describe("two instances, one knowledge base", () => {
   });
 
   it("a loop cannot pull the section in by asking for it directly", async () => {
-    // The retrieval index is the boundary; read_section reads the working tree,
+    // The retrieval index is the boundary; read_note reads the working tree,
     // which is deliberately not what this milestone protects. The claim under
     // test is the narrow one the concept makes: no number of retrieval calls
     // finds what is not in the index.

@@ -9,7 +9,7 @@ import {
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
 import type { Directory } from "../directory.js";
-import { bodyHash, validProposal } from "../inbox/proposals.js";
+import { unchangedSince, validProposal } from "../inbox/proposals.js";
 import { isKnowledgeFile, readView } from "./notes.js";
 
 /** The target's text now, and whether it changed since the proposal. */
@@ -24,7 +24,7 @@ async function proposalTarget(
   if (!section) return { target_changed: true };
   return {
     target_body: section.body,
-    target_changed: bodyHash(section.body) !== base,
+    target_changed: !unchangedSince(base, section),
   };
 }
 

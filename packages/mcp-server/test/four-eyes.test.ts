@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
 import { pseudonymOf } from "../src/attribution.js";
 import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
 import { buildServer } from "../src/server.js";
-import { seenNow } from "./helpers.js";
+import { hasJustRead, seenNow } from "./helpers.js";
 
 /**
  * The four-eyes principle per bundle (ADR 0019), on the
@@ -82,6 +82,7 @@ async function call(
   const [ct, st] = InMemoryTransport.createLinkedPair();
   const c = new Client({ name: "t", version: "0" });
   await Promise.all([server.connect(st), c.connect(ct)]);
+  if (actor === "agent") hasJustRead(c, root);
   try {
     return (await c.callTool({ name, arguments: args })) as Result;
   } finally {

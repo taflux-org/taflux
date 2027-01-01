@@ -8,6 +8,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 
 import type { Actor, FileSystemPort, GitAuthor, GitPort, Person, TrustSpace } from "@taflux/knowledge-store";
 import { isFilteringSpace, parseTrustSpaces, resolveTrustSpace, TRUST_SPACES_PATH } from "@taflux/knowledge-store";
+import { agentInstructions } from "./agent-instructions.js";
 import { currentAttribution } from "./attribution.js";
 import { FileAuditLog, FilePersonAuditLog } from "./audit.js";
 import { type AgentTokenConfig, createAgentTokenVerifier, issuerOf } from "./auth/agent-tokens.js";
@@ -553,10 +554,8 @@ export function buildServer(config: Config): McpServer {
     }
   }
   if (config.deliveryLog) assertDeliveryLogEndpoint(config.actor ?? "agent", profile, trustSpace);
-  const server = new McpServer({
-    name: SERVER_NAME,
-    version: SERVER_VERSION,
-  });
+  const instructions = agentInstructions({ actor: config.actor ?? "agent", profile, space: trustSpace });
+  const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION }, instructions ? { instructions } : {});
   const directory =
     !folderless && trustSpace && !isFilteringSpace(trustSpace) && git instanceof SystemGit
       ? lazyDirectory(

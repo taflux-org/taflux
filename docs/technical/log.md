@@ -1,6 +1,17 @@
 # Change log
 
+## 2027-01-01
+* **Creation**: A page with the results of four local models that answered questions from a knowledge base.
+* **Update**: Docker Compose passes on how much an agent gets at once. The page about the settings says so.
+
 ## 2026-12-31
+* **Update**: A search brings the whole texts of its first hits and of what is connected to them, and names words that stand nowhere. The pages about the search, the tools, the mcp-server and the settings describe it.
+* **Update**: Corrected: the picture on the page about the mcp-server showed every endpoint with access to the Git repository. `taflux-cloud` has none and now has a picture of its own.
+* **Update**: For agents, `read_note`, `list_notes` and `list_relations` answer from the database, and `read_note` returns no texts any more. The pages about the search, the tools, the mcp-server and the database describe it.
+* **Update**: An agent changes a section only with the checksum of the text it read. The page about the tools describes it.
+* **Update**: A search returns excerpts and at most one whole text, and no headings of the notes any more. The endpoint tells an agent how to proceed. The pages about the search, the tools, the mcp-server and the settings describe it.
+* **Update**: Agents read several sections with their edges in one call, also at the cloud endpoint. `read_sections` replaces `read_section`. The pages about the tools, the search, the mcp-server and the settings describe it.
+* **Update**: Corrected: the number of tools.
 * **Update**: The editor no longer depends on the embedding model for opening and writing. The pages about the index service and the models say so.
 * **Update**: For an agent, a section in quarantine does not exist. Before, an agent at the local endpoint could read and delete it if it knew the file. The pages about the quarantine and the tools say so.
 

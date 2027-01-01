@@ -10,7 +10,7 @@
 
 /** Section ids of one answer; a section with its text is not listed under `title` again. */
 export interface DeliveredSections {
-  /** Their text, or a summary of it, was in the answer. */
+  /** Their text, or a part of it, was in the answer. */
   text: string[];
   /** Only their title was. */
   title: string[];
@@ -40,27 +40,39 @@ function sections(text: string[], title: string[]): DeliveredSections {
  */
 export const noSections: Delivers = () => ({ text: [], title: [] });
 
-/** `search_knowledge`: the hits; the other titles of their notes; the other side of an exception or contradiction. */
+/** `search_knowledge`: the hits, an excerpt counts as text; the other side of an exception or contradiction, and
+ * the connected sections that had no room, as titles. */
 export const searchHits: Delivers = (s) => {
   const hits = items(s.hits);
+  const connected = items(s.neighbours);
   return sections(
-    hits.flatMap((h) => idOf(h.section_id)),
+    [...hits, ...connected].flatMap((h) => idOf(h.section_id)),
     [
-      ...items(s.toc).flatMap((n) => items(n.sections).flatMap((x) => idOf(x.section_id))),
-      ...hits.flatMap((h) => items(h.precedence).flatMap((p) => idOf(p.other))),
+      ...[...hits, ...connected].flatMap((h) => items(h.precedence).flatMap((p) => idOf(p.other))),
+      ...items(s.left_out).flatMap((x) => idOf(x.section_id)),
     ],
   );
 };
 
-/** `read_note`. */
-export const wholeNote: Delivers = (s) =>
+/** `read_note`: how the note is built, no text (ADR 0133). */
+export const noteOutline: Delivers = (s) =>
   sections(
-    items(s.sections).flatMap((x) => idOf(x.id)),
     [],
+    items(s.sections).flatMap((x) => idOf(x.section_id)),
   );
 
-/** `read_section`. */
-export const oneSection: Delivers = (s) => sections(idOf((s.section as Item | undefined)?.id), []);
+/** `read_sections`: the texts, also of one only begun; the titles at its edges, and of those that did not fit. */
+export const readSections: Delivers = (s) => {
+  const read = items(s.sections);
+  return sections(
+    read.flatMap((x) => idOf(x.section_id)),
+    [
+      ...read.flatMap((x) => items(x.precedence).flatMap((p) => idOf(p.other))),
+      ...read.flatMap((x) => items(x.edges).flatMap((e) => idOf(e.section_id))),
+      ...items(s.left_out).flatMap((x) => idOf(x.section_id)),
+    ],
+  );
+};
 
 /** `list_relations`: the other ends. A dangling edge has no title. */
 export const relationEnds: Delivers = (s) =>

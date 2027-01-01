@@ -93,7 +93,7 @@ The script only needs `age` and `openssl`, not taflux. It prints one line per an
 | `client` | the program that asked |
 | `client_by` | who names the program: `idp` for the identity provider, `self` for the program itself, which proves nothing |
 | `person` | ID of the person on whose behalf the agent acted; the identity provider knows who it is |
-| `text` | sections whose text or summary went out |
+| `text` | sections whose text, or an excerpt of it, went out |
 | `title` | sections of which only the title went out |
 
 What somebody searched for is never in it.

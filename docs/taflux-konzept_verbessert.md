@@ -183,7 +183,7 @@ Das Feld «Markdown + Git + MCP + Supersession» ist 2026 dicht besetzt. Eine Re
 
 Zwei Konsequenzen, und beide sind gut. Erstens: Was hier commoditisiert wird, ist Souveränität als **Ort**. Unbesetzt bleibt Souveränität als **Eigenschaft des einzelnen Abschnitts** — die Stufe entscheidet über den Vertrauensraum, und dass ein Kunde drei Räume statt zwei führt, ist eine Konfigurationszeile. Zweitens: Wenn Modelle austauschbar und billig werden, wandert der Wert in den Kontext. Das ist genau die These dieses Produkts, und der Markt bestätigt sie, statt sie zu untergraben.
 
-Daraus folgt auch die Antwort auf den Kosteneinwand «lange Kontexte sind lokal zu teuer». Sie stimmt — und trifft das Gegenteil dessen, was dieses System tut: Abschnittsgranulares, kuratiertes Retrieval mit Titelzeilen für die Breite und Volltext für die Tiefe ist die Gegenmassnahme gegen aufgeblähten Input, nicht sein Beispiel. Dazu die Mengenrechnung, die ins Verkaufsgespräch gehört: Läuft der lokale Raum nur für das strengste Material, bearbeitet er einen kleinen Bruchteil der Anfragen. Das ist eine Workstation, kein Rechenzentrum.
+Daraus folgt auch die Antwort auf den Kosteneinwand «lange Kontexte sind lokal zu teuer». Sie stimmt — und trifft das Gegenteil dessen, was dieses System tut: Abschnittsgranulares, kuratiertes Retrieval mit Volltext für die besten Treffer und ihre Nachbarn und Auszügen für den Rest ist die Gegenmassnahme gegen aufgeblähten Input, nicht sein Beispiel. Dazu die Mengenrechnung, die ins Verkaufsgespräch gehört: Läuft der lokale Raum nur für das strengste Material, bearbeitet er einen kleinen Bruchteil der Anfragen. Das ist eine Workstation, kein Rechenzentrum.
 
 **Das Datenmodell ist Commodity — und das ist eine gute Nachricht.** Dass mehrere unabhängige Projekte auf dieselbe Lösung gekommen sind (Markdown im Git, abgeleiteter Index, Supersession statt Überschreiben, Statusfelder pro Einheit), validiert den Entwurf. Es heisst zugleich: «Git ist die Wahrheit», «Aktualitätsstatus», «lokal und quelloffen» taugen nicht als Verkaufsargument. Wer damit verkauft, verkauft gegen ein halbes Dutzend Apache-/MIT-lizenzierter Projekte, die es schon können.
 
@@ -1234,15 +1234,22 @@ Ergänzend zwei Hebel:
 
 Weil die Abrufeinheit der Abschnitt ist und nicht das Dokument, ist das Retrieval hier von Haus aus sparsam: Verbreitete Systeme erweitern vom Treffer auf das **Elterndokument**, weil ein Ausschnitt ohne Kontext oft unverständlich ist — bei zwei Dokumenten mit je fünf Abschnitten gehen dann zehn Abschnitte raus statt der drei getroffenen. Diese Kosten entstehen hier gar nicht erst, weil Abschnitte für sich stehen und über ihre ID auffindbar sind.
 
-**Ein Regler bleibt trotzdem sinnvoll, aber erst bei vielen Kandidaten.** Bei drei Treffern werden alle vollständig ausgeliefert — jede Staffelung spart dort wenig und riskiert eine zweite Abrufrunde. Oberhalb von etwa fünf Kandidaten kippt das Verhältnis: Dann gehen **Titelzeilen für alle** hinaus (Titel, Abschnitts-ID, eine Zeile Zusammenfassung, rund 15 Tokens pro Kandidat) und **Volltext nur für die besten zwei bis drei**. Der Agent sieht, was es sonst noch gibt, und lädt gezielt nach.
+**Die Suche folgt den Kanten ihrer ersten Treffer selbst** ([ADR 0134](adr/0134-a-search-follows-the-edges-of-its-first-hits-itself.md)). Jeder Treffer kommt mit Titel, Adresse, Zustand und Länge. Ganze Texte liefert taflux in dieser Reihenfolge mit, bis zusammen 10'000 Zeichen erreicht sind:
 
-Der Grund ist eine simple Asymmetrie: Breite kostet 15 Tokens pro Kandidat, Tiefe rund 250. Also kauft man Breite grosszügig und Tiefe gezielt. Der angenehme Nebeneffekt ist, dass die Titelzeilenliste bei wachsender Wissensbasis nur langsam wächst, während eine flache Volltext-Liste die Wahl erzwingt zwischen «mehr Kandidaten, mehr Tokens» und «weniger Kandidaten, schlechtere Trefferquote».
+1. die ersten drei Abschnitte der Wortsuche und die ersten drei der Suche nach Bedeutung,
+2. deren Ausnahmen, Widersprüche und Verfeinerungen, auch in anderen Notizen,
+3. den übergeordneten Abschnitt, die Unterabschnitte und die Nachbarn derselben Notiz,
+4. die übrigen Kanten.
 
-**Dazu das Inhaltsverzeichnis des Herkunftsdokuments.** Zu jedem gelieferten Abschnitt gehört die Liste der Geschwister-Abschnitte seines Dokuments — nur Titel und Abschnitts-ID, keine Zusammenfassungen, und **höchstens einmal pro Dokument**, auch wenn mehrere seiner Abschnitte treffen.
+Kein Text wird abgeschnitten; was nicht mehr passt, nennt die Antwort mit Titel. Die weiteren Treffer kommen mit einem Auszug von rund 300 Zeichen ([ADR 0131](adr/0131-a-search-returns-excerpts-and-at-most-one-whole-text.md)): der Stelle, an der ein gesuchtes Wort steht, sonst dem Anfang. Was dann noch fehlt, holt der Agent mit einem Aufruf von `read_sections` ([Lese-Tools](#lese-tools)).
 
-Der Nutzen ist Orientierung zu einem Bruchteil der Kosten. Ein Treffer «Kilometerpauschale PKW» allein verrät dem Agenten nicht, dass er im Spesenreglement steht, neben «Verkehrsmittel», «Übernachtung» und «Bewirtung». Mit dem Verzeichnis sieht er es und kann gezielt per ID nachladen, statt eine neue semantische Suche abzusetzen. Rund zehn Tokens je Geschwister-Abschnitt, also etwa achtzig pro Dokument — gegenüber rund 2.500 für die vollständige Erweiterung auf zwei Elterndokumente.
+Der Grund ist gemessen: Ein kleines lokales Modell liest oft nicht nach, auch wenn man es ihm sagt. Es antwortet aus den Auszügen und übersieht Ausnahmen. Die Kanten kennt taflux, also folgt taflux ihnen. Weil Abschnitte kurz sind, kostet das wenig: In der Demo haben die meisten samt allen Nachbarn weniger als 1'000 Zeichen. Starke Modelle, die von sich aus nachlesen, kommen mit Auszügen aus; darum ist der Umfang je Endpunkt einstellbar.
 
-Verzeichnis und Titelzeilenliste sind zugleich die Datengrundlage für das Vertrauenssignal (siehe unten): Steht weder unter den Kandidaten noch in den Verzeichnissen etwas Einschlägiges, lässt sich das melden, ohne je einen Volltext geladen zu haben.
+**Die Suche sagt, was es nicht gibt.** Eine Suche nach Bedeutung findet immer etwas. Kommt ein gesuchtes Wort in keinem lesbaren Abschnitt vor, nennt die Antwort es. Sonst sucht ein Modell mit immer neuen Wörtern weiter.
+
+**Ein Inhaltsverzeichnis der Notiz kommt nicht mit.** Nachbarn und Unterabschnitte sind über die Kanten schon dabei, und eine Ausnahme in einer anderen Notiz zeigt es nicht. Den Aufbau einer Notiz zeigt `read_note`.
+
+**taflux sagt dem Agenten, wie er vorgeht:** in der Anleitung beim Verbinden, in den Beschreibungen der Werkzeuge und am Ende jeder Suchantwort mit dem nächsten Schritt.
 
 ### Filter vor der Relevanz
 
@@ -1884,7 +1891,7 @@ Vier Regeln, und alle folgen dem Muster des übrigen Systems:
 - **Die KI schlägt Kanten vor, der Mensch bestätigt sie.** Eine unbestätigte Kante wirkt bereits, wird aber als Vorschlag ausgewiesen. Sie ist unkritisch, weil sie nur *hinzufügt*: im Retrieval den Suchraum, im [maschinelle Pflege](#maschinelle-pflege-erneuern-und-fortschreiben) die Verantwortungshülle. Kritisch ist allein die Gegenrichtung — eine **entfernte** Kante verkleinert die Hülle und ist deshalb dort ein rein menschlicher Akt.
 - **Eine Kante darf begründet werden.** Die Notiz ist eine Zeile, höchstens 200 Zeichen: warum die beiden zusammengehören, etwa «Intern gilt ab drei Stunden die erste Klasse; Klärung mit der Geschäftsleitung offen». Beim Agenten ist sie die Begründung seines Vorschlags, die der Prüfende liest. Die Notiz einer bestätigten Kante ändert nur ein Mensch, denn sie erklärt eine Verbindung, für die ein Mensch eingestanden ist. Sie gehört nicht zum geprüften Text: Wer nur die Notiz ändert, setzt keine Bestätigung zurück. Ist eines der beiden Enden bestätigt, fragt der Editor, ob beide erneut geprüft werden sollen; meist nicht, weil wer die Notiz schreibt, beide gerade gelesen hat.
 - **Die Abweichung von einer Regel ist die wertvollste Kante und wird zuerst gesucht.** Sie ist der Fall, den ein Embedding strukturell verfehlt: Die abweichende Regel teilt oft kein einziges Wort mit der allgemeinen. Gilt beides, ist sie eine Verfeinerung (`verfeinert`); widerspricht sie, wird `widerspricht` gesetzt, und ein Mensch macht beim Auflösen daraus eine Ausnahme (`ausnahme_von`) — direkt setzen lässt sich diese nicht (ADR 0018).
-- **Kanten dienen dem Retrieval \*und\* der Prüfung.** Im Retrieval wird der Treffer um seine Kantennachbarn erweitert (Titelzeilen, nicht Volltext — siehe [Auslieferungsumfang](#auslieferungsumfang-breite-ist-billig-tiefe-ist-teuer)). Bei einer Änderung liefert dieselbe Kantenmenge den Wirkungsradius: was mitangesehen werden muss. Im [maschinelle Pflege](#maschinelle-pflege-erneuern-und-fortschreiben) kommt eine dritte Funktion hinzu — dieselbe Kantenmenge zieht die **Autonomiegrenze**, mit typisierter Propagation je Kantenart.
+- **Kanten dienen dem Retrieval \*und\* der Prüfung.** Im Retrieval kommen Ausnahmen, Widersprüche und Verfeinerungen mit jedem Treffer mit, die übrigen Kanten beim Lesen eines Abschnitts (Titel und Adresse, nicht Volltext — siehe [Auslieferungsumfang](#auslieferungsumfang-breite-ist-billig-tiefe-ist-teuer)). Bei einer Änderung liefert dieselbe Kantenmenge den Wirkungsradius: was mitangesehen werden muss. Im [maschinelle Pflege](#maschinelle-pflege-erneuern-und-fortschreiben) kommt eine dritte Funktion hinzu — dieselbe Kantenmenge zieht die **Autonomiegrenze**, mit typisierter Propagation je Kantenart.
 
 **Abgrenzung zu Meilenstein 9, damit die beiden Ebenen nicht verschwimmen:** Kanten sind eine Beziehung zwischen Abschnitten und dienen dem Finden. Tripel sind eine Aussage über Fakten und dienen dem deterministischen Widerspruch. Das eine ist billig und früh, das andere teuer und spät.
 
@@ -2125,13 +2132,17 @@ Die drei heiklen Operationen — Löschen, Neu-Erstellen, Teilen — dürfen **n
 
 ### Lese-Tools
 
-`list_notes`, `read_note`, `read_section`, `search_knowledge` — letzteres mit den Parametern für Modus (permissiv/strict) und Gültigkeitsfilter. **Der Modus ist keine freie Wahl des Agenten.** Seine Untergrenze steht im [Endpunkt](#der-retrieval-modus-schalter), den der Mensch über die Profilwahl bestimmt; der Parameter am Werkzeug darf sie höchstens **verschärfen** (permissiv → strict), nie lockern. Und er kann sie nicht lockern, weil ein strict-Endpunkt das Unbestätigte gar nicht ausliefert — es ist eine Eigenschaft der Verbindung, keine Prüfung einer Behauptung. Andernfalls wäre der strict-Modus im Audit-Kontext eine Bitte an das Modell statt einer Zusage an den Prüfer.
+`list_notes`, `read_note`, `read_sections`, `search_knowledge` — letzteres mit den Parametern für Modus (permissiv/strict) und Gültigkeitsfilter. **Der Modus ist keine freie Wahl des Agenten.** Seine Untergrenze steht im [Endpunkt](#der-retrieval-modus-schalter), den der Mensch über die Profilwahl bestimmt; der Parameter am Werkzeug darf sie höchstens **verschärfen** (permissiv → strict), nie lockern. Und er kann sie nicht lockern, weil ein strict-Endpunkt das Unbestätigte gar nicht ausliefert — es ist eine Eigenschaft der Verbindung, keine Prüfung einer Behauptung. Andernfalls wäre der strict-Modus im Audit-Kontext eine Bitte an das Modell statt einer Zusage an den Prüfer.
+
+**`read_sections` liest mehrere Abschnitte in einem Aufruf** ([ADR 0130](adr/0130-agents-read-several-sections-with-their-edges-in-one-call-from-the-search-index.md)), an jedem lesenden Endpunkt und nur aus dessen eigener Datenbank. Zu jedem Abschnitt kommen seine Kanten mit: Ausnahmen, Widersprüche und Verfeinerungen vollständig, die übrigen bis zu einer Obergrenze. Was der Endpunkt nicht hat, heisst «nicht hier», ohne Grund. Die Antwort hat eine Höchstlänge; was nicht hineinpasst, wird genannt, nie still gekürzt.
+
+**Agenten erhalten alles aus der Datenbank, nie aus den Dateien** ([ADR 0133](adr/0133-agents-learn-about-notes-and-edges-from-the-database.md)). `read_note` zeigt ihnen den Aufbau einer Notiz: Abschnitte mit Zustand und Länge, Quellen und Prüfsumme, keine Texte. Was in Quarantäne liegt, lässt schon die Abfrage weg. Der Editor erhält weiterhin die ganze Notiz aus der Datei.
 
 *Nur für Menschen, für den Editor:* `find_sections`, `directory_overview`, `note_context` (aus dem Abschnittsverzeichnis, ADR 0024), `list_inbox` (die Notizen im Eingang; Agenten erfahren den Eingang weiter über `list_review_queue`) und `check_consistency` (vergleicht Suchindex und Abschnittsverzeichnis mit git, meldet nur Zahlen, ADR 0027).
 
 ### Schreib-Tools
 
-**`write_section`** — der Alltagsfall. Ersetzt den Body eines Abschnitts; ID bleibt.
+**`write_section`** — der Alltagsfall. Ersetzt den Body eines Abschnitts; ID bleibt. Ein Agent schickt die Prüfsumme des Texts mit, den er gelesen hat; hat ihn inzwischen jemand geändert, schreibt taflux nichts ([ADR 0132](adr/0132-an-agent-changes-a-section-only-with-the-checksum-of-the-text-it-read.md)). Dasselbe gilt beim Löschen, beim Ändern einer Überschrift und für Vorschläge. Der Editor schickt stattdessen den alten Text.
 
 **`set_section_state`** — setzt eine oder mehrere der sechs Achsen. Validiert die erlaubten Übergänge (siehe Tabellen oben) und verweigert unzulässige Wechsel mit Begründung. Herabstufungen der Klassifizierung werden zusätzlich protokolliert — auch dann, wenn sie nur relativ zur Datei-Vorgabe erfolgen.
 
@@ -2700,7 +2711,7 @@ Faustregel: Je mehr eine Aufgabe «Standard-Glue-Code» ist, desto stärker der 
 
 - `knowledge-store`-Bibliothek: Datei lesen, Frontmatter/Body trennen, Abschnitte entlang Überschriften parsen, stabile IDs vergeben/lesen, Header lesen/schreiben, Abschnitt schreiben, committen.
 - Git-Anbindung (ein Branch, direkter Commit — keine PRs).
-- MCP-Grundgerüst mit Lese-Tools (`list_notes`, `read_note`, `read_section`) und einem Schreib-Tool (`write_section`).
+- MCP-Grundgerüst mit Lese-Tools (`list_notes`, `read_note`, `read_sections`) und einem Schreib-Tool (`write_section`).
 - **Verifikation:** Ein Agent kann über MCP einen Abschnitt lesen und ändern.
 
 ***Aufwand: ~2–3 PW.*** Parsing, Serialisierung und Git-Anbindung sind gelöste Probleme. Der eigentliche Denkanteil ist das stabile ID-Schema und das saubere Abschnitts-Parsing — hier lohnt sich Sorgfalt, weil alles Spätere darauf aufbaut.
@@ -2712,7 +2723,7 @@ Faustregel: Je mehr eine Aufgabe «Standard-Glue-Code» ist, desto stärker der 
 - Alle sechs Achsen im OKF-Header (Profil `taflux-okf/2`), eine Zeile je Abschnitt; Vertrauen abgeleitet aus `verified` je Abschnitt; `tier` mit Vorgabewerten je `type`; Vorgaben werden beim Anlegen übernommen, nicht vererbt; `review_interval` und `owner` im Schema (die Zyklus-Logik darauf folgt in Meilenstein 3).
 - **`taflux demo`:** erzeugt aus einer Fixture-Beschreibung über die regulären Schreibpfade ein vollständiges Demo-Repository; dieselbe Ausgabe ist das Golden-Fixture der CI.
 - MCP-Tools `set_section_state` (mit Übergangsvalidierung), `delete_section`, `create_section`, `split_section`.
-- Retrieval: lokaler Embedder (Ollama) + `sqlite-vec` + FTS5 + RRF; Gültigkeitsfilter; Strict-/Permissiv-Schalter, an die menschliche Sitzungseinstellung gebunden; gestaffelter Auslieferungsumfang (Titelzeilen ab etwa fünf Kandidaten, Volltext für die besten); Wertgewichtung nach `type` und `tier`.
+- Retrieval: lokaler Embedder (Ollama) + `sqlite-vec` + FTS5 + RRF; Gültigkeitsfilter; Strict-/Permissiv-Schalter, an die menschliche Sitzungseinstellung gebunden; ganze Texte der ersten Treffer und ihrer Nachbarn, sonst Auszüge; Wertgewichtung nach `type` und `tier`.
 - **Belegte Antworten:** Herkunft im Rückgabeformat, Zitieranweisung im Agenten-Skill, Sprungmarke in den Editor.
 - **Commit-Gate mit CI-geprüfter OKF-Interoperabilität:** OKF-Validator plus Vokabular-Prüfung (mit Ausnahme der Pfade `_views/` und `schema/`), und ein CI-Lauf, der einen Beispiel-Bundle lintet, indiziert und abfragt und ihn durch einen unabhängigen OKF-Consumer prüft, geschrieben gegen den angepinnten Spezifikationstext ([`okf/okf-v0.3.md`](okf/okf-v0.3.md)). Dazu die Prüfung, dass die abgeleiteten Felder im Header der Zusammenfassung der Abschnitte entsprechen, wie sie [Die OKF-Abbildung](#die-okf-abbildung) beschreibt — sie werden bei jedem Schreibvorgang im selben Commit neu gerechnet und dürfen nie davon abweichen. Bewusst früh, weil ein später entdeckter Konformitätsbruch jedes bereits geschriebene Bundle beträfe.
 - **Konsultation sicherstellen:** Skill-Anweisung für beliebige Agenten, feste Konsultation in der Referenz-Integration, Hook-Rezepte als Dokumentation.
@@ -3063,7 +3074,7 @@ Die Aufwände sind Planungsgrössen, keine Zusagen. Die realistische Bandbreite 
 - **Abschnittsbildung beim Import.** Gewachsene Dokumente haben oft keine brauchbare Überschriftenstruktur; ohne sie greift die Chunk-Grenze des Systems nicht. Ob die Abschnittsbildung regelbasiert, LLM-gestützt oder halbautomatisch mit menschlicher Nachkontrolle laufen soll, ist offen — und es ist der Punkt, an dem die Importqualität steht oder fällt.
 - **Verhältnis von Importmenge zu Prüfkapazität.** Vertraglich zu koppeln, aber die Faustregel dafür fehlt. Erst nach dem ersten Importprojekt bezifferbar.
 - **Kantendichte und Vorschlagsschwelle.** Wie viele Kanten je Abschnitt vorgeschlagen werden und ab welcher Ähnlichkeit, entscheidet darüber, ob das Netz nützt oder zur Pflegelast wird. Nur am realen Korpus kalibrierbar — und der Punkt, an dem [USP 3](#die-fünf-usps) im Feld steht oder fällt.
-- **Wirkung der Kanten auf das Kontextbudget.** Die Erweiterung um Kantennachbarn ist als Titelzeilen gedacht und damit billig; ob sie bei dichten Netzen begrenzt werden muss, ist offen.
+- **Wirkung der Kanten auf das Kontextbudget.** Die Kanten kommen beim Lesen als Titel mit, bis zu zehn je Abschnitt; Ausnahmen, Widersprüche und Verfeinerungen immer alle. Ob die Grenze passt, zeigt die Messung.
 - **Stabilität der Schnittstelle, die für die Dienst-Substitution bedient wird.** Sie ist nicht als öffentliche Vertragsschnittstelle gedacht und kann sich mit dem Upstream ändern. Vor der Umsetzung am aktuellen Stand prüfen, ebenso die Unterstützung für MCP Apps.
 - **Fehlerquote der bildverstehenden Konvertierung** an realen Kundendokumenten, insbesondere bei Tabellen. Sie bestimmt, wie viel Nachkontrolle eine Übernahme braucht, und gehört in die Aufwandsschätzung eines Übernahmeprojekts.
 

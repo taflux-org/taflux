@@ -48,8 +48,8 @@ afterEach(async () => {
 
 type Res = { isError?: boolean; structuredContent?: Record<string, unknown> };
 
-async function call(name: string, args: Record<string, unknown>): Promise<Res> {
-  const { client, close } = await connect(bundle.root);
+async function call(name: string, args: Record<string, unknown>, actor?: "human"): Promise<Res> {
+  const { client, close } = await (actor ? connectAs(bundle.root, actor) : connect(bundle.root));
   try {
     return (await client.callTool({ name, arguments: args })) as Res;
   } finally {
@@ -105,20 +105,25 @@ describe("write_section makes links unambiguous (E-L4)", () => {
   // taflux rewrote a link (E-L4). Other wording still is.
   it("takes the writer's own text as base_body after a rewrite; refuses other wording", async () => {
     const first = `Siehe [Regel](${REGELN}#sec-a001).`;
-    expect((await call("write_section", { file: KUNDE, section_id: "sec-a002", body: first })).isError).toBeFalsy();
-    const again = await call("write_section", {
-      file: KUNDE,
-      section_id: "sec-a002",
-      body: "Neu.",
-      base_body: first,
-    });
+    expect(
+      (await call("write_section", { file: KUNDE, section_id: "sec-a002", body: first }, "human")).isError,
+    ).toBeFalsy();
+    const again = await call(
+      "write_section",
+      { file: KUNDE, section_id: "sec-a002", body: "Neu.", base_body: first },
+      "human",
+    );
     expect(again.isError, JSON.stringify(again)).toBeFalsy();
-    const stale = await call("write_section", {
-      file: KUNDE,
-      section_id: "sec-a002",
-      body: "Neuer.",
-      base_body: "Siehe [die Regel](/regeln.md#sec-a001).",
-    });
+    const stale = await call(
+      "write_section",
+      {
+        file: KUNDE,
+        section_id: "sec-a002",
+        body: "Neuer.",
+        base_body: "Siehe [die Regel](/regeln.md#sec-a001).",
+      },
+      "human",
+    );
     expect(stale.isError).toBe(true);
     expect(reason(stale)).toBe("section_changed");
   });

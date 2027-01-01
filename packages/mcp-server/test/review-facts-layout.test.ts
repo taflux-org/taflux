@@ -27,6 +27,8 @@ import { confirmedBy, noteText } from "./helpers.js";
  * Layout 10 (ADR 0097, ADR 0099): another header key and shorter ids. This
  * test cannot see such a change, because its note is written by the current
  * code; `index-format.test.ts` holds a note as fixed text for that.
+ * Layout 11 (ADR 0133) added two columns for agents (`notes.fingerprint`,
+ * `notes.agent_sources`); the facts did not change with it (10 before).
  */
 
 const NOTE = noteText({
@@ -146,7 +148,7 @@ describe("the review facts the directory stores", () => {
             "validity": "current",
           },
         },
-        "layout": 10,
+        "layout": 11,
       }
     `);
   });

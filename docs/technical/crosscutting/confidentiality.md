@@ -28,7 +28,8 @@ database**. An endpoint cannot deliver what it does not have, not even with a cl
 or with an error in the search.
 
 In addition, tools that could bypass the database do not exist at such an endpoint, for
-example `read_note`.
+example `read_note`. An agent reads there with `read_sections`, which takes the text from the database. A section
+that is not in it looks like one that does not exist.
 
 ## Levels
 

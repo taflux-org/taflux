@@ -90,6 +90,16 @@ export function seenHash(title: string, body: string): string {
   return `sha256:${createHash("sha256").update(seen).digest("hex")}`;
 }
 
+/**
+ * The checksum an agent gets with a section it has read whole, and sends back
+ * to change it (ADR 0130): the start of `seenHash`. 12 characters, because a
+ * small model copies 64 wrongly more often. 48 bits are plenty: it tells two
+ * versions of one section apart, and protects against nobody.
+ */
+export function sectionChecksum(title: string, body: string): string {
+  return seenHash(title, body).slice("sha256:".length, "sha256:".length + 12);
+}
+
 /** Whether a stored entry's hash is this body's: exact, or by `anchorHash`. */
 function hashMatches(hash: string, B: string, A: string): boolean {
   return hash === B || hash === A;

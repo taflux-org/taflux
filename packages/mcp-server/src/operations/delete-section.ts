@@ -14,6 +14,7 @@ import {
 } from "@taflux/knowledge-store";
 import { parseDocument as parseYamlDoc } from "yaml";
 import { loadBundleMap } from "../bundle-registry.js";
+import { assertAsRead } from "./as-read.js";
 import { parseForWrite } from "./notes.js";
 import { withUniqueIds } from "./unique-ids.js";
 import { finalizeWrite, loadVocabulary } from "./write-path.js";
@@ -67,7 +68,7 @@ export async function deleteSectionOp(
   git: GitPort,
   author: GitAuthor,
   _index: IndexPort | undefined,
-  args: { file: string; section_id: string },
+  args: { file: string; section_id: string; checksum?: string },
   actor: Actor = "agent",
 ): Promise<DeleteResult> {
   const vocab = await loadVocabulary(fs);
@@ -78,13 +79,16 @@ export async function deleteSectionOp(
     throw new SectionNotFoundError(args.file, args.section_id, []);
   }
   const { doc } = await withUniqueIds(fs, (ids) => normalizeIds(parseForWrite(md, args.file), args.file, ids));
-  if (!getSection(doc, args.section_id)) {
+  const stored = getSection(doc, args.section_id);
+  if (!stored) {
     throw new SectionNotFoundError(
       args.file,
       args.section_id,
       listSections(doc).map((s) => s.id),
     );
   }
+  // Whoever deletes has read what goes away, and not an older text of it.
+  assertAsRead(args.file, stored, { checksum: args.checksum });
   const note = noteStateOf(doc);
 
   // Throws ReferenceError_ with the referrers if anything points here.

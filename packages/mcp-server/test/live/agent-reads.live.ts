@@ -115,16 +115,15 @@ describe("an agent at taflux-local", () => {
       if (!first) throw new Error("the search found nothing: has the index service read the knowledge base?");
       say(`search_knowledge, one line, text of: ${hits.map((h) => h.section_id).join(" ")}`);
 
-      const { section } = await call<{ section: { id: string } }>("read_section", {
-        file: first.file,
-        section_id: first.section_id,
+      const { sections: read } = await call<{ sections: { section_id: string }[] }>("read_sections", {
+        sections: hits.map((h) => ({ file: h.file, section_id: h.section_id })),
       });
-      expect(section.id).toBe(first.section_id);
-      say(`read_section, one line, text of: ${section.id}`);
+      expect(read[0]?.section_id).toBe(first.section_id);
+      say(`read_sections, one line, text of: ${read.map((s) => s.section_id).join(" ")}`);
 
-      const { sections } = await call<{ sections: { id: string }[] }>("read_note", { file: NOTE });
+      const { sections } = await call<{ sections: { section_id: string }[] }>("read_note", { file: NOTE });
       expect(sections.length).toBeGreaterThan(0);
-      say(`read_note, one line, text of: ${sections.map((s) => s.id).join(" ")}`);
+      say(`read_note, one line, titles of: ${sections.map((s) => s.section_id).join(" ")}`);
 
       const { notes } = await call<{ notes: unknown[] }>("list_notes", { prefix: "brandschutz" });
       expect(notes.length).toBeGreaterThan(0);

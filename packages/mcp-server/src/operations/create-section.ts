@@ -32,6 +32,7 @@ import {
   readableBundlesFor,
   SectionNotFoundError,
   type SectionState,
+  sectionChecksum,
   type Tier,
   termsOf,
   upsertSectionState,
@@ -275,6 +276,8 @@ export interface CreateSectionResult {
   /** Trust and the other §3.2 values, derived after the write. */
   derived: SectionDerived;
   body: string;
+  /** For the next change to it (ADR 0132); not for a blind write, which cannot make one. */
+  checksum?: string;
   /** Links taflux wrote in the unambiguous form (`normalizeLinks`). */
   rewritten_links: RewrittenLink[];
   /** Footnote definitions taflux wrote, replaced or took out (ADR 0100). */
@@ -650,6 +653,7 @@ export async function createSectionOp(
   };
   // Not for a blind write: its receipt is all it learns (§3.3).
   if (!quarantine) {
+    result.checksum = sectionChecksum(getSection(writtenDoc, newId)?.title ?? args.title, body);
     if (footnotesReport(cited.changes)) result.footnotes = cited.changes;
     if (withSources.added.length > 0) result.added_sources = withSources.added;
   }

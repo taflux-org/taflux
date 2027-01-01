@@ -88,7 +88,7 @@ export interface NoteContextDeps {
   vocab?: Vocabulary;
 }
 
-function unavailable(): TafluxError {
+export function directoryUnavailable(): TafluxError {
   return new TafluxError(
     "directory_unavailable",
     "The directory is not ready (no pass of the index service yet, or " +
@@ -105,7 +105,7 @@ function unavailable(): TafluxError {
  */
 export async function fileOfSection(deps: NoteContextDeps, sectionId: string): Promise<string | undefined> {
   const lists = await deps.directory?.lists?.();
-  if (!lists) throw unavailable();
+  if (!lists) throw directoryUnavailable();
   const bundleMap = await loadBundleMap(deps.fs);
   const readable = [...readableBundlesFor(bundleMap, deps.who).ids, ""];
   const found = await lists.store.locate([sectionId], readable);
@@ -151,7 +151,7 @@ export async function committedPerDirectory(
 
 export async function noteContextOp(deps: NoteContextDeps, note: NoteView): Promise<NoteContext> {
   const lists = await deps.directory?.lists?.();
-  if (!lists) throw unavailable();
+  if (!lists) throw directoryUnavailable();
   const bundleMap = await loadBundleMap(deps.fs);
   const readable = [...readableBundlesFor(bundleMap, deps.who).ids, ""];
   const roles = roleTypes(deps.vocab);

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { PROFILES, toolsFor } from "../src/tool-registry.js";
 import { type Bundle, CONFIRMER, connectAs, makeBundle, noteText } from "./helpers.js";
 
@@ -48,7 +48,10 @@ const CALLS: Record<string, (id: string) => Record<string, unknown>[]> = {
   search_knowledge: () => [{ query: "QTEXT QHEADING QNOTETITLE" }],
   list_notes: () => [{}],
   read_note: () => [{ file: MIXED }, { file: WAITING }],
-  read_section: (id) => [{ file: MIXED, section_id: id }],
+  read_sections: (id) => [
+    { sections: [{ file: MIXED, section_id: id }] },
+    { sections: [{ file: MIXED, section_id: OPEN }] },
+  ],
   list_relations: (id) => [
     { file: MIXED, section_id: OPEN },
     { file: MIXED, section_id: LATER },
@@ -84,9 +87,14 @@ const CALLS: Record<string, (id: string) => Record<string, unknown>[]> = {
 /** What `args` itself says, taken out: an answer may repeat what the caller sent. */
 const withoutInput = (a: Answer, args: Record<string, unknown>): string => {
   let text = JSON.stringify({ c: a.content, s: a.structuredContent });
-  for (const v of Object.values(args)) {
-    const id = typeof v === "string" ? /sec-[0-9a-f]+$/.exec(v)?.[0] : undefined;
-    if (id) text = text.replaceAll(id, "");
+  for (const [id] of JSON.stringify(args).matchAll(/sec-[0-9a-f]+/g)) text = text.replaceAll(id, "");
+  // A search repeats the words it found nowhere (ADR 0134): the caller's own, and only here.
+  const nowhere = (a.structuredContent as { words_nowhere?: string[] }).words_nowhere;
+  if (nowhere) {
+    for (const w of nowhere) expect(String(args.query).split(/\s+/)).toContain(w);
+    text = text
+      .replace(`,"words_nowhere":${JSON.stringify(nowhere)}`, "")
+      .replace(`in no form: ${nowhere.map((w) => `«${w}»`).join(", ")}.`, "");
   }
   return text;
 };
@@ -146,14 +154,16 @@ describe("a section in quarantine does not exist for an agent", () => {
   it("every input that can name a section is known", async () => {
     // A new input that names a section has to go into SECTION_INPUTS
     // (quarantine-guard.ts) or be checked by its tool, as `target` and
-    // `superseded_by` are; only then does its name belong here.
-    const known = ["section_id", "after_section_id", "target", "surfaced", "superseded_by"];
+    // `superseded_by` are; only then does its name belong here. `sections`
+    // (read_sections) is read from the search index, which holds none.
+    const known = ["section_id", "after_section_id", "target", "surfaced", "superseded_by", "sections"];
     const named = new Set<string>();
     const walk = (schema: unknown): void => {
       if (schema === null || typeof schema !== "object") return;
       for (const [k, v] of Object.entries((schema as { properties?: Record<string, unknown> }).properties ?? {})) {
         if (/section|target$|surfaced|superseded/.test(k)) named.add(k);
         walk(v);
+        walk((v as { items?: unknown }).items);
       }
     };
     for (const t of (await agent.client.listTools()).tools) walk(t.inputSchema);
@@ -171,7 +181,9 @@ describe("a section in quarantine does not exist for an agent", () => {
         const other = calls(UNKNOWN)[i] as Record<string, unknown>;
         if (JSON.stringify(other) !== JSON.stringify(args)) {
           const b = await call(agent, name, other);
-          expect(a.isError, JSON.stringify(a)).toBe(true);
+          // read_sections names it among those not found; one missing
+          // section is no error there.
+          if (name !== "read_sections") expect(a.isError, JSON.stringify(a)).toBe(true);
           expect(said).toBe(withoutInput(b, other));
         }
       }
@@ -179,13 +191,36 @@ describe("a section in quarantine does not exist for an agent", () => {
     });
   }
 
+  it("a word that only a section in quarantine has stands nowhere, like one made up", async () => {
+    const ask = async (query: string) =>
+      (await call(agent, "search_knowledge", { query })).structuredContent as Record<string, unknown>;
+    expect((await ask("QTEXT")).words_nowhere).toEqual(["QTEXT"]);
+    expect((await ask("Gibtesnicht")).words_nowhere).toEqual(["Gibtesnicht"]);
+  });
+
+  it("a search that follows edges brings along nothing in quarantine, and does not say that there is more", async () => {
+    vi.stubEnv("TAFLUX_SEARCH_DETAIL", "edges");
+    const c = await connectAs(bundle.root, "agent");
+    try {
+      const a = await call(c, "search_knowledge", { query: "Later text", limit: 1 });
+      expect(a.structuredContent.hits).toMatchObject([{ section_id: LATER }]);
+      expect(a.structuredContent.neighbours).toMatchObject([{ section_id: OPEN, body: "Open text." }]);
+      expect(a.structuredContent).not.toHaveProperty("left_out");
+      const b = await call(c, "search_knowledge", { query: "Open text", limit: 10 });
+      for (const s of [...SECRETS, HIDDEN]) expect(JSON.stringify([a, b])).not.toContain(s);
+    } finally {
+      await c.close();
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("a note with nothing else in it is not there; the others keep what is open", async () => {
     const listed = (await call(agent, "list_notes", {})).structuredContent.notes as { file: string }[];
     expect(listed.map((n) => n.file)).toContain(MIXED);
     expect(listed.map((n) => n.file)).not.toContain(WAITING);
     expect((await call(agent, "read_note", { file: WAITING })).structuredContent.error?.code).toBe("not_found");
     const note = (await call(agent, "read_note", { file: MIXED })).structuredContent;
-    expect((note.sections as { id: string }[]).map((s) => s.id)).toEqual([OPEN, LATER]);
+    expect((note.sections as { section_id: string }[]).map((s) => s.section_id)).toEqual([OPEN, LATER]);
     const queue = (await call(agent, "list_review_queue", {})).structuredContent;
     expect((queue.inbox as { file: string }[]).map((n) => n.file)).not.toContain(INBOX);
   });
@@ -206,7 +241,6 @@ describe("a section in quarantine does not exist for an agent", () => {
     expect(JSON.stringify(await call(human, "list_relations", { file: MIXED, section_id: OPEN }))).toContain(
       "QHEADING",
     );
-    expect((await call(human, "read_section", { file: MIXED, section_id: HIDDEN })).isError).not.toBe(true);
     const gone = await call(human, "delete_section", { file: MIXED, section_id: HIDDEN });
     expect(gone.isError, JSON.stringify(gone)).not.toBe(true);
   });

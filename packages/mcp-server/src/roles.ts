@@ -110,7 +110,7 @@ export const ROLE_RULES: Readonly<Record<string, RoleRule>> = {
   similar_sections: { need: "none" },
   list_notes: { need: "none" },
   read_note: { need: "none" },
-  read_section: { need: "none" },
+  read_sections: { need: "none" },
   list_relations: { need: "none" },
   list_review_queue: { need: "none" },
   find_sections: { need: "none" },

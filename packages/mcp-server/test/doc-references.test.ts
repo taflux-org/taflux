@@ -103,6 +103,8 @@ function scan(check: (line: string, push: (what: string) => void) => void): Find
   return out;
 }
 
+const DEMO_EXAMPLES = readdirSync(ROOT).some((f) => f.startsWith(".env.example."));
+
 const show = (fs: Finding[]) => fs.map((x) => `${x.file}:${x.line}: ${x.what}`).join("\n");
 
 describe("references from the code into docs/", () => {
@@ -157,8 +159,12 @@ describe("references from the code into docs/", () => {
             const push = (what: string) => bad.push({ file: rel, line: i + 1, what });
             // A published document never links a handover: not in the repository.
             if (to.startsWith("docs/uebergabe/")) push(`${target}: link to a handover`);
-            else if (!existsSync(abs)) push(`${target}: no such file`);
-            else if (anchor?.startsWith("tfx-") && !anchorsOf.get(to)?.has(anchor)) {
+            else if (!existsSync(abs)) {
+              // The Docker build gets none of the example files of the demos
+              // (.dockerignore). If one is there, all links are checked.
+              if (!DEMO_EXAMPLES && to.startsWith(".env.example.")) continue;
+              push(`${target}: no such file`);
+            } else if (anchor?.startsWith("tfx-") && !anchorsOf.get(to)?.has(anchor)) {
               push(`${target}: no such anchor`);
             }
           }

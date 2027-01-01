@@ -129,7 +129,7 @@ describe("a public model files knowledge, and it lands", () => {
       expect(names).toContain("propose_change");
       // …and still none of the tools that read past the index.
       expect(names).not.toContain("read_note");
-      expect(names).not.toContain("read_section");
+      expect(names).toContain("read_sections");
       expect(names).not.toContain("list_notes");
     } finally {
       await cloud.close();

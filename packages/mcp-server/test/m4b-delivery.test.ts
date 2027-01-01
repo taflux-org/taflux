@@ -190,7 +190,15 @@ describe("the count is real, not decoration", () => {
       // the visible hits legitimately carry scores, and a blanket search for
       // "score" would flag those and prove nothing about the finding.
       expect(new Set(Object.keys(structured))).toEqual(
-        new Set(["hits", "toc", "omissions_checked", "possible_omissions", "potential_omissions", "omission_reason"]),
+        new Set([
+          "hits",
+          // The caller's own words that stand in none of the sections here (ADR 0134).
+          "words_nowhere",
+          "omissions_checked",
+          "possible_omissions",
+          "potential_omissions",
+          "omission_reason",
+        ]),
       );
       const blob = JSON.stringify(structured) + text;
       expect(blob).not.toContain(SECRET_ID);

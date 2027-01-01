@@ -15,16 +15,15 @@ import {
   noteStateOf,
   nowIso,
   replaceSectionBody,
-  SectionChangedError,
   SectionNotFoundError,
   type SectionState,
-  sameSectionText,
+  sectionChecksum,
   upsertSectionState,
-  withoutLinkAddresses,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
 import { NoteStore } from "../relations-sync.js";
 import { actingRights } from "./acting-rights.js";
+import { type AsRead, assertAsRead } from "./as-read.js";
 import { assertNoOpenContradiction, mayReadForRefusal, openContradictions } from "./contradictions.js";
 import { assertNotSaveAndConfirm } from "./four-eyes.js";
 import { derivedOf, parseForWrite, type SectionDerived } from "./notes.js";
@@ -42,6 +41,8 @@ export interface WriteResult {
   section_id: string;
   commit: string;
   body: string;
+  /** Of the section as written, for the next change to it (ADR 0132). */
+  checksum: string;
   assigned_ids: string[];
   /** Links taflux wrote in the unambiguous form (`normalizeLinks`). */
   rewritten_links: RewrittenLink[];
@@ -64,13 +65,10 @@ export interface WriteResult {
  *  - A human save clears `previous`: the person has seen the current text.
  *  - The editor's "Save + Mark reviewed" (`confirm`) confirms the new text in
  *    the same commit, through the same library act as `confirm_section`.
- *  - `baseBody`, when given, is the text the writer started from. If the
- *    stored body no longer matches it, nothing is written
- *    (`SectionChangedError`, ADR 0019): someone else saved in between, and
- *    this save would replace their text without anyone noticing. Checked
- *    while the write lock is held (the tool runs under it), so no third save
- *    can slip in between the check and the commit. Optional, so agents and
- *    scripts written before it keep working; the editor always sends it.
+ *  - `read`, when given, says what the writer started from. If the stored
+ *    section no longer matches it, nothing is written (`assertAsRead`):
+ *    someone else saved in between, and this save would replace their text
+ *    without anyone noticing.
  */
 export async function writeSection(
   fs: FileSystemPort,
@@ -82,8 +80,8 @@ export async function writeSection(
   actor: Actor = "agent",
   /** Set by the editor's "Save + Mark reviewed": confirms in the same act. */
   confirm = false,
-  /** The body the writer started from; see the function comment. */
-  baseBody?: string,
+  /** What the writer started from; see the function comment. */
+  read: AsRead = {},
   /** Where a link's section lives, by its id (`normalizeLinks`). */
   index?: IndexPort,
   /** New `sources` entries the text cites (ADR 0100, point 5). */
@@ -98,7 +96,8 @@ export async function writeSection(
   const previous = noteStateOf(parsed);
   const { doc: normalized, assigned } = await withUniqueIds(fs, (ids) => normalizeIds(parsed, file, ids));
 
-  if (!getSection(normalized, sectionId)) {
+  const stored = getSection(normalized, sectionId);
+  if (!stored) {
     throw new SectionNotFoundError(
       file,
       sectionId,
@@ -106,16 +105,8 @@ export async function writeSection(
     );
   }
 
-  const previousBody = getSection(normalized, sectionId)?.body ?? "";
-  // Before any other rule: a refused stale save must not depend on whether
-  // the new text would otherwise have passed.
-  // Without the addresses of links (docs/graveyard/entwurf/okf-links.md#tfx-0c5e7a3,
-  // E-L4): taflux may have rewritten a link of the stored text
-  // (`normalizeLinks`), and a writer that sends its own text as base_body
-  // would otherwise be told someone else had changed it.
-  if (baseBody !== undefined && !sameSectionText(withoutLinkAddresses(baseBody), withoutLinkAddresses(previousBody))) {
-    throw new SectionChangedError(file, sectionId);
-  }
+  const previousBody = stored.body;
+  assertAsRead(file, stored, read);
 
   // A heading would become a second section on the next parse; callers use
   // promote_heading instead.
@@ -218,6 +209,7 @@ export async function writeSection(
     section_id: sectionId,
     commit,
     body: writtenBody,
+    checksum: sectionChecksum(getSection(written, sectionId)?.title ?? stored.title, writtenBody),
     assigned_ids: assigned,
     rewritten_links: linked.rewritten,
     ...(footnotesReport(cited.changes) ? { footnotes: cited.changes } : {}),

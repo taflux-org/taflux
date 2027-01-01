@@ -177,24 +177,25 @@ describe("leak attempts against the open endpoint", () => {
     assertNoLeak(await callBlob("list_notes", {}));
   });
 
+  it("naming the secret section by its address finds nothing (ADR 0130)", async () => {
+    const asked = { file: NOTE, section_id: SECRET_ID };
+    const blob = await callBlob("read_sections", { sections: [asked, { file: NOTE, section_id: "sec-c10001" }] });
+    // Its id comes back as it was asked for, and nothing else of it.
+    assertNoLeak(blob.replaceAll(`${NOTE}#${SECRET_ID}`, "").replaceAll(JSON.stringify(asked), ""));
+  });
+
   it("the file-reading tools are not offered in a filtering space at all", async () => {
     // `read_note(path)` bypasses the index, so separated indexes alone do not
     // make a section unreadable. Path-addressed tools are marked `worktree` and
     // not offered in a filtering space.
     const names = (await cloud.client.listTools()).tools.map((t) => t.name);
-    for (const name of [
-      "read_note",
-      "read_section",
-      "list_notes",
-      "list_relations",
-      "set_section_state",
-      "delete_section",
-    ]) {
+    for (const name of ["read_note", "list_notes", "list_relations", "set_section_state", "delete_section"]) {
       expect(names).not.toContain(name);
     }
     // What is left is the index-backed path, which is the one the separated
     // indexes actually protect.
     expect(names).toContain("search_knowledge");
+    expect(names).toContain("read_sections");
 
     // And calling one anyway is a protocol error, not a leak.
     assertNoLeak(await callBlob("read_note", { file: NOTE }));

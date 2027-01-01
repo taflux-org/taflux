@@ -25,7 +25,8 @@ taflux contains no AI model. It calls up to three models over HTTP. Only the fir
 necessary.
 
 This page is not about the model of an agent app. taflux does not call that one: the app
-does, and it connects to taflux itself. See [Confidentiality](confidentiality.md).
+does, and it connects to taflux itself. See [Confidentiality](confidentiality.md), and
+[Local models, measured](../quality/local-models.md) for how well some of them answer.
 
 | Model | Task | Used by | Default in `compose.yaml` |
 | --- | --- | --- | --- |

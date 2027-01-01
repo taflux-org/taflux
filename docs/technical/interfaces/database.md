@@ -49,7 +49,7 @@ Only `taflux_closed` contains the schema `catalog`:
 
 | Table | One row for |
 | --- | --- |
-| `catalog.notes` | each note, with title, type and its version in Git (`blob`) |
+| `catalog.notes` | each note, with title, type, its version in Git (`blob`), its fingerprint and the sources an agent may see |
 | `catalog.sections` | each section with its state, also in quarantine |
 | `catalog.links` | each edge and each mention in a text |
 | `catalog.section_terms` | each word of the vocabulary that a section uses |

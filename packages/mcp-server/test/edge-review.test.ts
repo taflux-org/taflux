@@ -94,8 +94,9 @@ async function confirm(person: Person, x: { file: string; id: string }, level = 
   );
 }
 async function trustOf(x: { file: string; id: string }): Promise<string> {
-  const r = okOf(await call("human", KGI_ALL, "read_section", { file: x.file, section_id: x.id }));
-  return (r.derived as { trust: string }).trust;
+  const r = okOf(await call("human", KGI_ALL, "read_note", { file: x.file }));
+  const sections = r.sections as { id: string; derived: { trust: string } }[];
+  return sections.find((s) => s.id === x.id)!.derived.trust;
 }
 async function edgeState(file: string, to: string): Promise<string | undefined> {
   const text = await readFile(join(root, file), "utf8");

@@ -4,7 +4,6 @@ import {
   bundleTreeProblems,
   deriveSection,
   type FileSystemPort,
-  getSection,
   headerOf,
   listSections,
   type NoteDefaults,
@@ -19,8 +18,6 @@ import {
   readHeader,
   reviewIntervalOf,
   ruleScopeOf,
-  type Section,
-  SectionNotFoundError,
   type SectionState,
   seenHash,
   type Trust,
@@ -32,7 +29,7 @@ import { loadBundleMap } from "../bundle-registry.js";
 import { headerWithoutQuarantine, withoutQuarantine } from "../quarantine-guard.js";
 
 /**
- * Read operations on notes: `list_notes`, `read_note`, `read_section`, and the
+ * Read operations on notes: `list_notes`, `read_note`, and the
  * parsing rules shared by all reads and writes.
  */
 
@@ -311,40 +308,5 @@ export async function readNote(
     fingerprint: noteFingerprint(md),
     ...(note.defaults ? { defaults: note.defaults } : {}),
     ...(unaddressed.length ? { unaddressed } : {}),
-  };
-}
-
-/** `read_section`: one section with its state and derivation. */
-export async function readSection(
-  fs: FileSystemPort,
-  file: string,
-  sectionId: string,
-  vocab?: Vocabulary,
-): Promise<{
-  file: string;
-  section: Section;
-  state: SectionState;
-  derived: SectionDerived;
-}> {
-  const md = await fs.readFile(file);
-  if (md === null) {
-    throw new SectionNotFoundError(file, sectionId, []);
-  }
-  const doc = readView(md);
-  const section = getSection(doc, sectionId);
-  if (!section) {
-    throw new SectionNotFoundError(
-      file,
-      sectionId,
-      listSections(doc).map((s) => s.id),
-    );
-  }
-  const note = noteStateOf(doc);
-  const state = stateOrClosed(note, sectionId);
-  return {
-    file,
-    section,
-    state,
-    derived: derivedOf(state, section.body, note, headerOf(doc).type, vocab),
   };
 }

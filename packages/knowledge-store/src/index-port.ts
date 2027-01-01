@@ -111,6 +111,25 @@ export interface QueryOptions {
    * it has one.
    */
   rerank?: boolean;
+  /**
+   * How much text comes with the hits (ADR 0131), in characters: `excerpt` for
+   * each, and the whole text of the first one if it has at most `whole` and
+   * its place is reliable. Absent: no text at all; who only needs to know
+   * which sections fit does not pay for it.
+   */
+  texts?: { excerpt: number; whole: number };
+  /**
+   * What an agent needs to judge the hits as a whole (ADR 0134): the headings
+   * above each hit (`under`), and which words were found nowhere
+   * (`words_nowhere`).
+   */
+  context?: true;
+  /**
+   * The first sections of the word search and of the vector search, this many
+   * of each, are among the hits and marked `start` (ADR 0134), also where the
+   * two together put others first. They count into `limit`.
+   */
+  starts?: number;
 }
 
 export interface QueryHit {
@@ -126,18 +145,26 @@ export interface QueryHit {
     tier?: Tier;
   };
   score: number;
-  /** Full body only for the top staged hits; undefined for title-only lines. */
+  /** With `context`: the headings above it, outermost first; absent when there is none. */
+  under?: string[];
+  /** With `starts`: one of the first of the word search or of the vector search. */
+  start?: true;
+  /** Characters of the whole text. */
+  length: number;
+  /**
+   * With `texts`, at every hit without `body`: a part of the text. `match`: where the words of
+   * the request stand; `start`: the beginning, because no word was found in
+   * the text; `whole`: the text is no longer than an excerpt.
+   */
+  excerpt?: { from: "match" | "start" | "whole"; text: string };
+  /** With `texts`, at the first hit at most: the whole text. */
   body?: string;
-}
-
-export interface TocEntry {
-  file: string;
-  sections: { section_id: string; title: string; depth: number }[];
 }
 
 export interface QueryResult {
   hits: QueryHit[];
-  toc: TocEntry[];
+  /** With `context`: words of the request that stand in no section searched, in no form. */
+  words_nowhere?: string[];
   trust_signal?: "weak_match";
   /**
    * With `only` or `paths`: the vector search did not compare the request
@@ -185,6 +212,16 @@ export interface SectionLocation {
   title: string;
   validity: Validity;
   trust: Trust;
+}
+
+/** A section as the index holds it, for reading it by its address (`read_sections`). */
+export interface StoredSection {
+  file: string;
+  section_id: string;
+  title: string;
+  depth: number;
+  body: string;
+  state: QueryHit["state"] & { type?: string };
 }
 
 /** A resolved neighbour, with enough state for the editor to render it. */
@@ -258,6 +295,16 @@ export interface IndexPort {
 
   /** Edges leaving (file, section_id), resolved against the index. */
   outlinks?(file: string, sectionId: string): Promise<EdgeHit[]>;
+
+  /**
+   * These sections with their text, as far as this index holds them and they
+   * lie in `bundles`; the others are missing, without a reason. Of every
+   * validity: whoever names a section wants that one.
+   */
+  readSections?(
+    sections: readonly { file: string; section_id: string }[],
+    bundles: ReadableBundles,
+  ): Promise<StoredSection[]>;
 
   /**
    * Where a section id lives now. Without it, the resolver reports references

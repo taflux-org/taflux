@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1155.9 298" width="1155.9" height="298" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t-cloud-endpoint-components d-cloud-endpoint-components">
+<title id="t-cloud-endpoint-components">Inside taflux-cloud: a database and an inbox of its own</title>
+<desc id="d-cloud-endpoint-components">Every tool call passes the connection and the checks. Search and reading sections use the database taflux_cloud, which holds only admitted sections. New notes and proposals become commits in the inbox repository. There is no way to the main repository, to its files or to the directory.</desc>
+<defs><marker id="arrow-data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0E7490"/></marker><marker id="arrow-next" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F2937"/></marker><marker id="arrow-sign_in" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0369A1"/></marker><marker id="arrow-planned" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#EA580C"/></marker><marker id="dot" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6"><circle cx="5" cy="5" r="4" fill="#9CA3AF"/></marker></defs>
+<rect width="1155.9" height="298" rx="16" fill="#F7F8FA"/>
+<rect x="225.2" y="32" width="679.7" height="210" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="6 5"/>
+<svg x="237.2" y="40" width="18" height="18" viewBox="0 0 24 24" style="color:#6B7280"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v5M15 2v5"/><rect x="5" y="7" width="14" height="7" rx="2"/><path d="M12 14v3a4 4 0 0 1-4 4H6"/></g></svg>
+<text x="263.2" y="54" font-size="13" font-weight="600" fill="#6B7280" text-anchor="start">taflux-cloud</text>
+<path d="M182.2,150 L238.2,150" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#arrow-next)"/>
+<path d="M394.7,150 L450.7,150" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#arrow-next)"/>
+<path d="M614.3,141 L642.3,141 L642.3,103.5 L670.3,103.5" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#arrow-next)"/>
+<path d="M614.3,159 L642.3,159 L642.3,196.5 L670.3,196.5" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#arrow-next)"/>
+<path d="M947.9,103.5 L891.9,103.5" fill="none" stroke="#0E7490" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow-data)"/>
+<path d="M891.9,196.5 L947.9,196.5" fill="none" stroke="#0E7490" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow-data)"/>
+<rect x="48" y="120.5" width="131.2" height="59" rx="10" fill="#FFF7ED" stroke="#C2410C" stroke-width="1.6"/>
+<svg x="59" y="137" width="26" height="26" viewBox="0 0 24 24" style="color:#C2410C"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19h10.5a4.5 4.5 0 0 0 .6-8.96A6 6 0 0 0 6.4 9.2 5 5 0 0 0 7 19z"/><path d="M12 10.5v5M9.5 13h5"/></g></svg>
+<text x="94" y="146.5" font-size="14" font-weight="600" fill="#C2410C" text-anchor="start">Agent</text>
+<text x="94" y="163.5" font-size="12" font-weight="400" fill="#6B7280" text-anchor="start">cloud model</text>
+<rect x="241.2" y="120.5" width="150.5" height="59" rx="10" fill="#EEF2FF" stroke="#4338CA" stroke-width="1.6"/>
+<svg x="252.2" y="137" width="26" height="26" viewBox="0 0 24 24" style="color:#4338CA"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v5M15 2v5"/><rect x="5" y="7" width="14" height="7" rx="2"/><path d="M12 14v3a4 4 0 0 1-4 4H6"/></g></svg>
+<text x="287.2" y="146.5" font-size="14" font-weight="600" fill="#4338CA" text-anchor="start">Connection</text>
+<text x="287.2" y="163.5" font-size="12" font-weight="400" fill="#6B7280" text-anchor="start">sign-in, session</text>
+<rect x="453.7" y="120.5" width="157.6" height="59" rx="10" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.6"/>
+<svg x="464.7" y="137" width="26" height="26" viewBox="0 0 24 24" style="color:#0F766E"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></g></svg>
+<text x="499.7" y="146.5" font-size="14" font-weight="600" fill="#0F766E" text-anchor="start">Checks</text>
+<text x="499.7" y="163.5" font-size="12" font-weight="400" fill="#6B7280" text-anchor="start">before every tool</text>
+<rect x="673.3" y="74" width="215.6" height="59" rx="10" fill="#ECFEFF" stroke="#0E7490" stroke-width="1.6"/>
+<svg x="684.3" y="90.5" width="26" height="26" viewBox="0 0 24 24" style="color:#0E7490"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="7" rx="1.5"/><rect x="3" y="14" width="18" height="7" rx="1.5"/></g><g fill="currentColor"><circle cx="7" cy="6.5" r="1.2"/><circle cx="7" cy="17.5" r="1.2"/></g></svg>
+<text x="719.3" y="100" font-size="14" font-weight="600" fill="#0E7490" text-anchor="start">Search, read sections</text>
+<text x="719.3" y="117" font-size="12" font-weight="400" fill="#6B7280" text-anchor="start">only if switched on</text>
+<rect x="673.3" y="167" width="215.6" height="59" rx="10" fill="#ECFEFF" stroke="#0E7490" stroke-width="1.6"/>
+<svg x="684.3" y="183.5" width="26" height="26" viewBox="0 0 24 24" style="color:#0E7490"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="7" rx="1.5"/><rect x="3" y="14" width="18" height="7" rx="1.5"/></g><g fill="currentColor"><circle cx="7" cy="6.5" r="1.2"/><circle cx="7" cy="17.5" r="1.2"/></g></svg>
+<text x="719.3" y="193" font-size="14" font-weight="600" fill="#0E7490" text-anchor="start">New note, proposal</text>
+<text x="719.3" y="210" font-size="12" font-weight="400" fill="#6B7280" text-anchor="start">commit gate</text>
+<rect x="950.9" y="74" width="175" height="59" rx="10" fill="#FEFCE8" stroke="#A16207" stroke-width="1.6"/>
+<svg x="961.9" y="90.5" width="26" height="26" viewBox="0 0 24 24" style="color:#A16207"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="7.5" ry="2.8"/><path d="M4.5 5v14c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V5"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></g></svg>
+<text x="996.9" y="100" font-size="14" font-weight="600" fill="#A16207" text-anchor="start">taflux_cloud</text>
+<text x="996.9" y="117" font-size="12" font-weight="400" fill="#6B7280" text-anchor="start">admitted sections</text>
+<rect x="950.9" y="167" width="175" height="59" rx="10" fill="#ECFEFF" stroke="#0E7490" stroke-width="1.6"/>
+<svg x="961.9" y="183.5" width="26" height="26" viewBox="0 0 24 24" style="color:#0E7490"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.4"/><circle cx="6" cy="19" r="2.4"/><circle cx="18" cy="8" r="2.4"/><path d="M6 7.4v9.2M18 10.4c0 4-6 3.6-11 6.6"/></g></svg>
+<text x="996.9" y="193" font-size="14" font-weight="600" fill="#0E7490" text-anchor="start">Inbox repository</text>
+<text x="996.9" y="210" font-size="12" font-weight="400" fill="#6B7280" text-anchor="start">new notes only</text>
+<path d="M30,276 L68,276" fill="none" stroke="#0E7490" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow-data)"/>
+<text x="78" y="280" font-size="12" font-weight="400" fill="#6B7280" text-anchor="start">data path: the arrow points where the data goes</text>
+<path d="M377.9,276 L415.9,276" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#arrow-next)"/>
+<text x="425.9" y="280" font-size="12" font-weight="400" fill="#6B7280" text-anchor="start">next step</text>
+</svg>

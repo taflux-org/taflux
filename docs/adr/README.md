@@ -220,6 +220,11 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0127](0127-one-version-in-one-place-semantic-versioning-with-alpha-and-beta.md) | taflux has one version, in one place, after Semantic Versioning, with alpha and beta | Accepted |
 | [0128](0128-for-an-agent-a-section-in-quarantine-does-not-exist.md) | For an agent, a section in quarantine does not exist | Accepted |
 | [0129](0129-the-directory-does-not-wait-for-the-vectors.md) | The directory does not wait for the vectors | Accepted |
+| [0130](0130-agents-read-several-sections-with-their-edges-in-one-call-from-the-search-index.md) | Agents read several sections with their edges in one call, from the search index | Accepted |
+| [0131](0131-a-search-returns-excerpts-and-at-most-one-whole-text.md) | A search returns excerpts and at most one whole text, and the server tells the agent how to go on | Accepted |
+| [0132](0132-an-agent-changes-a-section-only-with-the-checksum-of-the-text-it-read.md) | An agent changes a section only with the checksum of the text it read | Accepted |
+| [0133](0133-agents-learn-about-notes-and-edges-from-the-database.md) | Agents learn about notes and edges from the database | Accepted |
+| [0134](0134-a-search-follows-the-edges-of-its-first-hits-itself.md) | A search follows the edges of its first hits itself and brings their whole texts | Accepted |
 
 ## Quellen zur Form
 

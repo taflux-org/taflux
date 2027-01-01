@@ -136,15 +136,13 @@ beforeAll(async () => {
       target: `taflux://${NORMEN}/${LANGE}`,
     }),
   );
-  const stand = await h.call("read_section", {
-    file: KUNDE,
-    section_id: "sec-62ed",
-  });
+  const stand = await h.call("read_note", { file: KUNDE });
+  const text = (stand.structuredContent!.sections as { id: string; body: string }[]).find((s) => s.id === "sec-62ed");
   ok(
     await h.call("write_section", {
       file: KUNDE,
       section_id: "sec-62ed",
-      body: `${String(stand.structuredContent!.body).trim()} Siehe [Fluchtwegnorm](taflux://${NORMEN}/${LANGE}).`,
+      body: `${text!.body.trim()} Siehe [Fluchtwegnorm](taflux://${NORMEN}/${LANGE}).`,
     }),
   );
   ok(
