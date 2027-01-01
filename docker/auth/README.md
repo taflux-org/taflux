@@ -119,7 +119,7 @@ Oberfläche):
 | Authentication Flows | `authorization_code` und `refresh_token` |
 | PKCE | `S256` |
 | Erlaubte Scopes und Standard Scopes | `openid`, `email`, `profile`, `groups` (beide Felder) |
-| Lebensdauer des Access Tokens (Sekunden) | `600`. **Wichtig:** Rauthy lässt das Refresh Token erst in der letzten Minute des Access Tokens gelten. Ist die Lebensdauer länger als das Gruppenalter in taflux plus 60 s, scheitert das Erneuern und taflux meldet die Person ab. Für einen schnellen Versuch mit `TAFLUX_OIDC_GROUPS_MAX_AGE_SECONDS=90`: Lebensdauer `120`. |
+| Lebensdauer des Access Tokens (Sekunden) | `600`. **Wichtig:** Rauthy lässt das Refresh Token erst kurz vor dem Ende des Access Tokens gelten. Ist die Lebensdauer länger als das Gruppenalter in taflux plus 60 s, scheitert das Erneuern und taflux meldet die Person ab. Für einen schnellen Versuch mit `TAFLUX_OIDC_GROUPS_MAX_AGE_SECONDS=90`: Lebensdauer `120`. |
 
 Speichern, dann das Geheimnis (Client Secret) kopieren.
 

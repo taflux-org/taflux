@@ -166,6 +166,12 @@ describe("compose files: signing out at Rauthy", () => {
       expect(env.TOKEN_REVOKE_ON_LOGOUT, file).toBe("true");
     }
   });
+  it("does not happen by itself when an app renews its token 5 minutes before the end", async () => {
+    for (const file of ["compose.rauthy.yaml", "compose.auth.yaml", "compose.idp-host.yaml"]) {
+      const env = serviceOf(await yaml(`docker/compose/${file}`), "rauthy").environment;
+      expect(Number.parseInt(env.REFRESH_NBF_SKEW_DURATION ?? "", 10), file).toBeGreaterThan(300);
+    }
+  });
 });
 
 describe("compose files: the links agents get lead to the editor (ADR 0135)", () => {

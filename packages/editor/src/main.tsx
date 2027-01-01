@@ -4,7 +4,7 @@ import { App } from "./App.js";
 import { makeI18n } from "./lib/i18n.js";
 import { connectEditorClient } from "./lib/mcp-client.js";
 import { loadLocale } from "./lib/preferences.js";
-import { readSignIn } from "./lib/sign-in.js";
+import { beforeStart, readSignIn } from "./lib/sign-in.js";
 import { DevLogin } from "./panels/DevLogin.js";
 import { IdpLogin } from "./panels/IdpLogin.js";
 import "./styles.css";
@@ -13,9 +13,15 @@ async function boot(): Promise<void> {
   // biome-ignore lint/style/noNonNullAssertion: index.html holds the element #root.
   const root = createRoot(document.getElementById("root")!);
   // Sign-in first (ADR 0011): with Dev-Login on and nobody signed in, the
-  // list of persons; with an identity provider, its sign-in button; without
-  // sign-in the editor starts as before.
+  // list of persons; with an identity provider, its sign-in button, or
+  // straight there with a link to a section; without sign-in the editor
+  // starts as before.
   const signIn = await readSignIn();
+  const next = await beforeStart(signIn);
+  if (next) {
+    window.location.assign(next);
+    return;
+  }
   if (signIn.mode === "oidc" && !signIn.person) {
     const { t } = makeI18n(loadLocale() ?? "de-CH");
     root.render(

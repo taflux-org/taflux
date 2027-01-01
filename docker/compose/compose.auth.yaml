@@ -62,8 +62,9 @@ services:
       # effect at every start, not only at the first one. In real use, keep the
       # default or set DYN_CLIENT_REG_TOKEN.
       DYN_CLIENT_RATE_LIMIT_REG: "10s"
-      # As in compose.rauthy.yaml.
+      # Both as in compose.rauthy.yaml.
       TOKEN_REVOKE_ON_LOGOUT: "true"
+      REFRESH_NBF_SKEW_DURATION: "330s"
       BOOTSTRAP_ADMIN_PASSWORD_PLAIN: "Test-1234!!!!!"
       BOOTSTRAP_API_KEY: "eyJuYW1lIjoidGFmbHV4X2RlbW8iLCJleHAiOjQxMDI0NDQ4MDAsImFjY2VzcyI6W3siZ3JvdXAiOiJDbGllbnRzIiwiYWNjZXNzX3JpZ2h0cyI6WyJyZWFkIiwiY3JlYXRlIiwidXBkYXRlIiwiZGVsZXRlIl19LHsiZ3JvdXAiOiJHcm91cHMiLCJhY2Nlc3NfcmlnaHRzIjpbInJlYWQiLCJjcmVhdGUiLCJ1cGRhdGUiLCJkZWxldGUiXX0seyJncm91cCI6IlVzZXJzIiwiYWNjZXNzX3JpZ2h0cyI6WyJyZWFkIiwiY3JlYXRlIiwidXBkYXRlIiwiZGVsZXRlIl19LHsiZ3JvdXAiOiJTZWNyZXRzIiwiYWNjZXNzX3JpZ2h0cyI6WyJyZWFkIiwiY3JlYXRlIiwidXBkYXRlIiwiZGVsZXRlIl19LHsiZ3JvdXAiOiJTY29wZXMiLCJhY2Nlc3NfcmlnaHRzIjpbInJlYWQiLCJjcmVhdGUiLCJ1cGRhdGUiLCJkZWxldGUiXX1dfQ=="
       BOOTSTRAP_API_KEY_SECRET: "tafluxDemoNurLokalNieImBetrieb0123456789abcdefghijklmnopqrstuvwxyzABCD"

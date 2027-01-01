@@ -374,8 +374,9 @@ unter <http://rauthy.localhost:8080/auth/v1/account>.
 > Suche in taflux: Wer ist für die Nachfolge in der Geschäftsleitung im
 > Gespräch?
 
-- **Qwen** nennt Fabian Roth und Lukas Meier, mit
-  `geschaeftsleitung/nachfolge.md` als Quelle.
+- **Qwen** nennt Fabian Roth und Lukas Meier. Ein Klick auf die Quelle
+  öffnet den Abschnitt im Editor, ohne erneute Anmeldung: Rauthy kennt
+  Martin schon.
 - **Claude** findet nichts zur Nachfolge und sagt, dass wegen
   Vertraulichkeit etwas fehlen kann.
 
@@ -385,16 +386,19 @@ Durchgespielt am 1. Januar 2027.
 verlieren ihren Zugang spätestens nach 10 Minuten: Ein ausgestelltes Token
 gilt bis zu seinem Ablauf, danach gibt Rauthy kein neues mehr heraus. Wer
 nicht warten will, meldet die Programme selbst ab und dann mit der anderen
-Person wieder an:
+Person wieder an. Das Abmelden im Editor kommt immer zuerst: Solange der
+Browser bei Rauthy angemeldet ist, bekommt ein Programm ohne Anmeldeseite
+sofort ein neues Token für dieselbe Person.
 
-- **Open WebUI:** „+“ › „Tools“, das Symbol mit der Kette neben `taflux`,
-  dann `taflux` wieder einschalten.
+- **Open WebUI:** „+“ › „Tools“, das Symbol mit der Kette neben `taflux`.
+  Die Seite neu laden, dann `taflux` wieder einschalten.
 - **Claude Desktop:** mit Cmd+Q beenden, `pkill -f mcp-remote; rm -rf ~/.mcp-auth`,
   neu starten. Ein Neustart allein genügt nicht. Der Befehl löscht die
   Anmeldungen aller Programme, die `mcp-remote` benutzen.
 
 | Wenn … | dann |
 | --- | --- |
+| Open WebUI meldet «Failed to connect to MCP server» | Die Anmeldung ist abgelaufen: Seite neu laden, `taflux` aus- und wieder einschalten. |
 | Qwen antwortet nicht mehr | `ollama stop <Modell>`, Open WebUI neu starten |
 | Claude hängt bei jeder Frage an taflux | Claude beenden, `pkill -f mcp-remote`, neu starten: Eine alte Verbindung hält die Anmeldung besetzt. |
 

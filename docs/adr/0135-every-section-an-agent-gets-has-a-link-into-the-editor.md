@@ -13,9 +13,6 @@ not know it.
 
 ### Out of Scope
 
-- **The sign-in does not remember the address.** Whoever is not signed in lands on the
-  start page once, and opens the link again. People who ask an agent are almost always
-  signed in.
 - Sections that are only named, such as the other side of an edge, get no link.
 
 ## Decision
@@ -29,7 +26,12 @@ not know it.
    endpoints. Without it, there are no links.
 4. **The cloud endpoint gives links too.** `TAFLUX_CLOUD_EDITOR_URL`, left empty, switches
    them off there.
-5. **Brackets in a title are escaped.** Anyone who may write can choose a title; it must
+5. **The link also works for whoever is not signed in to the editor yet.** The editor sends
+   her straight to the identity provider and remembers the section on the way. Signed in
+   there, she needs neither a click nor a password. Only with a link to a section, and only
+   once: without a link, and when signing in failed, the sign-in page with its button
+   appears. Otherwise nobody could see that she is signed out.
+6. **Brackets in a title are escaped.** Anyone who may write can choose a title; it must
    not be able to end the link and lead to another address.
 
 ## Considered Options

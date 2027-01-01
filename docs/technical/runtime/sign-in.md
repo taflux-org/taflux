@@ -39,7 +39,8 @@ Without any sign-in, only a `write-only` endpoint may run.
 ## People in the editor
 
 1. The person chooses «Sign in». The browser goes to the identity provider (OpenID Connect
-   with PKCE).
+   with PKCE). With a link to a section, it goes there by itself: whoever is signed in there
+   sees the section without a click.
 2. After the sign-in, the browser returns with a code. `taflux-editor` exchanges it for
    tokens and reads the ID, the name and the groups of the person.
 3. It stores the session in a separate database, `taflux_auth`, and sets a cookie. This
