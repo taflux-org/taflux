@@ -202,6 +202,8 @@ services:
       # the editor.
       TAFLUX_GIT_AUTHOR_NAME: ${TAFLUX_LOCAL_AUTHOR_NAME:-taflux-local-agent}
       TAFLUX_GIT_AUTHOR_EMAIL: ${TAFLUX_LOCAL_AUTHOR_EMAIL:-local-agent@taflux.invalid}
+      # Agents get a link into the editor with every section (ADR 0135).
+      TAFLUX_EDITOR_BASE_URL: ${TAFLUX_EDITOR_PUBLIC_URL:-http://localhost:8848}
       TAFLUX_PROFILE: read-write
       TAFLUX_TRANSPORT: http
       TAFLUX_HTTP_PORT: "8848"
@@ -242,6 +244,9 @@ services:
       TAFLUX_ACTOR: agent
       TAFLUX_GIT_AUTHOR_NAME: ${TAFLUX_CLOUD_AUTHOR_NAME:-taflux-cloud-agent}
       TAFLUX_GIT_AUTHOR_EMAIL: ${TAFLUX_CLOUD_AUTHOR_EMAIL:-cloud-agent@taflux.invalid}
+      # As at taflux-local. The provider of the cloud model then sees the
+      # address of the editor; TAFLUX_CLOUD_EDITOR_URL= in .env leaves it out.
+      TAFLUX_EDITOR_BASE_URL: ${TAFLUX_CLOUD_EDITOR_URL-${TAFLUX_EDITOR_PUBLIC_URL:-http://localhost:8848}}
       # Without the folder of the knowledge base (ADR 0031): only
       # its inbox repo (/inbox) and a folder of its own (/state, logs and
       # count requests). The image sets TAFLUX_BUNDLE_ROOT=/bundle; set

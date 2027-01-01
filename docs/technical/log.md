@@ -1,6 +1,8 @@
 # Change log
 
 ## 2027-01-01
+* **Update**: Signing out at Rauthy now also ends the access of the agent apps. The page about the sign-in explains when and why.
+* **Update**: Every section an agent gets has a link into the editor. The pages about the tools and the settings describe it.
 * **Update**: The guide about the identity provider names a second field that agent apps need at Rauthy.
 * **Creation**: A page with the results of four local models that answered questions from a knowledge base.
 * **Update**: Docker Compose passes on how much an agent gets at once. The page about the settings says so.

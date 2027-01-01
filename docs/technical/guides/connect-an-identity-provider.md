@@ -96,7 +96,9 @@ Create a client for each agent app:
 - **Keycloak:** the audience needs an «Audience Mapper». Keycloak does not take over the audience that
   the app asks for.
 - **Rauthy:** the audience belongs in the fields `default_aud` and `allowed_resources` of the client. Without
-  the second one, Rauthy refuses apps that name the endpoint when they sign in (`resource`).
+  the second one, Rauthy refuses apps that name the endpoint when they sign in (`resource`). In the settings of Rauthy itself,
+  `TOKEN_REVOKE_ON_LOGOUT=true` makes sure that [signing out](../runtime/sign-in.md#when-a-change-takes-effect) also
+  reaches the agent apps.
 
 ### In taflux
 

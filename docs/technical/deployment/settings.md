@@ -117,6 +117,7 @@ each step:
 | `TAFLUX_AUTH_SECRET` | protects the sessions in the editor |
 | `TAFLUX_PG_AUTH_PASSWORD` | the editor stores the sessions in a database of its own, `taflux_auth` |
 | `TAFLUX_EDITOR_PUBLIC_URL`, `TAFLUX_LOCAL_PUBLIC_URL`, `TAFLUX_CLOUD_PUBLIC_URL` | the addresses under which browsers and agents reach the endpoints. The identity provider must know them |
+| `TAFLUX_CLOUD_EDITOR_URL` | the address of the editor in the links that agents at the cloud endpoint get; normally the same as `TAFLUX_EDITOR_PUBLIC_URL`. The provider of the cloud model sees it. Empty: no links there |
 
 Only for the identity providers that taflux can start itself:
 

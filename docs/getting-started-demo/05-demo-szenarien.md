@@ -381,6 +381,18 @@ unter <http://rauthy.localhost:8080/auth/v1/account>.
 
 Durchgespielt am 1. Januar 2027.
 
+**Mit einer anderen Person zeigen.** Im Editor abmelden. Die Agenten
+verlieren ihren Zugang spätestens nach 10 Minuten: Ein ausgestelltes Token
+gilt bis zu seinem Ablauf, danach gibt Rauthy kein neues mehr heraus. Wer
+nicht warten will, meldet die Programme selbst ab und dann mit der anderen
+Person wieder an:
+
+- **Open WebUI:** „+“ › „Tools“, das Symbol mit der Kette neben `taflux`,
+  dann `taflux` wieder einschalten.
+- **Claude Desktop:** mit Cmd+Q beenden, `pkill -f mcp-remote; rm -rf ~/.mcp-auth`,
+  neu starten. Ein Neustart allein genügt nicht. Der Befehl löscht die
+  Anmeldungen aller Programme, die `mcp-remote` benutzen.
+
 | Wenn … | dann |
 | --- | --- |
 | Qwen antwortet nicht mehr | `ollama stop <Modell>`, Open WebUI neu starten |

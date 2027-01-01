@@ -159,6 +159,34 @@ describe("compose.idp.yaml: no single person beside an IdP (ADR 0016)", () => {
   });
 });
 
+describe("compose files: signing out at Rauthy", () => {
+  it("also takes away the refresh tokens of the agent apps, in every file", async () => {
+    for (const file of ["compose.rauthy.yaml", "compose.auth.yaml", "compose.idp-host.yaml"]) {
+      const env = serviceOf(await yaml(`docker/compose/${file}`), "rauthy").environment;
+      expect(env.TOKEN_REVOKE_ON_LOGOUT, file).toBe("true");
+    }
+  });
+});
+
+describe("compose files: the links agents get lead to the editor (ADR 0135)", () => {
+  it("both agent endpoints know its address; the cloud one can do without", async () => {
+    const base = await yaml("compose.yaml");
+    const editor = "${TAFLUX_EDITOR_PUBLIC_URL:-http://localhost:8848}";
+    expect(serviceOf(base, "taflux-local").environment.TAFLUX_EDITOR_BASE_URL).toBe(editor);
+    // `-` and not `:-`: an empty value in .env switches the links off there.
+    expect(serviceOf(base, "taflux-cloud").environment.TAFLUX_EDITOR_BASE_URL).toBe(
+      `\${TAFLUX_CLOUD_EDITOR_URL-${editor}}`,
+    );
+    // With HTTPS, the same address the editor itself has.
+    const https = await yaml("docker/compose/compose.https.yaml");
+    const own = serviceOf(https, "taflux-editor").environment.TAFLUX_PUBLIC_URL!.replace(/:\?[^}]*\}/, "}");
+    expect(serviceOf(https, "taflux-local").environment.TAFLUX_EDITOR_BASE_URL).toBe(own);
+    expect(serviceOf(https, "taflux-cloud").environment.TAFLUX_EDITOR_BASE_URL).toBe(
+      `\${TAFLUX_CLOUD_EDITOR_URL-${own}}`,
+    );
+  });
+});
+
 describe("compose.portal.yaml: the portal only writes", () => {
   it("write-only, with a client id, at its own loopback port", async () => {
     const c = await yaml("docker/compose/compose.portal.yaml");

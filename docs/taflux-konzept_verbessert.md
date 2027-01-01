@@ -1234,7 +1234,7 @@ Ergänzend zwei Hebel:
 
 Weil die Abrufeinheit der Abschnitt ist und nicht das Dokument, ist das Retrieval hier von Haus aus sparsam: Verbreitete Systeme erweitern vom Treffer auf das **Elterndokument**, weil ein Ausschnitt ohne Kontext oft unverständlich ist — bei zwei Dokumenten mit je fünf Abschnitten gehen dann zehn Abschnitte raus statt der drei getroffenen. Diese Kosten entstehen hier gar nicht erst, weil Abschnitte für sich stehen und über ihre ID auffindbar sind.
 
-**Die Suche folgt den Kanten ihrer ersten Treffer selbst** ([ADR 0134](adr/0134-a-search-follows-the-edges-of-its-first-hits-itself.md)). Jeder Treffer kommt mit Titel, Adresse, Zustand und Länge. Ganze Texte liefert taflux in dieser Reihenfolge mit, bis zusammen 10'000 Zeichen erreicht sind:
+**Die Suche folgt den Kanten ihrer ersten Treffer selbst** ([ADR 0134](adr/0134-a-search-follows-the-edges-of-its-first-hits-itself.md)). Jeder Treffer kommt mit Titel, Adresse, Zustand, Länge und einem Link in den Editor ([ADR 0135](adr/0135-every-section-an-agent-gets-has-a-link-into-the-editor.md)). Ganze Texte liefert taflux in dieser Reihenfolge mit, bis zusammen 10'000 Zeichen erreicht sind:
 
 1. die ersten drei Abschnitte der Wortsuche und die ersten drei der Suche nach Bedeutung,
 2. deren Ausnahmen, Widersprüche und Verfeinerungen, auch in anderen Notizen,
