@@ -9,6 +9,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import type { Actor, FileSystemPort, GitAuthor, GitPort, Person, TrustSpace } from "@taflux/knowledge-store";
 import { isFilteringSpace, parseTrustSpaces, resolveTrustSpace, TRUST_SPACES_PATH } from "@taflux/knowledge-store";
 import { agentInstructions } from "./agent-instructions.js";
+import { wantsShortData } from "./answer-data.js";
 import { currentAttribution } from "./attribution.js";
 import { FileAuditLog, FilePersonAuditLog } from "./audit.js";
 import { type AgentTokenConfig, createAgentTokenVerifier, issuerOf } from "./auth/agent-tokens.js";
@@ -100,6 +101,8 @@ export interface Config {
    * TAFLUX_EDITOR_BASE_URL; absent yields a host-less relative path.
    */
   editorBaseUrl?: string;
+  /** The data of an answer leaves out what its text says (ADR 0136, `TAFLUX_ANSWER_DATA`). Never for the editor. */
+  shortData?: boolean;
   /**
    * The inbox repository of a filtering trust space (TAFLUX_INBOX_DIR,
    * Schritt 8). Set, `create_section` writes there.
@@ -422,7 +425,13 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const clientId = optional("TAFLUX_CLIENT_ID");
   if (clientId) config.clientId = clientId;
   const editorBaseUrl = optional("TAFLUX_EDITOR_BASE_URL");
-  if (editorBaseUrl) config.editorBaseUrl = editorBaseUrl;
+  if (editorBaseUrl) {
+    // It goes into every answer as a link: a typing error would spoil all of them.
+    if (!/^https?:\/\/[^\s()#?]+$/.test(editorBaseUrl)) {
+      throw new Error(`TAFLUX_EDITOR_BASE_URL is not an http(s) address: ${editorBaseUrl}`);
+    }
+    config.editorBaseUrl = editorBaseUrl;
+  }
   if (inboxDir) config.inboxDir = inboxDir;
   if (inboxMode && stateDir) config.stateDir = stateDir;
   const inboxToken = optional("TAFLUX_INBOX_TOKEN");
@@ -431,6 +440,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (inboxFetchToken) config.inboxFetchToken = inboxFetchToken;
   const actor = env.TAFLUX_ACTOR;
   if (actor === "human") config.actor = "human";
+  else if (wantsShortData(env)) config.shortData = true;
   const signIn = readSignIn(env, config.actor ?? "agent");
   if (signIn?.kind === "single") config.singlePerson = signIn.person;
   if (signIn?.kind === "dev") {
@@ -603,6 +613,7 @@ export function buildServer(config: Config): McpServer {
     writeLock: writeLockFor(folderless ? inboxRepo!.root : root),
     indexer,
     ...(config.editorBaseUrl ? { editorBaseUrl: config.editorBaseUrl } : {}),
+    ...(config.shortData ? { shortData: true } : {}),
     // The directory (Teil C, Schritt 7) lives in the most closed space's
     // database: only an endpoint that reads that database gets it.
     ...(directory ? { directory } : countsOnly ? { directory: countsOnly } : {}),

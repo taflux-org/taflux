@@ -74,9 +74,11 @@ services:
   taflux-local:
     environment:
       TAFLUX_PUBLIC_URL: ${TAFLUX_LOCAL_PUBLIC_URL:-https://${TAFLUX_HTTPS_HOST}:${TAFLUX_HTTPS_PORT_LOCAL:-8849}}
+      TAFLUX_EDITOR_BASE_URL: ${TAFLUX_EDITOR_PUBLIC_URL:-https://${TAFLUX_HTTPS_HOST}:${TAFLUX_HTTPS_PORT_EDITOR:-8848}}
   taflux-cloud:
     environment:
       TAFLUX_PUBLIC_URL: ${TAFLUX_CLOUD_PUBLIC_URL:-https://${TAFLUX_HTTPS_HOST}:${TAFLUX_HTTPS_PORT_CLOUD:-8850}}
+      TAFLUX_EDITOR_BASE_URL: ${TAFLUX_CLOUD_EDITOR_URL-${TAFLUX_EDITOR_PUBLIC_URL:-https://${TAFLUX_HTTPS_HOST}:${TAFLUX_HTTPS_PORT_EDITOR:-8848}}}
 
 # The settings of rpxy stand here and not in docker/rpxy/, because rpxy cannot
 # read .env and Compose fills in the values only in this file.

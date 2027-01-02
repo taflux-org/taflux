@@ -423,6 +423,34 @@ describe("sign-out ends the sign-in at the IdP too (RP-Initiated Logout)", () =>
     expect(res.status).toBe(401);
   });
 
+  it("ends the sign-in of this browser, not the latest one of the same person", async () => {
+    // The ID token names the sign-in (`sid`). One per person was kept: signing
+    // out here ended the sign-in in the other browser, and the one here, with
+    // the access of its agent apps, stayed open at the IdP.
+    await listen();
+    const sidOf = (jwt: string): string =>
+      (JSON.parse(Buffer.from(jwt.split(".")[1]!, "base64url").toString("utf8")) as { sid: string }).sid;
+    const hintOf = async (jar: Jar): Promise<string> => {
+      const out = await fetch(`${base}/auth/end-session`, {
+        method: "POST",
+        headers: { cookie: jar.header(), "content-type": "application/json" },
+        body: "{}",
+      });
+      const { url } = (await out.json()) as { url: string };
+      return sidOf(new URL(url).searchParams.get("id_token_hint")!);
+    };
+    const here = await signIn("u-anna");
+    const first = idp.sids.at(-1);
+    const there = await signIn("u-anna");
+    const second = idp.sids.at(-1);
+    expect(await hintOf(here)).toBe(first);
+    expect(await hintOf(there)).toBe(second);
+    // The browser never gets the token itself.
+    const again = await signIn("u-anna");
+    const seen = await fetch(`${base}/auth/get-session`, { headers: { cookie: again.header() } });
+    expect(await seen.text()).not.toMatch(/idToken|eyJ/i);
+  });
+
   it("without a session: nothing to end at the IdP", async () => {
     await listen();
     const out = await fetch(`${base}/auth/end-session`, {

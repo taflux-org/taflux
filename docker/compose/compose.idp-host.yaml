@@ -46,6 +46,13 @@ services:
       ENC_KEYS: ${RAUTHY_ENC_KEY:?set it in .env}
       ENC_KEY_ACTIVE: ${RAUTHY_ENC_KEY_ID:?set it in .env (the part before the /)}
       ADMIN_FORCE_MFA: ${RAUTHY_ADMIN_FORCE_MFA:-true}
+      # Signing out also ends the access of the agent apps that signed in
+      # through the same browser: they get no new token. Off by default.
+      TOKEN_REVOKE_ON_LOGOUT: "true"
+      # When an app may renew its token: 5.5 minutes before the end. Open WebUI
+      # does it 5 minutes before. Earlier than allowed, Rauthy takes it for a
+      # stolen token and signs the person out everywhere. Its own value is 150s.
+      REFRESH_NBF_SKEW_DURATION: "330s"
       # Only for the very first start with an empty volume. There is no API key
       # as in compose.rauthy.yaml: it could change every account.
       BOOTSTRAP_ADMIN_EMAIL: ${RAUTHY_ADMIN_EMAIL:-admin@localhost}

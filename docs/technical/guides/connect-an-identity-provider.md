@@ -47,7 +47,10 @@ Create a client with these settings:
 
 - **Keycloak:** create a mapper «Group Membership» and switch off «Full group path».
 - **Rauthy:** the access token may be valid for at most 600 seconds. Otherwise, people are signed out
-  after 10 minutes, because Rauthy accepts the refresh token only in the last minute.
+  after 10 minutes, because Rauthy accepts the refresh token only shortly before the access token ends.
+- **Rauthy and agent apps:** some apps renew their token early, Open WebUI 5 minutes before the end. Rauthy takes
+  that for a stolen token and signs the person out everywhere. `REFRESH_NBF_SKEW_DURATION=330s` in its settings
+  allows it. The Compose files of taflux set it.
 
 In the administration of Rauthy 0.38.5, the settings are on two tabs of the client:
 
@@ -95,7 +98,10 @@ Create a client for each agent app:
 
 - **Keycloak:** the audience needs an «Audience Mapper». Keycloak does not take over the audience that
   the app asks for.
-- **Rauthy:** the audience belongs in the field `default_aud` of the client.
+- **Rauthy:** the audience belongs in the fields `default_aud` and `allowed_resources` of the client. Without
+  the second one, Rauthy refuses apps that name the endpoint when they sign in (`resource`). In the settings of Rauthy itself,
+  `TOKEN_REVOKE_ON_LOGOUT=true` makes sure that [signing out](../runtime/sign-in.md#when-a-change-takes-effect) also
+  reaches the agent apps.
 
 ### In taflux
 

@@ -20,6 +20,7 @@ import {
   renderPrecedence,
   renderPrecedenceHidden,
 } from "./precedence.js";
+import { citeAsLink, linkedTitle, urlOf } from "./section-link.js";
 
 /**
  * `read_sections` (ADR 0130): several sections with their edges in one call.
@@ -50,6 +51,8 @@ export interface ReadEdge extends SectionAddress {
 
 export interface ReadSection extends SectionAddress {
   title: string;
+  /** Where a person opens it in the editor (ADR 0135). */
+  url?: string;
   depth: number;
   body: string;
   state: StoredSection["state"];
@@ -84,6 +87,8 @@ export interface ReadSectionsDeps {
   vocab: Vocabulary;
   /** ADR 0114: what this endpoint lacks at these sections. */
   notHere: (sections: readonly SectionAddress[]) => Promise<Map<string, PrecedenceNotHere>>;
+  /** The address of the editor; without it, no section carries a link. */
+  editorBaseUrl?: string;
 }
 
 const keyOf = (s: SectionAddress): string => `${s.file}#${s.section_id}`;
@@ -157,6 +162,7 @@ export async function readSectionsOp(
       file: s.file,
       section_id: s.section_id,
       title: s.title,
+      ...urlOf(deps.editorBaseUrl, s.section_id),
       depth: s.depth,
       body: s.body,
       state: s.state,
@@ -283,6 +289,7 @@ function renderSection(s: ReadSection): string {
   const lines = [
     `## ${s.title}`,
     `[${s.file}#${s.section_id}] ${stateLine(s.state)}${s.checksum ? `, checksum ${s.checksum}` : ""}`,
+    ...(s.url ? [`Source: ${linkedTitle(s.title, s.url)}`] : []),
     "",
     s.body.trim(),
   ];
@@ -333,5 +340,7 @@ export function renderSections(r: ReadSectionsResult): string {
   if (r.not_readable.length) {
     parts.push(`YOU MAY NOT READ the bundle these lie in:\n${names(r.not_readable)}\n`);
   }
+  const url = r.sections.find((s) => s.url)?.url;
+  if (url) parts.push(citeAsLink(url));
   return parts.join("\n").trimEnd();
 }

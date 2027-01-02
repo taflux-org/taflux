@@ -30,6 +30,8 @@ export interface FakeIdp {
   /** Who the next authorization request signs in. */
   signInAs(sub: string): void;
   setGroups(sub: string, groups: string[]): void;
+  /** The `sid` of every ID token given out, the latest last. */
+  sids: string[];
   /** Every request is answered with 503, as while the IdP is still starting. */
   setDown(down: boolean): void;
   /** Refresh tokens stop working, as when a person is removed at the IdP. */
@@ -60,6 +62,7 @@ export async function startFakeIdp(users: FakeUser[]): Promise<FakeIdp> {
   const codes = new Map<string, { sub: string; nonce?: string; redirect: string }>();
   const refresh = new Map<string, string>();
   const access = new Map<string, string>();
+  const sids: string[] = [];
   let current = users[0]?.sub ?? "";
   const clientId = "taflux-test";
   const clientSecret = "secret-of-the-test-client";
@@ -75,11 +78,15 @@ export async function startFakeIdp(users: FakeUser[]): Promise<FakeIdp> {
 
   const idToken = async (sub: string, nonce?: string): Promise<string> => {
     const u = byId.get(sub)!;
+    // Which sign-in it belongs to: another one in every browser.
+    const sid = randomBytes(8).toString("hex");
+    sids.push(sid);
     return new SignJWT({
       email: u.email,
       email_verified: true,
       name: u.name,
       groups: u.groups,
+      sid,
       ...(nonce ? { nonce } : {}),
     })
       .setProtectedHeader({ alg: "RS256", kid: "k1" })
@@ -190,6 +197,7 @@ export async function startFakeIdp(users: FakeUser[]): Promise<FakeIdp> {
     issuer,
     clientId,
     clientSecret,
+    sids,
     signInAs: (sub) => {
       current = sub;
     },

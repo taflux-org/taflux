@@ -1,4 +1,5 @@
 import { clearNavRecords } from "./nav-store.js";
+import { parseRoute, routeHash } from "./route.js";
 
 /**
  * The editor's side of sign-in (ADR 0011; docs/graveyard/entwurf/anmeldung.md, Blocks 3
@@ -87,6 +88,38 @@ export async function devSignIn(id: string, base = ""): Promise<void> {
   clearNavRecords();
 }
 
+const RETURN_TO = "taflux.return-to";
+const WENT_STRAIGHT = "taflux.went-straight";
+
+/**
+ * Keeps the section a link names over the way to the identity provider and
+ * back (ADR 0135): the part after `#` does not come back from there. Only a
+ * section, checked as in every address: nobody can lead to another page with
+ * it. It says nothing but the ID, and what the person may read is decided
+ * after she signed in.
+ */
+function keepLinkedSection(): void {
+  const route = parseRoute(window.location.hash);
+  try {
+    if (route?.page === "note") window.sessionStorage.setItem(RETURN_TO, routeHash(route));
+    else window.sessionStorage.removeItem(RETURN_TO);
+  } catch {
+    // Storage disabled: she lands on the start page.
+  }
+}
+
+/** Back from signing in, before anything is shown: the address of the kept section, once. */
+function returnToLinkedSection(): void {
+  try {
+    const kept = window.sessionStorage.getItem(RETURN_TO);
+    window.sessionStorage.removeItem(RETURN_TO);
+    if (kept === null || window.location.hash !== "" || parseRoute(kept)?.page !== "note") return;
+    window.history.replaceState(null, "", kept);
+  } catch {
+    // As above.
+  }
+}
+
 /**
  * Starts sign-in at the identity provider: the backend answers with the
  * IdP's address (with PKCE and state), and the browser goes there. The
@@ -103,6 +136,7 @@ export async function idpSignIn(base = ""): Promise<string> {
   const { url } = (await res.json()) as { url?: unknown };
   if (typeof url !== "string" || url === "") throw new Error("sign-in: no url");
   clearNavRecords();
+  keepLinkedSection();
   return url;
 }
 
@@ -128,5 +162,33 @@ export async function signOut(base = ""): Promise<string> {
     return "/";
   } finally {
     clearNavRecords();
+  }
+}
+
+/**
+ * With an identity provider, before the editor shows anything (ADR 0135).
+ * Whoever opens the link to a section without being signed in goes straight
+ * to the identity provider: signed in there, she is at the section without a
+ * click. The answer is where the browser goes, or nothing.
+ *
+ * Only with a link: without one, after signing out, the page with the button
+ * shows that she is signed out. And only once until it worked: when signing
+ * in fails, the browser would otherwise go back and forth without end.
+ */
+export async function beforeStart(signIn: SignIn): Promise<string | undefined> {
+  if (signIn.mode !== "oidc") return undefined;
+  returnToLinkedSection();
+  try {
+    if (signIn.person) {
+      window.sessionStorage.removeItem(WENT_STRAIGHT);
+      return undefined;
+    }
+    if (parseRoute(window.location.hash)?.page !== "note") return undefined;
+    if (window.sessionStorage.getItem(WENT_STRAIGHT) !== null) return undefined;
+    window.sessionStorage.setItem(WENT_STRAIGHT, "1");
+    return await idpSignIn();
+  } catch {
+    // No storage to count with, or no answer: the button.
+    return undefined;
   }
 }

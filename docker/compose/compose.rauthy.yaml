@@ -30,6 +30,13 @@ services:
       # Otherwise, Rauthy asks for a second factor (passkey) in its
       # administration. Off for the demo; leave it on in real use.
       ADMIN_FORCE_MFA: "false"
+      # Signing out also ends the access of the agent apps that signed in
+      # through the same browser: they get no new token. Off by default.
+      TOKEN_REVOKE_ON_LOGOUT: "true"
+      # When an app may renew its token: 5.5 minutes before the end. Open WebUI
+      # does it 5 minutes before. Earlier than allowed, Rauthy takes it for a
+      # stolen token and signs the person out everywhere. Its own value is 150s.
+      REFRESH_NBF_SKEW_DURATION: "330s"
       BOOTSTRAP_ADMIN_EMAIL: ${RAUTHY_ADMIN_EMAIL:-admin@localhost}
       BOOTSTRAP_ADMIN_PASSWORD_PLAIN: ${RAUTHY_ADMIN_PASSWORD:?set it in .env}
       # API key for docker/auth/rauthy/fill-demo.mjs: name `taflux_demo`,

@@ -39,7 +39,8 @@ Without any sign-in, only a `write-only` endpoint may run.
 ## People in the editor
 
 1. The person chooses «Sign in». The browser goes to the identity provider (OpenID Connect
-   with PKCE).
+   with PKCE). With a link to a section, it goes there by itself: whoever is signed in there
+   sees the section without a click.
 2. After the sign-in, the browser returns with a code. `taflux-editor` exchanges it for
    tokens and reads the ID, the name and the groups of the person.
 3. It stores the session in a separate database, `taflux_auth`, and sets a cookie. This
@@ -70,9 +71,19 @@ missing.
 | --- | --- | --- |
 | a person joins or leaves a group | after 10 minutes at the latest | with the next token |
 | a person is locked | after 10 minutes at the latest | when her token expires |
+| a person signs out in the editor | at once | when her token expires, see below |
 
 How long a token is valid is set at the identity provider. 10 minutes are a good value: until
 then, a stolen or outdated token still works.
+
+**A token cannot be called back.** The endpoint only checks its signature and its date and asks nobody. So signing
+out works differently for an agent: the app gets no new token when the old one expires. Two things must be right:
+
+- The app signed in through the same browser session as the editor.
+- The identity provider takes back the refresh tokens when a person signs out. For Rauthy, that is
+  `TOKEN_REVOKE_ON_LOGOUT`. It is off by default; the Compose files of taflux switch it on.
+
+Restarting an agent app does not sign it out if it keeps its tokens in a file.
 
 A change of `readers`, `maintainers` or `confirmers` in a bundle does not depend on this. It
 is a commit in the knowledge base.

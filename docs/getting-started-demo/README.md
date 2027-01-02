@@ -24,7 +24,7 @@ zum Beispiel bei Infomaniak).
 | [02-einzelperson.md](02-einzelperson.md) | eine Person allein | Modus «Einzelperson» (ADR 0016), ohne IdP | leer, dann Beispiel-Markdown importiert und wieder gelöscht; oder die Demo «Ingenieurbüro» für eine Person (2b) | ja | – |
 | [03-mini-firma-rauthy.md](03-mini-firma-rauthy.md) | Firma mit drei Personen | Rauthy (Identity Provider, IdP) | leer, zwei Bundles | nein | nein |
 | [04-kmu-keycloak.md](04-kmu-keycloak.md) | KMU mit eigener IT | Keycloak (steht für den IdP, den die Firma schon hat) | Demo «Ingenieurbüro», zehn Personen | ja | ja (Kundenportal) |
-| [05-demo-szenarien.md](05-demo-szenarien.md) | wer die grosse Demo vorführt | Rauthy | grosse Demo «Ingenieurbüro», Szenarien Schritt für Schritt | – | – |
+| [05-demo-szenarien.md](05-demo-szenarien.md) | wer die grosse Demo vorführt | Rauthy | grosse Demo «Ingenieurbüro», Szenarien Schritt für Schritt | ja | – |
 
 **Zwischen Aufbauten wechseln:** [wechsel-mini-einzelperson.md](wechsel-mini-einzelperson.md)
 (Mini-Firma mit Rauthy und Einzelperson, hin und zurück).
@@ -34,14 +34,14 @@ zum Beispiel bei Infomaniak).
 sein muss, die Modelle für die Suche und das Einrichten von S3.
 
 **Getrennte Daten je Aufbau.** Jede Anleitung hat ihre eigene
-Umgebungsdatei (`.env.einzelperson`, `.env.mini`, `.env.kmu`), ihren
+Umgebungsdatei (`.env.einzelperson`, `.env.mini`, `.env.kmu`, `.env.team`), ihren
 eigenen Compose-Projektnamen (`-p`) und ihren eigenen Ordner unter
 `daten/`. So stören sich die Aufbauten nicht, und man kann zwischen ihnen
 wechseln. Gleichzeitig laufen können sie nicht: Alle brauchen die Ports
 8848 bis 8850.
 
-**Stand.** Mit Docker auf einem Mac laufen die Einzelperson (02) und die
-Mini-Firma mit Rauthy (03). Noch nie mit Docker gestartet sind Keycloak
+**Stand.** Mit Docker auf einem Mac laufen die Einzelperson (02), die
+Mini-Firma mit Rauthy (03) und die grosse Demo mit Rauthy (05). Noch nie mit Docker gestartet sind Keycloak
 und das Kundenportal (04, `compose.keycloak.yaml`, `compose.portal.yaml`).
 Der Ablauf von 04 ist mit Servern von Hand durchgelaufen, Anleitung 01 bis
 auf S3. Das Backup nach S3 ist in keinem Aufbau ausprobiert. Was ein Test
@@ -55,6 +55,7 @@ unsicher sind, tragen den Hinweis **Noch nie gelaufen**.
 | --- | --- |
 | `neue-wissensbasis.sh` | legt eine leere Wissensbasis an (git, vier Schema-Dateien, allgemeiner Eingang) — 02, 03 |
 | `beispiel-markdown/` | vier erfundene Notizen eines Beratungsbüros zum Importieren — 02, 03 |
+| `umgebung-team.sh` | legt die Umgebungsdatei der grossen Demo an — 05 |
 | `mcp-aufruf.mjs` | ruft ein Werkzeug eines Endpunkts auf, wie ein Agent — 02, 04 |
 | `portal-notiz.mjs` | liefert eine Notiz ab wie ein Kundenportal (Quarantäne) — 04 |
 

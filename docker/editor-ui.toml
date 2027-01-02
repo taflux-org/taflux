@@ -1,0 +1,16 @@
+# The server of the user interface (static-web-server, Dockerfile, editor-ui).
+#
+# The page itself: the browser asks every time whether there is a new one.
+# Otherwise it keeps it for a day and shows the old editor after an update.
+# Chrome even keeps a second one for the way back from the identity provider,
+# which reloading does not renew. The files the page names may be kept: they
+# have another name in every version.
+[advanced]
+
+[[advanced.headers]]
+source = "/"
+headers = { Cache-Control = "no-cache" }
+
+[[advanced.headers]]
+source = "**/*.html"
+headers = { Cache-Control = "no-cache" }

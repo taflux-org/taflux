@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { authorize, type Decision, type ErrorDetail, POLICY_REASONS, TafluxError } from "@taflux/knowledge-store";
+import { withoutRepeats } from "./answer-data.js";
 import { withBundleMapOnce } from "./bundle-registry.js";
 import { titleInRefusal } from "./delivered-sections.js";
 import { withWriteScope } from "./fs-adapter.js";
@@ -249,7 +250,15 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     // (timing.ts).
     // Recorded outside the write lock: writing the line keeps no writer waiting.
     const sent = recorded(name, guarded) as (...x: unknown[]) => Promise<unknown>;
-    const timed = (...a: unknown[]) => runTimed(name, () => sent(...a));
+    // After the log, which reads the sections from the data.
+    const short = ctx.shortData
+      ? async (...a: unknown[]) => {
+          const r = (await sent(...a)) as { isError?: boolean; structuredContent?: Record<string, unknown> };
+          if (r.isError || !r.structuredContent) return r;
+          return { ...r, structuredContent: withoutRepeats(name, r.structuredContent) };
+        }
+      : sent;
+    const timed = (...a: unknown[]) => runTimed(name, () => short(...a));
     return (server.registerTool as unknown as (n: string, s: unknown, h: unknown) => unknown)(name, withMeta, timed);
   }) as unknown as typeof server.registerTool;
 

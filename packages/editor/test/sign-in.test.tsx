@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/App.js";
 import type { Adapter } from "../src/lib/adapter.js";
 import { makeI18n } from "../src/lib/i18n.js";
-import { readSignIn, signOut } from "../src/lib/sign-in.js";
+import { beforeStart, readSignIn, signOut } from "../src/lib/sign-in.js";
 import { DevLogin } from "../src/panels/DevLogin.js";
 import { IdpLogin } from "../src/panels/IdpLogin.js";
 import { withFindSections } from "./support/reference-lists.js";
@@ -24,6 +24,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   window.sessionStorage.clear();
+  window.history.replaceState(null, "", "/");
 });
 
 type Handler = (url: string, init?: RequestInit) => Response;
@@ -197,5 +198,55 @@ describe("the sign-in page with an identity provider (Block 5)", () => {
     expect(await signOut()).toBe("/");
     stubFetch(() => json(200, { url: "javascript:alert(1)" }));
     expect(await signOut()).toBe("/");
+  });
+});
+
+describe("a link to a section, opened without being signed in (ADR 0135)", () => {
+  const IDP = "http://idp.test/authorize";
+  const NOBODY = { mode: "oidc" } as const;
+  const SIGNED_IN = { mode: "oidc", person: ANNA } as const;
+  const open = (hash: string): void => window.history.replaceState(null, "", `/${hash}`);
+
+  it("goes straight to the identity provider, and to the section afterwards, once", async () => {
+    stubFetch(() => json(200, { url: IDP }));
+    open("#/note/sec-543a");
+    expect(await beforeStart(NOBODY)).toBe(IDP);
+    // The identity provider sends the browser back to the bare address.
+    open("");
+    expect(await beforeStart(SIGNED_IN)).toBeUndefined();
+    expect(window.location.hash).toBe("#/note/sec-543a");
+    open("");
+    await beforeStart(SIGNED_IN);
+    expect(window.location.hash).toBe("");
+  });
+
+  it("tries it only once when signing in fails, then shows the button at the same address", async () => {
+    const { calls } = stubFetch(() => json(200, { url: IDP }));
+    open("#/note/sec-543a");
+    expect(await beforeStart(NOBODY)).toBe(IDP);
+    open("");
+    expect(await beforeStart(NOBODY)).toBeUndefined();
+    expect(window.location.hash).toBe("#/note/sec-543a");
+    expect(calls).toHaveLength(1);
+    // Once it worked, the next link goes straight there again.
+    await beforeStart(SIGNED_IN);
+    expect(await beforeStart(NOBODY)).toBe(IDP);
+  });
+
+  it("does not happen without a section in the address, as after signing out", async () => {
+    const { calls } = stubFetch(() => json(200, { url: IDP }));
+    for (const hash of ["", "#/", "#/list/all", "#/note/<script>"]) {
+      open(hash);
+      expect(await beforeStart(NOBODY)).toBeUndefined();
+    }
+    open("#/note/sec-543a");
+    expect(await beforeStart({ mode: "dev" })).toBeUndefined();
+    expect(calls).toHaveLength(0);
+  });
+
+  it("shows the button when the editor backend does not answer", async () => {
+    stubFetch(() => json(500, {}));
+    open("#/note/sec-543a");
+    expect(await beforeStart(NOBODY)).toBeUndefined();
   });
 });

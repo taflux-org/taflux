@@ -18,6 +18,7 @@ import { committedPerDirectory, fileOfSection, noteContextOp } from "../operatio
 import { hiddenFromDirectory, type PrecedenceHidden, precedenceFor } from "../operations/precedence.js";
 import { type ReviewItem, reviewFactsOfFile, reviewItemOf } from "../operations/review-queue.js";
 import { searchTextsOp } from "../operations/search-texts.js";
+import { urlOf } from "../operations/section-link.js";
 import { loadVocabulary } from "../operations/write-path.js";
 import { listNotes, readNote, searchKnowledgeOp, withPreviousBodies, writeSection } from "../operations.js";
 import { notReadableError, readerView } from "../reader-groups.js";
@@ -446,7 +447,7 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
         "hit fits, say that there is nothing about it here. An exception applies " +
         "instead of the rule where it is meant to; of an open contradiction " +
         "name both sides and do not pick one. Name the sections you used as " +
-        "your sources. " +
+        "your sources, with their link if they have one. " +
         "`folders` narrows the search to folders the person names. " +
         "mode 'strict' returns only sections a person confirmed in their " +
         "current text. Superseded and retired sections are never returned.",
@@ -547,6 +548,7 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
           const hidden = hiddenEdges.get(key);
           return {
             ...h,
+            ...urlOf(ctx.editorBaseUrl, h.section_id),
             // Only with the whole text, as in read_sections (ADR 0130).
             ...(h.body !== undefined ? { checksum: sectionChecksum(h.title, h.body) } : {}),
             ...(p ? { precedence: p } : {}),
